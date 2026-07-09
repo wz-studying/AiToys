@@ -1,0 +1,40 @@
+# 生产环境配置
+app:
+  name: "AiToys API"
+  env: "prod"
+  debug: false
+  host: "0.0.0.0"
+  port: 8000
+
+database:
+  host: "${DB_HOST}"
+  port: 5432
+  name: "${DB_NAME}"
+  user: "${DB_USER}"
+  password: "${DB_PASSWORD}"
+  pool_size: 20
+  max_overflow: 40
+
+redis:
+  host: "${REDIS_HOST}"
+  port: 6379
+  db: 0
+  password: "${REDIS_PASSWORD}"
+  max_connections: 100
+
+security:
+  secret_key: "${SECRET_KEY}"
+  jwt_expiration: 3600  # 1 hour in production
+  crypto_key: "${CRYPTO_KEY}"
+
+rate_limit:
+  default: 60
+  authenticated: 500
+  admin: 5000
+
+log:
+  level: "INFO"
+  format: "json"
+  file: "logs/aitoys_prod.log"
+  max_bytes: 104857600  # 100MB
+  backup_count: 10
