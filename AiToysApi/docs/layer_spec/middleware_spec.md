@@ -48,3 +48,21 @@ Middleware 仅处理横切面通用逻辑，禁止嵌入任何业务 CRUD、业�
 4. 中间件内硬编码配置参数
 5. 中间件持有业务全局变量
 6. 中间件内进行业务状态判断
+
+## 8、命名规范
+
+**各层文件命名规范：**
+
+| 层 | 后缀 | 示例 |
+|---|------|------|
+| Model/Entity | `_entity.go` | `user_entity.go` |
+| Model/DTO | `_dto.go` | `user_dto.go` |
+| Model/VO | `_vo.go` | `user_vo.go` |
+| Model/枚举 | `_enum.go` | `status_enum.go` |
+| Handler | `_handler.go` | `user_handler.go` |
+| Service | `_service.go` | `user_service.go` |
+| Repository | `_repository.go` | `user_repository.go` |
+| Manage | `_manage.go` | `order_manage.go` |
+| Middleware | `_middleware.go` | `auth_middleware.go` |
+| Config | `.yaml` / `.yml` | `user.yaml` |
+| Utils | `_util.go` | `time_util.go` |

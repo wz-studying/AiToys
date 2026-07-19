@@ -4,12 +4,12 @@
 
 | 类型 | 命名规则 | 示例 |
 |------|----------|------|
-| 数据库实体 | XxxDO / XxxEntity | UserDO, OrderEntity |
-| 查询入参 | XxxQueryReq | UserQueryReq |
-| 新增入参 | XxxCreateReq | UserCreateReq |
-| 修改入参 | XxxUpdateReq | UserUpdateReq |
-| 返回出参 | XxxResp / XxxVO | UserResp, UserVO |
-| 枚举类型 | XxxStatus / XxxType | OrderStatus |
+| 数据库实体 | `XxxDOEntity` | `UserDOEntity`, `OrderDOEntity` |
+| 查询入参 | `XxxQueryReq` | `UserQueryReq` |
+| 新增入参 | `XxxCreateReq` | `UserCreateReq` |
+| 修改入参 | `XxxUpdateReq` | `UserUpdateReq` |
+| 返回出参 | `XxxResp` / `XxxVO` | `UserResp`, `UserVO` |
+| 枚举类型 | `XxxStatus` / `XxxType` | `OrderStatus` |
 
 ## 2、数据库表 & 字段映射
 
@@ -72,3 +72,22 @@
 6. 物理删除（必须软删除）
 7. 硬编码状态数字
 8. 前端传入审计字段
+9. 一张表对应一个实体：每个数据库表只能有一个对应的实体结构，公共审计字段需冗余写在每个实体中，禁止使用基类继承方式
+
+## 9、命名规范
+
+**各层文件命名规范：**
+
+| 层 | 后缀 | 示例 |
+|---|------|------|
+| Model/Entity | `_entity.go` | `user_entity.go` |
+| Model/DTO | `_dto.go` | `user_dto.go` |
+| Model/VO | `_vo.go` | `user_vo.go` |
+| Model/枚举 | `_enum.go` | `status_enum.go` |
+| Handler | `_handler.go` | `user_handler.go` |
+| Service | `_service.go` | `user_service.go` |
+| Repository | `_repository.go` | `user_repository.go` |
+| Manage | `_manage.go` | `order_manage.go` |
+| Middleware | `_middleware.go` | `auth_middleware.go` |
+| Config | `.yaml` / `.yml` | `user.yaml` |
+| Utils | `_util.go` | `time_util.go` |

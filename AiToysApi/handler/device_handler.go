@@ -1,0 +1,191 @@
+package handler
+
+import (
+	"aitoys/aitoysapi/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+// DeviceHandler 设备HTTP处理器
+type DeviceHandler struct {
+	deviceSvc *service.DeviceService
+}
+
+// NewDeviceHandler 创建设备Handler
+func NewDeviceHandler(deviceSvc *service.DeviceService) *DeviceHandler {
+	return &DeviceHandler{deviceSvc: deviceSvc}
+}
+
+// RegisterDevice 注册设备
+func (h *DeviceHandler) RegisterDevice(c *gin.Context) {
+	var req service.DeviceRegisterReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+	req.OperatorID = GetOperatorID(c)
+
+	device, err := h.deviceSvc.RegisterDevice(c.Request.Context(), &req)
+	if err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, device)
+}
+
+// GetDevice 获取设备
+func (h *DeviceHandler) GetDevice(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	device, err := h.deviceSvc.GetDevice(c.Request.Context(), id)
+	if err != nil {
+		Fail(c, 50004, "设备不存在")
+		return
+	}
+
+	Success(c, device)
+}
+
+// GetDeviceBySN 根据序列号获取设备
+func (h *DeviceHandler) GetDeviceBySN(c *gin.Context) {
+	sn := c.Param("sn")
+	if sn == "" {
+		Fail(c, 40001, "缺少设备序列号")
+		return
+	}
+
+	device, err := h.deviceSvc.GetDeviceBySN(c.Request.Context(), sn)
+	if err != nil {
+		Fail(c, 50004, "设备不存在")
+		return
+	}
+
+	Success(c, device)
+}
+
+// UpdateDevice 更新设备
+func (h *DeviceHandler) UpdateDevice(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var req service.DeviceUpdateReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+	req.ID = id
+	req.OperatorID = GetOperatorID(c)
+
+	if err := h.deviceSvc.UpdateDevice(c.Request.Context(), &req); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// BindDevice 绑定设备
+func (h *DeviceHandler) BindDevice(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		UserID  int64 `json:"userId" binding:"required"`
+		ChildID int64 `json:"childId" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	operatorID := GetOperatorID(c)
+	if err := h.deviceSvc.BindDevice(c.Request.Context(), id, req.UserID, req.ChildID, operatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// UnbindDevice 解绑设备
+func (h *DeviceHandler) UnbindDevice(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	operatorID := GetOperatorID(c)
+	if err := h.deviceSvc.UnbindDevice(c.Request.Context(), id, operatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// DeleteDevice 删除设备
+func (h *DeviceHandler) DeleteDevice(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	operatorID := GetOperatorID(c)
+	if err := h.deviceSvc.DeleteDevice(c.Request.Context(), id, operatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// ListDevices 设备列表
+func (h *DeviceHandler) ListDevices(c *gin.Context) {
+	var req service.DeviceListReq
+	if err := c.ShouldBindQuery(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	if req.Limit <= 0 {
+		req.Limit = 20
+	}
+	if req.Limit > 200 {
+		req.Limit = 200
+	}
+
+	resp, err := h.deviceSvc.ListDevices(c.Request.Context(), &req)
+	if err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, ListResp{
+		List:  resp.List,
+		Total: resp.Total,
+	})
+}
+
+// GetUserDevices 获取用户的设备
+func (h *DeviceHandler) GetUserDevices(c *gin.Context) {
+	userID, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	devices, err := h.deviceSvc.GetUserDevices(c.Request.Context(), userID)
+	if err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, devices)
+}

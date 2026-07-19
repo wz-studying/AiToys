@@ -1,0 +1,152 @@
+package service
+
+import (
+	"context"
+	"errors"
+
+	"aitoys/aitoysapi/model/entity"
+	"aitoys/aitoysapi/repository"
+)
+
+// ChatSessionService 对话会话业务逻辑
+type ChatSessionService struct {
+	sessionRepo *repository.ChatSessionRepository
+}
+
+// NewChatSessionService 创建会话Service实例
+func NewChatSessionService(sessionRepo *repository.ChatSessionRepository) *ChatSessionService {
+	return &ChatSessionService{sessionRepo: sessionRepo}
+}
+
+// CreateSession 创建会话
+func (s *ChatSessionService) CreateSession(ctx context.Context, req *SessionCreateReq) (*entity.ChatSessionDOEntity, error) {
+	if req.DeviceID <= 0 {
+		return nil, errors.New("设备ID不能为空")
+	}
+	if req.ChildID <= 0 {
+		return nil, errors.New("儿童ID不能为空")
+	}
+
+	session := &entity.ChatSessionDOEntity{
+		DeviceID:      req.DeviceID,
+		ChildID:       req.ChildID,
+		Title:         req.Title,
+		ModelName:     req.ModelName,
+		PromptVersion: req.PromptVersion,
+	}
+	session.CreatedBy = &req.OperatorID
+
+	if err := s.sessionRepo.Create(ctx, session); err != nil {
+		return nil, err
+	}
+
+	return session, nil
+}
+
+// GetSession 获取会话
+func (s *ChatSessionService) GetSession(ctx context.Context, id int64) (*entity.ChatSessionDOEntity, error) {
+	return s.sessionRepo.GetByID(ctx, id)
+}
+
+// GetChildSessions 获取儿童的会话列表
+func (s *ChatSessionService) GetChildSessions(ctx context.Context, childID int64, limit int) ([]*entity.ChatSessionDOEntity, error) {
+	return s.sessionRepo.GetByChildID(ctx, childID, limit)
+}
+
+// UpdateSession 更新会话
+func (s *ChatSessionService) UpdateSession(ctx context.Context, req *SessionUpdateReq) error {
+	session, err := s.sessionRepo.GetByID(ctx, req.ID)
+	if err != nil {
+		return errors.New("会话不存在")
+	}
+
+	if req.Title != nil {
+		session.Title = req.Title
+	}
+	if req.ModelName != nil {
+		session.ModelName = req.ModelName
+	}
+	if req.PromptVersion != nil {
+		session.PromptVersion = req.PromptVersion
+	}
+
+	session.UpdatedBy = &req.OperatorID
+	return s.sessionRepo.Update(ctx, session)
+}
+
+// EndSession 结束会话
+func (s *ChatSessionService) EndSession(ctx context.Context, id int64) error {
+	_, err := s.sessionRepo.GetByID(ctx, id)
+	if err != nil {
+		return errors.New("会话不存在")
+	}
+	return s.sessionRepo.EndSession(ctx, id)
+}
+
+// DeleteSession 删除会话
+func (s *ChatSessionService) DeleteSession(ctx context.Context, id, operatorID int64) error {
+	_, err := s.sessionRepo.GetByID(ctx, id)
+	if err != nil {
+		return errors.New("会话不存在")
+	}
+	return s.sessionRepo.Delete(ctx, id, &operatorID)
+}
+
+// ListSessions 会话列表
+func (s *ChatSessionService) ListSessions(ctx context.Context, req *SessionListReq) (*SessionListResp, error) {
+	query := &repository.ChatSessionListQuery{
+		DeviceID: req.DeviceID,
+		ChildID:  req.ChildID,
+		Title:    req.Title,
+		Offset:   req.Offset,
+		Limit:    req.Limit,
+		OrderBy:  req.OrderBy,
+		OrderDesc: req.OrderDesc,
+	}
+
+	sessions, total, err := s.sessionRepo.List(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+
+	return &SessionListResp{
+		List:  sessions,
+		Total: total,
+	}, nil
+}
+
+// SessionCreateReq 创建会话请求
+type SessionCreateReq struct {
+	DeviceID      int64
+	ChildID       int64
+	Title         *string
+	ModelName     *string
+	PromptVersion *string
+	OperatorID    int64
+}
+
+// SessionUpdateReq 更新会话请求
+type SessionUpdateReq struct {
+	ID            int64
+	Title         *string
+	ModelName     *string
+	PromptVersion *string
+	OperatorID    int64
+}
+
+// SessionListReq 会话列表请求
+type SessionListReq struct {
+	DeviceID  *int64
+	ChildID   *int64
+	Title     string
+	Offset    int
+	Limit     int
+	OrderBy   string
+	OrderDesc bool
+}
+
+// SessionListResp 会话列表响应
+type SessionListResp struct {
+	List  []*entity.ChatSessionDOEntity
+	Total int64
+}

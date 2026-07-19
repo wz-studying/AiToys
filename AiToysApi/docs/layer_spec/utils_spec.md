@@ -73,3 +73,21 @@ pkg/
 7. 导出 any 无约束
 8. 包级初始化副作用
 9. 不处理 error 返回值
+
+## 10、命名规范
+
+**各层文件命名规范：**
+
+| 层 | 后缀 | 示例 |
+|---|------|------|
+| Model/Entity | `_entity.go` | `user_entity.go` |
+| Model/DTO | `_dto.go` | `user_dto.go` |
+| Model/VO | `_vo.go` | `user_vo.go` |
+| Model/枚举 | `_enum.go` | `status_enum.go` |
+| Handler | `_handler.go` | `user_handler.go` |
+| Service | `_service.go` | `user_service.go` |
+| Repository | `_repository.go` | `user_repository.go` |
+| Manage | `_manage.go` | `order_manage.go` |
+| Middleware | `_middleware.go` | `auth_middleware.go` |
+| Config | `.yaml` / `.yml` | `user.yaml` |
+| Utils | `_util.go` | `time_util.go` |

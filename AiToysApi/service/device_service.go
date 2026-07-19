@@ -1,0 +1,215 @@
+package service
+
+import (
+	"context"
+	"errors"
+
+	"aitoys/aitoysapi/model/entity"
+	"aitoys/aitoysapi/repository"
+)
+
+// DeviceService 设备业务逻辑
+type DeviceService struct {
+	deviceRepo *repository.DeviceRepository
+}
+
+// NewDeviceService 创建设备Service实例
+func NewDeviceService(deviceRepo *repository.DeviceRepository) *DeviceService {
+	return &DeviceService{deviceRepo: deviceRepo}
+}
+
+// RegisterDevice 注册设备
+func (s *DeviceService) RegisterDevice(ctx context.Context, req *DeviceRegisterReq) (*entity.DeviceDOEntity, error) {
+	if req.DeviceSN == "" {
+		return nil, errors.New("设备序列号不能为空")
+	}
+
+	exists, err := s.deviceRepo.ExistsSN(ctx, req.DeviceSN, nil)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, errors.New("设备序列号已存在")
+	}
+
+	device := &entity.DeviceDOEntity{
+		DeviceSN:   req.DeviceSN,
+		DeviceName: req.DeviceName,
+		DeviceType: req.DeviceType,
+		Status:     entity.DeviceStatusNormal,
+		IsOnline:   entity.DeviceOffline,
+	}
+	if device.DeviceName == nil {
+		defaultName := "小玩偶"
+		device.DeviceName = &defaultName
+	}
+	if device.DeviceType == nil {
+		defaultType := "plush_toy"
+		device.DeviceType = &defaultType
+	}
+	device.CreatedBy = &req.OperatorID
+
+	if err := s.deviceRepo.Create(ctx, device); err != nil {
+		return nil, err
+	}
+
+	return device, nil
+}
+
+// GetDevice 获取设备信息
+func (s *DeviceService) GetDevice(ctx context.Context, id int64) (*entity.DeviceDOEntity, error) {
+	return s.deviceRepo.GetByID(ctx, id)
+}
+
+// GetDeviceBySN 根据序列号获取设备
+func (s *DeviceService) GetDeviceBySN(ctx context.Context, sn string) (*entity.DeviceDOEntity, error) {
+	return s.deviceRepo.GetBySN(ctx, sn)
+}
+
+// UpdateDevice 更新设备信息
+func (s *DeviceService) UpdateDevice(ctx context.Context, req *DeviceUpdateReq) error {
+	device, err := s.deviceRepo.GetByID(ctx, req.ID)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+
+	if req.DeviceName != nil {
+		device.DeviceName = req.DeviceName
+	}
+	if req.FirmwareVersion != nil {
+		device.FirmwareVersion = req.FirmwareVersion
+	}
+	if req.AIPersona != nil {
+		device.AIPersona = *req.AIPersona
+	}
+	if req.VisionEnable != nil {
+		device.VisionEnable = *req.VisionEnable
+	}
+	if req.VisionRemindHunch != nil {
+		device.VisionRemindHunch = *req.VisionRemindHunch
+	}
+	if req.VisionRemindLowHead != nil {
+		device.VisionRemindLowHead = *req.VisionRemindLowHead
+	}
+	if req.VisionRemindLiePhone != nil {
+		device.VisionRemindLiePhone = *req.VisionRemindLiePhone
+	}
+	if req.VisionDurationThreshold != nil {
+		device.VisionDurationThreshold = *req.VisionDurationThreshold
+	}
+
+	device.UpdatedBy = &req.OperatorID
+	return s.deviceRepo.Update(ctx, device)
+}
+
+// BindDevice 绑定设备
+func (s *DeviceService) BindDevice(ctx context.Context, deviceID, userID, childID, operatorID int64) error {
+	device, err := s.deviceRepo.GetByID(ctx, deviceID)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+	if device.Status == entity.DeviceStatusScrapped {
+		return errors.New("设备已报废，无法绑定")
+	}
+	return s.deviceRepo.BindDevice(ctx, deviceID, userID, childID, &operatorID)
+}
+
+// UnbindDevice 解绑设备
+func (s *DeviceService) UnbindDevice(ctx context.Context, deviceID, operatorID int64) error {
+	_, err := s.deviceRepo.GetByID(ctx, deviceID)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+	return s.deviceRepo.UnbindDevice(ctx, deviceID, &operatorID)
+}
+
+// UpdateOnlineStatus 更新设备在线状态
+func (s *DeviceService) UpdateOnlineStatus(ctx context.Context, deviceID int64, isOnline entity.DeviceOnlineStatus) error {
+	_, err := s.deviceRepo.GetByID(ctx, deviceID)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+	return s.deviceRepo.UpdateOnlineStatus(ctx, deviceID, isOnline)
+}
+
+// DeleteDevice 删除设备
+func (s *DeviceService) DeleteDevice(ctx context.Context, deviceID, operatorID int64) error {
+	_, err := s.deviceRepo.GetByID(ctx, deviceID)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+	return s.deviceRepo.Delete(ctx, deviceID, &operatorID)
+}
+
+// ListDevices 设备列表
+func (s *DeviceService) ListDevices(ctx context.Context, req *DeviceListReq) (*DeviceListResp, error) {
+	query := &repository.DeviceListQuery{
+		UserID:     req.UserID,
+		ChildID:    req.ChildID,
+		DeviceSN:   req.DeviceSN,
+		DeviceName: req.DeviceName,
+		Status:     req.Status,
+		IsOnline:   req.IsOnline,
+		Offset:     req.Offset,
+		Limit:      req.Limit,
+		OrderBy:    req.OrderBy,
+		OrderDesc:  req.OrderDesc,
+	}
+
+	devices, total, err := s.deviceRepo.List(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+
+	return &DeviceListResp{
+		List:  devices,
+		Total: total,
+	}, nil
+}
+
+// GetUserDevices 获取用户的所有设备
+func (s *DeviceService) GetUserDevices(ctx context.Context, userID int64) ([]*entity.DeviceDOEntity, error) {
+	return s.deviceRepo.GetByUserID(ctx, userID)
+}
+
+// DeviceRegisterReq 设备注册请求
+type DeviceRegisterReq struct {
+	DeviceSN   string
+	DeviceName *string
+	DeviceType *string
+	OperatorID int64
+}
+
+// DeviceUpdateReq 设备更新请求
+type DeviceUpdateReq struct {
+	ID                     int64
+	DeviceName             *string
+	FirmwareVersion        *string
+	AIPersona              *string
+	VisionEnable           *entity.VisionRemindStatus
+	VisionRemindHunch      *entity.VisionRemindStatus
+	VisionRemindLowHead    *entity.VisionRemindStatus
+	VisionRemindLiePhone   *entity.VisionRemindStatus
+	VisionDurationThreshold *int
+	OperatorID             int64
+}
+
+// DeviceListReq 设备列表请求
+type DeviceListReq struct {
+	UserID     *int64
+	ChildID    *int64
+	DeviceSN   string
+	DeviceName string
+	Status     *entity.DeviceStatus
+	IsOnline   *entity.DeviceOnlineStatus
+	Offset     int
+	Limit      int
+	OrderBy    string
+	OrderDesc  bool
+}
+
+// DeviceListResp 设备列表响应
+type DeviceListResp struct {
+	List  []*entity.DeviceDOEntity
+	Total int64
+}
