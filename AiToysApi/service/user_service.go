@@ -41,8 +41,8 @@ func (s *UserService) Register(ctx context.Context, req *UserRegisterReq) (*enti
 		return nil, errors.New("用户名已存在")
 	}
 
-	if req.Email != "" {
-		exists, err = s.userRepo.ExistsEmail(ctx, req.Email, nil)
+	if req.Email != nil && *req.Email != "" {
+		exists, err = s.userRepo.ExistsEmail(ctx, *req.Email, nil)
 		if err != nil {
 			return nil, err
 		}

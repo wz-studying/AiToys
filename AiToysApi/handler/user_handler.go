@@ -107,10 +107,14 @@ func (h *UserHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	userID := GetOperatorID(c)
-	if userID == 0 {
-		Fail(c, 40003, "未登录")
-		return
+	// 优先使用 URL 中的用户ID，否则使用上下文的操作人ID
+	userID, ok := parseIDParam(c)
+	if !ok || userID == 0 {
+		userID = GetOperatorID(c)
+		if userID == 0 {
+			Fail(c, 40003, "未登录")
+			return
+		}
 	}
 
 	if err := h.userSvc.ChangePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {

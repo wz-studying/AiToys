@@ -3,6 +3,7 @@ package handler
 import (
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/service"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -17,16 +18,84 @@ func NewChildInfoHandler(childSvc *service.ChildInfoService) *ChildInfoHandler {
 	return &ChildInfoHandler{childSvc: childSvc}
 }
 
+// CreateChildReq 创建儿童请求（handler 接收）
+type CreateChildReq struct {
+	UserID      int64   `json:"userId"`
+	ChildName   string  `json:"childName"`
+	BirthDate   *string `json:"birthDate"`
+	Gender      *int    `json:"gender"`
+	Avatar      *string `json:"avatar"`
+	Personality *string `json:"personality"`
+}
+
+// parseFlexibleDate 解析多种格式的日期字符串：YYYY-MM-DD / RFC3339 / YYYY/MM/DD
+func parseFlexibleDate(s string) (*time.Time, error) {
+	if s == "" {
+		return nil, nil
+	}
+	layouts := []string{
+		"2006-01-02",
+		"2006/01/02",
+		time.RFC3339,
+		"2006-01-02 15:04:05",
+		"2006-01-02T15:04:05",
+	}
+	var lastErr error
+	for _, layout := range layouts {
+		if t, err := time.Parse(layout, s); err == nil {
+			return &t, nil
+		} else {
+			lastErr = err
+		}
+	}
+	return nil, lastErr
+}
+
 // CreateChild 创建儿童
 func (h *ChildInfoHandler) CreateChild(c *gin.Context) {
-	var req service.ChildCreateReq
+	var req CreateChildReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		Fail(c, 40001, "参数错误: "+err.Error())
 		return
 	}
-	req.OperatorID = GetOperatorID(c)
 
-	child, err := h.childSvc.CreateChild(c.Request.Context(), &req)
+	var birthDate *time.Time
+	if req.BirthDate != nil && *req.BirthDate != "" {
+		t, err := parseFlexibleDate(*req.BirthDate)
+		if err != nil {
+			Fail(c, 40001, "出生日期格式错误，请使用 YYYY-MM-DD")
+			return
+		}
+		birthDate = t
+	}
+
+	// 优先使用请求体中的 userId，否则使用上下文中的操作人ID
+	userID := req.UserID
+	if userID == 0 {
+		userID = GetOperatorID(c)
+	}
+	if userID == 0 {
+		Fail(c, 40003, "用户ID不能为空")
+		return
+	}
+
+	genderPtr := (*entity.ChildGender)(nil)
+	if req.Gender != nil {
+		g := entity.ChildGender(*req.Gender)
+		genderPtr = &g
+	}
+
+	createReq := &service.ChildCreateReq{
+		UserID:      userID,
+		ChildName:   req.ChildName,
+		BirthDate:   birthDate,
+		Gender:      genderPtr,
+		Avatar:      req.Avatar,
+		Personality: req.Personality,
+		OperatorID:  userID,
+	}
+
+	child, err := h.childSvc.CreateChild(c.Request.Context(), createReq)
 	if err != nil {
 		Fail(c, 50001, err.Error())
 		return
@@ -67,6 +136,16 @@ func (h *ChildInfoHandler) GetUserChildren(c *gin.Context) {
 	Success(c, children)
 }
 
+// UpdateChildReq 更新儿童请求（handler 接收）
+type UpdateChildReq struct {
+	ChildName   *string `json:"childName"`
+	BirthDate   *string `json:"birthDate"`
+	Gender      *int    `json:"gender"`
+	Avatar      *string `json:"avatar"`
+	Personality *string `json:"personality"`
+	Status      *int    `json:"status"`
+}
+
 // UpdateChild 更新儿童
 func (h *ChildInfoHandler) UpdateChild(c *gin.Context) {
 	id, ok := parseIDParam(c)
@@ -74,15 +153,45 @@ func (h *ChildInfoHandler) UpdateChild(c *gin.Context) {
 		return
 	}
 
-	var req service.ChildUpdateReq
+	var req UpdateChildReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		Fail(c, 40001, "参数错误: "+err.Error())
 		return
 	}
-	req.ID = id
-	req.OperatorID = GetOperatorID(c)
 
-	if err := h.childSvc.UpdateChild(c.Request.Context(), &req); err != nil {
+	var birthDate *time.Time
+	if req.BirthDate != nil && *req.BirthDate != "" {
+		t, err := parseFlexibleDate(*req.BirthDate)
+		if err != nil {
+			Fail(c, 40001, "出生日期格式错误，请使用 YYYY-MM-DD")
+			return
+		}
+		birthDate = t
+	}
+
+	var genderPtr *entity.ChildGender
+	if req.Gender != nil {
+		g := entity.ChildGender(*req.Gender)
+		genderPtr = &g
+	}
+	var statusPtr *entity.ChildStatus
+	if req.Status != nil {
+		s := entity.ChildStatus(*req.Status)
+		statusPtr = &s
+	}
+
+	updateReq := &service.ChildUpdateReq{
+		ID:          id,
+		ChildName:   req.ChildName,
+		BirthDate:   birthDate,
+		Gender:      genderPtr,
+		Avatar:      req.Avatar,
+		Personality: req.Personality,
+		Status:      statusPtr,
+		OperatorID:  GetOperatorID(c),
+	}
+
+	if err := h.childSvc.UpdateChild(c.Request.Context(), updateReq); err != nil {
 		Fail(c, 50001, err.Error())
 		return
 	}

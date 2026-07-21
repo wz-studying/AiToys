@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
@@ -37,12 +38,16 @@ func (s *HabitTaskService) CreateTask(ctx context.Context, req *HabitTaskCreateR
 		ChildID:      req.ChildID,
 		TaskName:     req.TaskName,
 		TaskDesc:     req.TaskDesc,
-		RemindTime:   req.RemindTime,
 		RepeatType:   req.RepeatType,
 		RepeatDays:   req.RepeatDays,
 		RewardPoints: req.RewardPoints,
 		SortOrder:    req.SortOrder,
 		Status:       entity.HabitTaskStatusNormal,
+	}
+	if req.RemindTime != nil && *req.RemindTime != "" {
+		if t, err := time.Parse("15:04:05", *req.RemindTime); err == nil {
+			task.RemindTime = &t
+		}
 	}
 	task.CreatedBy = &req.OperatorID
 
@@ -84,8 +89,10 @@ func (s *HabitTaskService) UpdateTask(ctx context.Context, req *HabitTaskUpdateR
 	if req.TaskDesc != nil {
 		task.TaskDesc = req.TaskDesc
 	}
-	if req.RemindTime != nil {
-		task.RemindTime = req.RemindTime
+	if req.RemindTime != nil && *req.RemindTime != "" {
+		if t, err := time.Parse("15:04:05", *req.RemindTime); err == nil {
+			task.RemindTime = &t
+		}
 	}
 	if req.RepeatType != nil {
 		task.RepeatType = *req.RepeatType

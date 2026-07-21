@@ -1,0 +1,264 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"strconv"
+	"time"
+
+	"aitoys/aitoysapi/handler"
+	"aitoys/aitoysapi/manage/database/postgres"
+	"aitoys/aitoysapi/repository"
+	"aitoys/aitoysapi/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+func main() {
+	gin.SetMode(gin.DebugMode)
+	r := gin.Default()
+
+	// CORS 中间件
+	r.Use(func(c *gin.Context) {
+		c.Header("Access-Control-Allow-Origin", "*")
+		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+		c.Next()
+	})
+
+	// 初始化数据库
+	pgMgr := postgres.GetPostgresManager()
+	if err := pgMgr.Init(); err != nil {
+		log.Fatalf("数据库初始化失败: %v", err)
+	}
+	defer pgMgr.Close()
+
+	// 验证数据库连接
+	if err := pgMgr.Ping(); err != nil {
+		log.Fatalf("数据库连接失败: %v", err)
+	}
+
+	db := pgMgr.GetDB()
+
+	// 初始化所有仓储
+	userRepo := repository.NewUserRepository(db)
+	childRepo := repository.NewChildInfoRepository(db)
+	deviceRepo := repository.NewDeviceRepository(db)
+	sessionRepo := repository.NewChatSessionRepository(db)
+	messageRepo := repository.NewChatMessageRepository(db)
+	taskRepo := repository.NewHabitTaskRepository(db)
+	recordRepo := repository.NewHabitRecordRepository(db)
+	pointsRepo := repository.NewChildPointsRepository(db)
+	pointsTransRepo := repository.NewPointsTransactionRepository(db)
+	alertRepo := repository.NewChildAlertRepository(db)
+
+	ctx := context.Background()
+
+	// 初始化所有服务
+	userSvc := service.NewUserService(userRepo)
+	childSvc := service.NewChildInfoService(childRepo, pointsRepo)
+	deviceSvc := service.NewDeviceService(deviceRepo)
+	sessionSvc := service.NewChatSessionService(sessionRepo)
+	messageSvc := service.NewChatMessageService(messageRepo)
+	taskSvc := service.NewHabitTaskService(taskRepo)
+	recordSvc := service.NewHabitRecordService(recordRepo, taskRepo, pointsRepo, pointsTransRepo)
+	pointsSvc := service.NewChildPointsService(pointsRepo, pointsTransRepo)
+	alertSvc := service.NewChildAlertService(alertRepo)
+
+	// 尝试创建演示用户（如果不存在）
+	_, _ = userSvc.Register(ctx, &service.UserRegisterReq{
+		Username: "admin",
+		Password: "admin123",
+		Nickname: strPtr("管理员"),
+		Phone:    strPtr("13800138000"),
+	})
+
+	// 注册路由
+	api := r.Group("/api/v1")
+
+	// 用户路由
+	userHandler := handler.NewUserHandler(userSvc)
+	api.POST("/users/register", func(c *gin.Context) {
+		var req struct {
+			Username string `json:"username" binding:"required"`
+			Password string `json:"password" binding:"required"`
+			Nickname string `json:"nickname"`
+			Phone    string `json:"phone"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusOK, gin.H{"code": 40001, "message": "参数错误"})
+			return
+		}
+
+		user, err := userSvc.Register(c.Request.Context(), &service.UserRegisterReq{
+			Username: req.Username,
+			Password: req.Password,
+			Nickname: strPtr(req.Nickname),
+			Phone:    strPtr(req.Phone),
+		})
+		if err != nil {
+			c.JSON(http.StatusOK, gin.H{"code": 50001, "message": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"code":    0,
+			"message": "success",
+			"data": gin.H{
+				"id":       user.ID,
+				"username": user.Username,
+				"nickname": user.Nickname,
+				"phone":    user.Phone,
+			},
+		})
+	})
+
+	api.POST("/users/login", func(c *gin.Context) {
+		var req struct {
+			Username string `json:"username" binding:"required"`
+			Password string `json:"password" binding:"required"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusOK, gin.H{"code": 40001, "message": "参数错误"})
+			return
+		}
+
+		loginUser, err := userSvc.Login(c.Request.Context(), req.Username, req.Password)
+		if err != nil {
+			c.JSON(http.StatusOK, gin.H{"code": 50002, "message": "用户名或密码错误"})
+			return
+		}
+
+		token := "token_" + strconv.FormatInt(loginUser.ID, 10) + "_" + strconv.FormatInt(time.Now().Unix(), 10)
+		c.JSON(http.StatusOK, gin.H{
+			"code":    0,
+			"message": "success",
+			"data": gin.H{
+				"token": token,
+				"user": gin.H{
+					"id":       loginUser.ID,
+					"username": loginUser.Username,
+					"nickname": loginUser.Nickname,
+					"phone":    loginUser.Phone,
+				},
+			},
+		})
+	})
+
+	api.GET("/users/:id", userHandler.GetUser)
+	api.PUT("/users/:id", userHandler.UpdateUser)
+	api.PUT("/users/:id/status", userHandler.UpdateUserStatus)
+	api.PUT("/users/:id/password", userHandler.ChangePassword)
+	api.DELETE("/users/:id", userHandler.DeleteUser)
+	api.GET("/users", userHandler.ListUsers)
+
+	// 儿童路由
+	childHandler := handler.NewChildInfoHandler(childSvc)
+	api.POST("/children", childHandler.CreateChild)
+	api.GET("/children/:id", childHandler.GetChild)
+	api.PUT("/children/:id", childHandler.UpdateChild)
+	api.DELETE("/children/:id", childHandler.DeleteChild)
+	api.GET("/children", childHandler.ListChildren)
+	api.GET("/children/user/:id", childHandler.GetUserChildren)
+
+	// 设备路由
+	deviceHandler := handler.NewDeviceHandler(deviceSvc)
+	api.POST("/devices/register", deviceHandler.RegisterDevice)
+	api.GET("/devices/:id", deviceHandler.GetDevice)
+	api.GET("/devices/sn/:sn", deviceHandler.GetDeviceBySN)
+	api.PUT("/devices/:id", deviceHandler.UpdateDevice)
+	api.POST("/devices/:id/bind", deviceHandler.BindDevice)
+	api.POST("/devices/:id/unbind", deviceHandler.UnbindDevice)
+	api.DELETE("/devices/:id", deviceHandler.DeleteDevice)
+	api.GET("/devices", deviceHandler.ListDevices)
+	api.GET("/devices/user/:id", deviceHandler.GetUserDevices)
+
+	// 会话路由
+	sessionHandler := handler.NewChatSessionHandler(sessionSvc)
+	api.POST("/sessions", sessionHandler.CreateSession)
+	api.GET("/sessions/:id", sessionHandler.GetSession)
+	api.PUT("/sessions/:id", sessionHandler.UpdateSession)
+	api.POST("/sessions/:id/end", sessionHandler.EndSession)
+	api.DELETE("/sessions/:id", sessionHandler.DeleteSession)
+	api.GET("/sessions", sessionHandler.ListSessions)
+	api.GET("/sessions/child/:childId", sessionHandler.GetChildSessions)
+
+	// 消息路由
+	messageHandler := handler.NewChatMessageHandler(messageSvc)
+	api.POST("/messages", messageHandler.SendMessage)
+	api.POST("/messages/batch", messageHandler.BatchSendMessages)
+	api.GET("/messages/:id", messageHandler.GetMessage)
+	api.PUT("/messages/:id", messageHandler.UpdateMessage)
+	api.DELETE("/messages/:id", messageHandler.DeleteMessage)
+	api.GET("/messages/session/:sessionId", messageHandler.GetSessionMessages)
+
+	// 任务路由
+	taskHandler := handler.NewHabitTaskHandler(taskSvc)
+	api.POST("/tasks", taskHandler.CreateTask)
+	api.GET("/tasks/:id", taskHandler.GetTask)
+	api.PUT("/tasks/:id", taskHandler.UpdateTask)
+	api.POST("/tasks/:id/pause", taskHandler.PauseTask)
+	api.POST("/tasks/:id/resume", taskHandler.ResumeTask)
+	api.DELETE("/tasks/:id", taskHandler.DeleteTask)
+	api.GET("/tasks", taskHandler.ListTasks)
+	api.GET("/tasks/child/:childId/active", taskHandler.GetActiveTasks)
+
+	// 打卡路由
+	recordHandler := handler.NewHabitRecordHandler(recordSvc)
+	api.POST("/records/check-in", recordHandler.CheckIn)
+	api.GET("/records/:id", recordHandler.GetRecord)
+	api.PUT("/records/:id", recordHandler.UpdateRecord)
+	api.DELETE("/records/:id", recordHandler.DeleteRecord)
+	api.GET("/records/task/:taskId", recordHandler.GetTaskRecords)
+
+	// 积分路由
+	pointsHandler := handler.NewChildPointsHandler(pointsSvc)
+	api.GET("/points/child/:childId", pointsHandler.GetPoints)
+	api.POST("/points/add", pointsHandler.AddPoints)
+	api.POST("/points/use", pointsHandler.UsePoints)
+	api.GET("/points/child/:childId/transactions", pointsHandler.GetTransactions)
+
+	// 预警路由
+	alertHandler := handler.NewChildAlertHandler(alertSvc)
+	api.POST("/alerts", alertHandler.CreateAlert)
+	api.GET("/alerts/:id", alertHandler.GetAlert)
+	api.PUT("/alerts/:id", alertHandler.UpdateAlert)
+	api.POST("/alerts/:id/read", alertHandler.MarkAsRead)
+	api.POST("/alerts/:id/handle", alertHandler.MarkAsHandled)
+	api.DELETE("/alerts/:id", alertHandler.DeleteAlert)
+	api.GET("/alerts", alertHandler.ListAlerts)
+	api.GET("/alerts/child/:childId", alertHandler.GetChildAlerts)
+	api.GET("/alerts/child/:childId/unread", alertHandler.GetUnreadAlerts)
+	api.GET("/alerts/child/:childId/unread/count", alertHandler.CountUnreadAlerts)
+
+	// 健康检查
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Printf("Server starting on port %s", port)
+	if err := r.Run(":" + port); err != nil {
+		log.Fatalf("Failed to start server: %v", err)
+	}
+
+	// 健康检查端点返回 200
+	_ = http.StatusOK
+}
+
+func strPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}

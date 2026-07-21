@@ -119,6 +119,11 @@ func (r *ChildInfoRepository) List(ctx context.Context, query *ChildInfoListQuer
 	return children, total, nil
 }
 
+// ListByUserID 根据用户ID查询儿童列表
+func (r *ChildInfoRepository) ListByUserID(ctx context.Context, userID int64) ([]*entity.ChildInfoDOEntity, int64, error) {
+	return r.List(ctx, &ChildInfoListQuery{UserID: &userID})
+}
+
 // CountByUserID 统计家长的儿童数量
 func (r *ChildInfoRepository) CountByUserID(ctx context.Context, userID int64) (int64, error) {
 	var count int64
@@ -131,11 +136,11 @@ func (r *ChildInfoRepository) CountByUserID(ctx context.Context, userID int64) (
 
 // ChildInfoListQuery 儿童列表查询条件
 type ChildInfoListQuery struct {
-	UserID     *int64
-	ChildName  string
-	Status     *entity.ChildStatus
-	Offset     int
-	Limit      int
-	OrderBy    string
-	OrderDesc  bool
+	UserID    *int64
+	ChildName string
+	Status    *entity.ChildStatus
+	Offset    int
+	Limit     int
+	OrderBy   string
+	OrderDesc bool
 }
