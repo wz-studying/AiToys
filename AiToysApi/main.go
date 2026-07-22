@@ -206,6 +206,7 @@ func main() {
 	api.POST("/tasks/:id/pause", taskHandler.PauseTask)
 	api.POST("/tasks/:id/resume", taskHandler.ResumeTask)
 	api.DELETE("/tasks/:id", taskHandler.DeleteTask)
+	api.POST("/tasks/sort", taskHandler.SortTasks)
 	api.GET("/tasks", taskHandler.ListTasks)
 	api.GET("/tasks/child/:childId/active", taskHandler.GetActiveTasks)
 
@@ -216,6 +217,8 @@ func main() {
 	api.PUT("/records/:id", recordHandler.UpdateRecord)
 	api.DELETE("/records/:id", recordHandler.DeleteRecord)
 	api.GET("/records/task/:taskId", recordHandler.GetTaskRecords)
+	api.GET("/records/today-summary", recordHandler.GetTodaySummary)
+	api.GET("/records/calendar/:year/:month", recordHandler.GetMonthCalendar)
 
 	// 积分路由
 	pointsHandler := handler.NewChildPointsHandler(pointsSvc)

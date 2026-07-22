@@ -119,19 +119,19 @@ func (s *ChatMessageService) DeleteSessionMessages(ctx context.Context, sessionI
 
 // MessageCreateReq 消息创建请求
 type MessageCreateReq struct {
-	SessionID     int64
-	Role          entity.MessageRole
-	Content       string
-	AudioURL      *string
-	AudioDuration *int
+	SessionID     int64              `json:"sessionId" binding:"required"`
+	Role          entity.MessageRole `json:"role" binding:"required"`
+	Content       string             `json:"content" binding:"required"`
+	AudioURL      *string            `json:"audioUrl,omitempty"`
+	AudioDuration *int               `json:"audioDuration,omitempty"`
 	OperatorID    int64
 }
 
 // MessageUpdateReq 消息更新请求
 type MessageUpdateReq struct {
 	ID            int64
-	Content       *string
-	AudioURL      *string
-	AudioDuration *int
+	Content       *string `json:"content,omitempty"`
+	AudioURL      *string `json:"audioUrl,omitempty"`
+	AudioDuration *int    `json:"audioDuration,omitempty"`
 	OperatorID    int64
 }

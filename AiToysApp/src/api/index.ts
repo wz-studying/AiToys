@@ -9,3 +9,4 @@ export * from './device';
 export * from './habit';
 export * from './points';
 export * from './alert';
+export * from './aiChat';

@@ -1,4 +1,8 @@
 package entity
 
-// Entity 包导出所有实体
-// 提供统一的导入方式: import "AiToysApi/model/entity"
+import "database/sql/driver"
+
+func init() {
+	// 确保 JSONB 类型被注册
+	var _ driver.Valuer = JSONB(nil)
+}

@@ -95,12 +95,12 @@ func (s *ChatSessionService) DeleteSession(ctx context.Context, id, operatorID i
 // ListSessions 会话列表
 func (s *ChatSessionService) ListSessions(ctx context.Context, req *SessionListReq) (*SessionListResp, error) {
 	query := &repository.ChatSessionListQuery{
-		DeviceID: req.DeviceID,
-		ChildID:  req.ChildID,
-		Title:    req.Title,
-		Offset:   req.Offset,
-		Limit:    req.Limit,
-		OrderBy:  req.OrderBy,
+		DeviceID:  req.DeviceID,
+		ChildID:   req.ChildID,
+		Title:     req.Title,
+		Offset:    req.Offset,
+		Limit:     req.Limit,
+		OrderBy:   req.OrderBy,
 		OrderDesc: req.OrderDesc,
 	}
 
@@ -117,20 +117,20 @@ func (s *ChatSessionService) ListSessions(ctx context.Context, req *SessionListR
 
 // SessionCreateReq 创建会话请求
 type SessionCreateReq struct {
-	DeviceID      int64
-	ChildID       int64
-	Title         *string
-	ModelName     *string
-	PromptVersion *string
+	DeviceID      int64   `json:"deviceId" binding:"required"`
+	ChildID       int64   `json:"childId" binding:"required"`
+	Title         *string `json:"title,omitempty"`
+	ModelName     *string `json:"modelName,omitempty"`
+	PromptVersion *string `json:"promptVersion,omitempty"`
 	OperatorID    int64
 }
 
 // SessionUpdateReq 更新会话请求
 type SessionUpdateReq struct {
 	ID            int64
-	Title         *string
-	ModelName     *string
-	PromptVersion *string
+	Title         *string `json:"title,omitempty"`
+	ModelName     *string `json:"modelName,omitempty"`
+	PromptVersion *string `json:"promptVersion,omitempty"`
 	OperatorID    int64
 }
 

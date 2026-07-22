@@ -114,3 +114,55 @@ func (h *HabitRecordHandler) DeleteRecord(c *gin.Context) {
 
 	Success(c, nil)
 }
+
+// GetTodaySummary 获取今日打卡汇总
+func (h *HabitRecordHandler) GetTodaySummary(c *gin.Context) {
+	childIDStr := c.Query("childId")
+	var childID int64
+	if _, err := scanInt64(childIDStr, &childID); err != nil {
+		Fail(c, 40001, "儿童ID格式错误")
+		return
+	}
+
+	summary, err := h.recordSvc.GetTodaySummary(c.Request.Context(), childID)
+	if err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+	if summary.TotalDue > 0 {
+		summary.CompletionRate = float64(summary.CompletedCount) / float64(summary.TotalDue)
+	}
+
+	Success(c, summary)
+}
+
+// GetMonthCalendar 获取月历打卡数据
+func (h *HabitRecordHandler) GetMonthCalendar(c *gin.Context) {
+	yearStr := c.Param("year")
+	monthStr := c.Param("month")
+	childIDStr := c.Query("childId")
+
+	var year, month int
+	var childID int64
+
+	if _, err := scanInt(yearStr, &year); err != nil || year < 2000 || year > 2100 {
+		Fail(c, 40001, "年份格式错误")
+		return
+	}
+	if _, err := scanInt(monthStr, &month); err != nil || month < 1 || month > 12 {
+		Fail(c, 40001, "月份格式错误")
+		return
+	}
+	if _, err := scanInt64(childIDStr, &childID); err != nil {
+		Fail(c, 40001, "儿童ID格式错误")
+		return
+	}
+
+	cal, err := h.recordSvc.GetMonthCalendar(c.Request.Context(), childID, year, month)
+	if err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, cal)
+}

@@ -1,8 +1,6 @@
 package entity
 
 import (
-	"database/sql/driver"
-	"encoding/json"
 	"errors"
 	"time"
 )
@@ -75,28 +73,6 @@ func (s EmailVerifiedStatus) Desc() string {
 	default:
 		return "未知"
 	}
-}
-
-// JSONB JSONB类型用于存储任意JSON数据
-type JSONB map[string]interface{}
-
-func (j JSONB) Value() (driver.Value, error) {
-	if j == nil {
-		return nil, nil
-	}
-	return json.Marshal(j)
-}
-
-func (j *JSONB) Scan(value interface{}) error {
-	if value == nil {
-		*j = nil
-		return nil
-	}
-	bytes, ok := value.([]byte)
-	if !ok {
-		return errors.New("type assertion to []byte failed")
-	}
-	return json.Unmarshal(bytes, j)
 }
 
 // UserDOEntity 家长账号表

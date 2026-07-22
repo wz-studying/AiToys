@@ -140,12 +140,70 @@ func (r *HabitRecordRepository) CountFinishedByDate(ctx context.Context, date ti
 
 // HabitRecordListQuery 打卡记录列表查询条件
 type HabitRecordListQuery struct {
-	TaskID      *int64
-	StartDate   *time.Time
-	EndDate     *time.Time
-	IsFinish    *bool
-	Offset      int
-	Limit       int
-	OrderBy     string
-	OrderDesc   bool
+	TaskID    *int64
+	StartDate *time.Time
+	EndDate   *time.Time
+	IsFinish  *bool
+	Offset    int
+	Limit     int
+	OrderBy   string
+	OrderDesc bool
+}
+
+// GetChildRecordsByDate 获取儿童某日所有打卡记录
+func (r *HabitRecordRepository) GetChildRecordsByDate(ctx context.Context, childID int64, date time.Time) ([]*entity.HabitRecordDOEntity, error) {
+	startOfDay := time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
+	endOfDay := startOfDay.Add(24 * time.Hour)
+
+	var records []*entity.HabitRecordDOEntity
+	err := r.db.WithContext(ctx).
+		Joins("JOIN habit_task ON habit_task.id = habit_record.task_id").
+		Where("habit_task.child_id = ? AND habit_record.complete_date >= ? AND habit_record.complete_date < ? AND habit_record.deleted_at IS NULL",
+			childID, startOfDay, endOfDay).
+		Order("habit_record.complete_date ASC").
+		Find(&records).Error
+	if err != nil {
+		return nil, err
+	}
+	return records, nil
+}
+
+// CountCompletedInRange 统计日期范围内完成打卡的天数
+func (r *HabitRecordRepository) CountCompletedInRange(ctx context.Context, childID int64, startDate, endDate time.Time) (int64, error) {
+	start := time.Date(startDate.Year(), startDate.Month(), startDate.Day(), 0, 0, 0, 0, startDate.Location())
+	end := time.Date(endDate.Year(), endDate.Month(), endDate.Day(), 23, 59, 59, 0, endDate.Location())
+
+	var count int64
+	err := r.db.WithContext(ctx).
+		Model(&entity.HabitRecordDOEntity{}).
+		Joins("JOIN habit_task ON habit_task.id = habit_record.task_id").
+		Where("habit_task.child_id = ? AND habit_record.complete_date >= ? AND habit_record.complete_date <= ? AND habit_record.is_finish = ? AND habit_record.deleted_at IS NULL",
+			childID, start, end, true).
+		Count(&count).Error
+	return count, err
+}
+
+// GetMonthCompletedDays 获取某月已完成打卡的所有日期
+func (r *HabitRecordRepository) GetMonthCompletedDays(ctx context.Context, childID int64, year, month int) (map[string]bool, error) {
+	start := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.Local)
+	end := start.AddDate(0, 1, -1)
+	end = time.Date(end.Year(), end.Month(), end.Day(), 23, 59, 59, 0, time.Local)
+
+	var records []*entity.HabitRecordDOEntity
+	err := r.db.WithContext(ctx).
+		Model(&entity.HabitRecordDOEntity{}).
+		Joins("JOIN habit_task ON habit_task.id = habit_record.task_id").
+		Where("habit_task.child_id = ? AND habit_record.complete_date >= ? AND habit_record.complete_date <= ? AND habit_record.is_finish = ? AND habit_record.deleted_at IS NULL",
+			childID, start, end, true).
+		Find(&records).Error
+	if err != nil {
+		return nil, err
+	}
+
+	result := make(map[string]bool)
+	for _, rec := range records {
+		dateStr := rec.CompleteDate.Format("2006-01-02")
+		result[dateStr] = true
+	}
+	return result, nil
 }

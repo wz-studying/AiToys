@@ -11,8 +11,8 @@ import (
 
 // ChildInfoService 儿童信息业务逻辑
 type ChildInfoService struct {
-	childRepo      *repository.ChildInfoRepository
-	pointsRepo     *repository.ChildPointsRepository
+	childRepo  *repository.ChildInfoRepository
+	pointsRepo *repository.ChildPointsRepository
 }
 
 // NewChildInfoService 创建儿童信息Service实例
@@ -44,13 +44,16 @@ func (s *ChildInfoService) CreateChild(ctx context.Context, req *ChildCreateReq)
 	}
 
 	child := &entity.ChildInfoDOEntity{
-		UserID:      req.UserID,
-		ChildName:   req.ChildName,
-		BirthDate:   req.BirthDate,
-		Gender:      req.Gender,
-		Avatar:      req.Avatar,
-		Personality: req.Personality,
-		Status:      entity.ChildStatusNormal,
+		UserID:              req.UserID,
+		ChildName:           req.ChildName,
+		BirthDate:           req.BirthDate,
+		Gender:              req.Gender,
+		Avatar:              req.Avatar,
+		Personality:         req.Personality,
+		Status:              entity.ChildStatusNormal,
+		PreferredVoice:      entity.PreferredVoiceGentle, // 默认温柔姐姐
+		WakeWord:            "小伴小伴",                      // 默认唤醒词
+		EmotionAlertEnabled: true,                        // 默认开启情绪预警
 	}
 	child.CreatedBy = &req.OperatorID
 

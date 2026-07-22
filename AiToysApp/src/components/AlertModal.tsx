@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Platform,
   Dimensions,
+  Pressable,
 } from 'react-native';
 import { useDialogStore } from '@/store';
 
@@ -38,30 +39,33 @@ export function AlertModal() {
       onRequestClose={hide}
       statusBarTranslucent
     >
-      <View style={styles.overlay}>
-        <TouchableOpacity
-          style={styles.overlayTouchable}
-          activeOpacity={1}
-          onPress={hide}
-        />
-        <View style={styles.alertBox}>
+      <Pressable style={styles.overlay} onPress={hide}>
+        <Pressable style={styles.alertBox} onPress={() => {}}>
           <Text style={styles.title}>{title}</Text>
           {message ? <Text style={styles.message}>{message}</Text> : null}
-          <View style={[styles.buttonContainer, buttons?.length === 1 && styles.buttonContainerSingle]}>
+          <View
+            style={[
+              styles.buttonContainer,
+              buttons?.length === 1 &&
+                buttons[0]?.style !== 'destructive' &&
+                styles.buttonContainerSingle,
+            ]}
+          >
             {buttons?.map((button, index) => (
               <TouchableOpacity
                 key={index}
                 style={[
                   styles.button,
                   index > 0 && styles.buttonBorder,
-                  buttons?.length === 1 && styles.buttonSingle,
+                  buttons?.length === 1 && button.style !== 'destructive' && styles.buttonSingle,
+                  buttons?.length === 1 && button.style === 'destructive' && styles.buttonSingleDanger,
                 ]}
                 onPress={() => handleButtonPress(button)}
               >
                 <Text
                   style={[
                     styles.buttonText,
-                    buttons?.length === 1 && styles.buttonTextOnBlue,
+                    buttons?.length === 1 && button.style !== 'destructive' && styles.buttonTextOnBlue,
                     button.style === 'cancel' && styles.cancelText,
                     button.style === 'destructive' && styles.destructiveText,
                   ]}
@@ -71,8 +75,8 @@ export function AlertModal() {
               </TouchableOpacity>
             ))}
           </View>
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 }
@@ -84,13 +88,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  overlayTouchable: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
   alertBox: {
     width: alertWidth,
     backgroundColor: '#fff',
@@ -98,6 +95,8 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingHorizontal: 16,
     paddingBottom: 16,
+    zIndex: 10,
+    elevation: 10,
     ...Platform.select({
       web: {
         boxShadow: '0 10px 40px rgba(0,0,0,0.25)',
@@ -107,7 +106,6 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 10 },
         shadowOpacity: 0.25,
         shadowRadius: 20,
-        elevation: 25,
       },
     }),
   },
@@ -148,6 +146,9 @@ const styles = StyleSheet.create({
   buttonSingle: {
     backgroundColor: '#007AFF',
     borderRadius: 8,
+    marginTop: 8,
+  },
+  buttonSingleDanger: {
     marginTop: 8,
   },
   buttonText: {

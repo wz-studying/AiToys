@@ -30,6 +30,7 @@ interface ChildState {
   selectChild: (childId: number) => Promise<void>;
   setCurrentChild: (child: Child | null) => void;
   clearError: () => void;
+  clearChildren: () => void;
 }
 
 export const useChildStore = create<ChildState>((set, get) => ({
@@ -41,12 +42,11 @@ export const useChildStore = create<ChildState>((set, get) => ({
   fetchChildren: async () => {
     set({ isLoading: true, error: null });
     try {
-      // 获取当前登录用户ID
       const userStr = await AsyncStorage.getItem('@aitoys_user');
       const user = userStr ? JSON.parse(userStr) : null;
-      const res = await childApi.getChildren(user?.id);
+      const list = await childApi.getChildren(user?.id);
       set({
-        children: res.list || [],
+        children: list || [],
         isLoading: false
       });
     } catch (error: any) {
@@ -60,9 +60,9 @@ export const useChildStore = create<ChildState>((set, get) => ({
   fetchChild: async (childId: number) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await childApi.getChild(childId);
+      const child = await childApi.getChild(childId);
       set({ isLoading: false });
-      return res.data;
+      return child;
     } catch (error: any) {
       set({
         error: error.message || '获取儿童详情失败',
@@ -75,11 +75,30 @@ export const useChildStore = create<ChildState>((set, get) => ({
   createChild: async (data) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await childApi.createChild(data);
-      if (res.data) {
-        await get().fetchChildren();
-        set({ isLoading: false });
-        return res.data;
+      const userStr = await AsyncStorage.getItem('@aitoys_user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const child = await childApi.createChild({ ...data, userId: user?.id });
+      if (child) {
+        // 直接把新建的儿童追加到列表，避免再走一次 fetchChildren（额外一次接口调用）
+        set((state) => ({
+          children: [
+            {
+              id: child.id,
+              childName: child.childName,
+              birthDate: child.birthDate,
+              gender: child.gender,
+              avatar: child.avatar,
+              personality: child.personality,
+              status: child.status,
+              boundDevices: 0,
+              createdAt: child.createdAt,
+              updatedAt: child.updatedAt,
+            },
+            ...state.children,
+          ],
+          isLoading: false,
+        }));
+        return child;
       }
       set({ isLoading: false });
       return null;
@@ -117,7 +136,7 @@ export const useChildStore = create<ChildState>((set, get) => ({
         set({ currentChild: null });
       }
       set({
-        children: children.filter(c => c.id !== childId),
+        children: children.filter((c) => c.id !== childId),
         isLoading: false
       });
       return true;
@@ -146,6 +165,9 @@ export const useChildStore = create<ChildState>((set, get) => ({
   },
 
   setCurrentChild: (child) => set({ currentChild: child }),
+
+  clearChildren: () =>
+    set({ children: [], currentChild: null, error: null, isLoading: false }),
 
   clearError: () => set({ error: null }),
 }));

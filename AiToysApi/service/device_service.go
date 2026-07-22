@@ -33,11 +33,17 @@ func (s *DeviceService) RegisterDevice(ctx context.Context, req *DeviceRegisterR
 	}
 
 	device := &entity.DeviceDOEntity{
-		DeviceSN:   req.DeviceSN,
-		DeviceName: req.DeviceName,
-		DeviceType: req.DeviceType,
-		Status:     entity.DeviceStatusNormal,
-		IsOnline:   entity.DeviceOffline,
+		DeviceSN:             req.DeviceSN,
+		DeviceName:           req.DeviceName,
+		DeviceType:           req.DeviceType,
+		Status:               entity.DeviceStatusNormal,
+		IsOnline:             entity.DeviceOffline,
+		CurrentMode:          entity.DeviceModeDaytime, // 默认日间模式
+		AutoModeSwitch:       true,                     // 默认开启自动切换
+		VisionEnable:         entity.VisionSwitchOn,    // 默认开启视觉监测
+		VisionRemindHunch:    entity.VisionSwitchOn,
+		VisionRemindLowHead:  entity.VisionSwitchOn,
+		VisionRemindLiePhone: entity.VisionSwitchOn,
 	}
 	if device.DeviceName == nil {
 		defaultName := "小玩偶"
@@ -172,6 +178,57 @@ func (s *DeviceService) GetUserDevices(ctx context.Context, userID int64) ([]*en
 	return s.deviceRepo.GetByUserID(ctx, userID)
 }
 
+// UpdateMode 更新设备模式
+func (s *DeviceService) UpdateMode(ctx context.Context, id int64, mode int, operatorID int64) error {
+	_, err := s.deviceRepo.GetByID(ctx, id)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+	return s.deviceRepo.UpdateMode(ctx, id, entity.DeviceMode(mode), &operatorID)
+}
+
+// UpdateVisionSettings 更新视觉设置
+func (s *DeviceService) UpdateVisionSettings(ctx context.Context, id int64, settings *VisionSettingsReq, operatorID int64) error {
+	_, err := s.deviceRepo.GetByID(ctx, id)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+
+	var repoSettings *repository.VisionSettings
+	if settings != nil {
+		repoSettings = &repository.VisionSettings{}
+		if settings.VisionEnable != nil {
+			v := entity.VisionSwitchStatus(*settings.VisionEnable)
+			repoSettings.VisionEnable = &v
+		}
+		if settings.VisionRemindHunch != nil {
+			v := entity.VisionSwitchStatus(*settings.VisionRemindHunch)
+			repoSettings.VisionRemindHunch = &v
+		}
+		if settings.VisionRemindLowHead != nil {
+			v := entity.VisionSwitchStatus(*settings.VisionRemindLowHead)
+			repoSettings.VisionRemindLowHead = &v
+		}
+		if settings.VisionRemindLiePhone != nil {
+			v := entity.VisionSwitchStatus(*settings.VisionRemindLiePhone)
+			repoSettings.VisionRemindLiePhone = &v
+		}
+		if settings.VisionDurationThreshold != nil {
+			repoSettings.VisionDurationThreshold = settings.VisionDurationThreshold
+		}
+	}
+	return s.deviceRepo.UpdateVisionSettings(ctx, id, repoSettings, &operatorID)
+}
+
+// VisionSettingsReq 视觉设置请求
+type VisionSettingsReq struct {
+	VisionEnable            *int
+	VisionRemindHunch       *int
+	VisionRemindLowHead     *int
+	VisionRemindLiePhone    *int
+	VisionDurationThreshold *int
+}
+
 // DeviceRegisterReq 设备注册请求
 type DeviceRegisterReq struct {
 	DeviceSN   string
@@ -182,16 +239,16 @@ type DeviceRegisterReq struct {
 
 // DeviceUpdateReq 设备更新请求
 type DeviceUpdateReq struct {
-	ID                     int64
-	DeviceName             *string
-	FirmwareVersion        *string
-	AIPersona              *string
-	VisionEnable           *entity.VisionRemindStatus
-	VisionRemindHunch      *entity.VisionRemindStatus
-	VisionRemindLowHead    *entity.VisionRemindStatus
-	VisionRemindLiePhone   *entity.VisionRemindStatus
+	ID                      int64
+	DeviceName              *string
+	FirmwareVersion         *string
+	AIPersona               *string
+	VisionEnable            *entity.VisionSwitchStatus
+	VisionRemindHunch       *entity.VisionSwitchStatus
+	VisionRemindLowHead     *entity.VisionSwitchStatus
+	VisionRemindLiePhone    *entity.VisionSwitchStatus
 	VisionDurationThreshold *int
-	OperatorID             int64
+	OperatorID              int64
 }
 
 // DeviceListReq 设备列表请求

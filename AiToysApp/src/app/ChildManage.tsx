@@ -23,7 +23,7 @@ import {
   type ChildListItem,
   type ChildGender,
   type ChildStatus,
-  calculateAge,
+  formatAge,
   getGenderLabel,
   getStatusLabel,
 } from '@/api/child';
@@ -31,7 +31,6 @@ import {
 const GENDERS: { value: ChildGender; label: string; emoji: string }[] = [
   { value: 1, label: '男', emoji: '👦' },
   { value: 2, label: '女', emoji: '👧' },
-  { value: 3, label: '其他', emoji: '🧒' },
 ];
 
 interface ChildFormState {
@@ -105,6 +104,28 @@ export default function ChildManagePage() {
       alert.show('提示', '出生日期格式应为 YYYY-MM-DD');
       return;
     }
+    if (form.birthDate) {
+      const inputDate = new Date(form.birthDate);
+      if (Number.isNaN(inputDate.getTime())) {
+        alert.show('提示', '出生日期不合法');
+        return;
+      }
+      const today = new Date();
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      if (inputDate.getTime() > todayStart.getTime()) {
+        alert.show('提示', '出生日期不能晚于今天');
+        return;
+      }
+      const age = today.getFullYear() - inputDate.getFullYear();
+      const monthDiff = today.getMonth() - inputDate.getMonth();
+      const dayDiff = today.getDate() - inputDate.getDate();
+      const realAge =
+        monthDiff < 0 || (monthDiff === 0 && dayDiff < 0) ? age - 1 : age;
+      if (realAge > 18) {
+        alert.show('提示', '儿童年龄不能超过18岁');
+        return;
+      }
+    }
 
     const payload = {
       childName: name,
@@ -149,7 +170,7 @@ export default function ChildManagePage() {
 
   const renderChildCard = (child: ChildListItem) => {
     const genderInfo = GENDERS.find((g) => g.value === child.gender);
-    const age = child.age ?? calculateAge(child.birthDate);
+    const ageText = formatAge(child.birthDate);
     return (
       <View key={child.id} style={styles.card}>
         <View style={styles.cardHeader}>
@@ -166,7 +187,7 @@ export default function ChildManagePage() {
               )}
             </View>
             <Text style={styles.cardMeta}>
-              {genderInfo?.label ?? '未知'} · {age > 0 ? `${age} 岁` : '未填生日'}
+              {genderInfo?.label ?? '未知'} · {ageText}
             </Text>
             {child.personality ? (
               <Text style={styles.cardPersonality} numberOfLines={2}>
@@ -287,7 +308,7 @@ export default function ChildManagePage() {
               ))}
             </View>
 
-            <Text style={styles.label}>出生日期</Text>
+            <Text style={styles.label}>出生日期 <Text style={styles.optional}>(不能晚于今天)</Text></Text>
             <TextInput
               style={styles.input}
               placeholder="YYYY-MM-DD（可选）"
@@ -573,6 +594,11 @@ const styles = StyleSheet.create({
   },
   required: {
     color: '#FF3B30',
+  },
+  optional: {
+    color: '#999',
+    fontSize: 12,
+    fontWeight: '400',
   },
   input: {
     backgroundColor: '#F5F5F5',

@@ -57,21 +57,49 @@ func (r RepeatType) Desc() string {
 	}
 }
 
+// GameMode 游戏模式枚举
+type GameMode string
+
+const (
+	GameModeCountdown GameMode = "countdown" // 倒计时模式
+	GameModeQuiz      GameMode = "quiz"      // 问答模式
+	GameModeRhythm    GameMode = "rhythm"    // 节奏模式
+)
+
+func (m GameMode) GetByCode(code string) GameMode {
+	return GameMode(code)
+}
+
+func (m GameMode) Desc() string {
+	switch m {
+	case GameModeCountdown:
+		return "倒计时"
+	case GameModeQuiz:
+		return "问答"
+	case GameModeRhythm:
+		return "节奏"
+	default:
+		return "未知"
+	}
+}
+
 // IntArray PostgreSQL整数数组类型
 type IntArray []int
 
 func (a IntArray) Value() (driver.Value, error) {
-	if a == nil {
+	if a == nil || len(a) == 0 {
 		return "{}", nil
 	}
-	var result string
+	var result []byte
+	result = append(result, '{')
 	for i, v := range a {
 		if i > 0 {
-			result += ","
+			result = append(result, ',')
 		}
-		result += string(rune('0' + v))
+		result = append(result, byte('0'+v/10), byte('0'+v%10))
 	}
-	return "{" + result + "}", nil
+	result = append(result, '}')
+	return string(result), nil
 }
 
 func (a *IntArray) Scan(value interface{}) error {
@@ -88,6 +116,7 @@ func (a *IntArray) Scan(value interface{}) error {
 		*a = []int{}
 		return nil
 	}
+	// 去除 {}
 	str = str[1 : len(str)-1]
 	if str == "" {
 		*a = []int{}
@@ -123,22 +152,26 @@ func splitAndTrim(s, sep string) []string {
 
 // HabitTaskDOEntity 儿童自律打卡任务模板
 type HabitTaskDOEntity struct {
-	ID           int64            `json:"id" gorm:"primaryKey;autoIncrement"`
-	ChildID      int64            `json:"childId" gorm:"column:child_id;not null"`
-	TaskName     string           `json:"taskName" gorm:"column:task_name;size:50;not null"`
-	TaskDesc     *string          `json:"taskDesc" gorm:"column:task_desc;type:text"`
-	RemindTime   *time.Time       `json:"remindTime" gorm:"column:remind_time"`
-	RepeatType   RepeatType       `json:"repeatType" gorm:"column:repeat_type;default:1"`
-	RepeatDays   IntArray         `json:"repeatDays" gorm:"column:repeat_days;type:integer[]"`
-	RewardPoints int              `json:"rewardPoints" gorm:"column:reward_points;default:10"`
-	SortOrder    int              `json:"sortOrder" gorm:"column:sort_order;default:0"`
-	Status       HabitTaskStatus  `json:"status" gorm:"column:status;default:1;not null"`
-	ExtData      JSONB            `json:"extData" gorm:"column:ext_data;type:jsonb"`
-	CreatedAt    time.Time        `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
-	CreatedBy    *int64           `json:"createdBy" gorm:"column:created_by"`
-	UpdatedAt    time.Time        `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
-	UpdatedBy    *int64           `json:"updatedBy" gorm:"column:updated_by"`
-	DeletedAt    *time.Time       `json:"deletedAt" gorm:"column:deleted_at;index"`
+	ID              int64           `json:"id" gorm:"primaryKey;autoIncrement"`
+	ChildID         int64           `json:"childId" gorm:"column:child_id;not null"`
+	TaskName        string          `json:"taskName" gorm:"column:task_name;size:50;not null"`
+	TaskDesc        *string         `json:"taskDesc" gorm:"column:task_desc;type:text"`
+	RemindTime      *string         `json:"remindTime" gorm:"column:remind_time;type:time"`
+	RepeatType      RepeatType      `json:"repeatType" gorm:"column:repeat_type;default:1"`
+	RepeatDays      IntArray        `json:"repeatDays" gorm:"column:repeat_days;type:integer[];not null"`
+	RewardPoints    int             `json:"rewardPoints" gorm:"column:reward_points;default:10"`
+	SortOrder       int             `json:"sortOrder" gorm:"column:sort_order;default:0"`
+	Icon            string          `json:"icon" gorm:"column:icon;size:10;default:'⭐'"`
+	GameMode        GameMode        `json:"gameMode" gorm:"column:game_mode;size:20;default:'countdown'"`
+	EncouragePhrase *string         `json:"encouragePhrase" gorm:"column:encourage_phrase;size:100"`
+	DailyTarget     int             `json:"dailyTarget" gorm:"column:daily_target;default:1"`
+	Status          HabitTaskStatus `json:"status" gorm:"column:status;default:1;not null"`
+	ExtData         JSONB           `json:"extData" gorm:"column:ext_data;type:jsonb"`
+	CreatedAt       time.Time       `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
+	CreatedBy       *int64          `json:"createdBy" gorm:"column:created_by"`
+	UpdatedAt       time.Time       `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
+	UpdatedBy       *int64          `json:"updatedBy" gorm:"column:updated_by"`
+	DeletedAt       *time.Time      `json:"deletedAt" gorm:"column:deleted_at;index"`
 }
 
 func (HabitTaskDOEntity) TableName() string {

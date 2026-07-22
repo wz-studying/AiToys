@@ -24,7 +24,13 @@ func (r *UserRepository) Create(ctx context.Context, user *entity.UserDOEntity) 
 	now := time.Now()
 	user.CreatedAt = now
 	user.UpdatedAt = now
-	return r.db.WithContext(ctx).Create(user).Error
+
+	// 兼容老库 email 字段被设置为 NOT NULL 的情况：email 为空时不写入该列
+	if user.Email != nil && *user.Email == "" {
+		user.Email = nil
+	}
+
+	return r.db.WithContext(ctx).Omit("").Create(user).Error
 }
 
 // GetByID 根据ID查询用户
@@ -89,9 +95,9 @@ func (r *UserRepository) UpdateStatus(ctx context.Context, id int64, status enti
 // UpdateLoginInfo 更新登录信息
 func (r *UserRepository) UpdateLoginInfo(ctx context.Context, id int64, loginTime time.Time, operatorID *int64) error {
 	updates := map[string]interface{}{
-		"last_login_at": loginTime,
+		"last_login_at":  loginTime,
 		"login_attempts": 0,
-		"updated_at":    time.Now(),
+		"updated_at":     time.Now(),
 	}
 	if operatorID != nil {
 		updates["updated_by"] = *operatorID

@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useAuthStore } from '@/store';
 import { AlertModal } from '@/components/AlertModal';
 
@@ -23,12 +24,12 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'auto'} />
       <AuthInitializer>
         <Stack screenOptions={{ headerShown: false }} />
       </AuthInitializer>
       <AlertModal />
-    </>
+    </GestureHandlerRootView>
   );
 }

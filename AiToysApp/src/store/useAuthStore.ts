@@ -3,7 +3,18 @@
  */
 
 import { create } from 'zustand';
-import { authApi, type User, getStoredUser, getStoredToken, initializeAuth, storeUser } from '@/api/auth';
+import {
+  authApi,
+  type User,
+  type AccountRecord,
+  getStoredUser,
+  getStoredToken,
+  initializeAuth,
+  storeUser,
+  recordAccountLogin,
+  getAccountRecords,
+  removeAccountRecord,
+} from '@/api/auth';
 
 interface AuthState {
   // 状态
@@ -19,6 +30,8 @@ interface AuthState {
   login: (username: string, password: string) => Promise<boolean>;
   register: (data: { username: string; password: string; nickname?: string }) => Promise<boolean>;
   logout: () => Promise<void>;
+  switchAccountTo: (username: string, password: string) => Promise<boolean>;
+  switchAccountToNew: (username: string, password: string) => Promise<boolean>;
   updateUser: (data: { nickname?: string; phone?: string; email?: string }) => Promise<boolean>;
   changePassword: (oldPassword: string, newPassword: string) => Promise<boolean>;
   fetchCurrentUser: () => Promise<void>;
@@ -107,6 +120,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isLoggedIn: false,
       error: null,
     });
+  },
+
+  // 切换到指定账号（先清空当前登录态，再重新登录）
+  // 同时也是"添加新账号"的入口，逻辑统一
+  switchAccountTo: async (username, password) => {
+    set({ isLoading: true, error: null });
+    try {
+      // 先清掉当前账号的本地凭据，避免 token 短暂残留
+      await authApi.logout();
+      const response = await authApi.login({ username, password });
+      set({
+        user: response.user,
+        token: response.token,
+        isLoggedIn: true,
+        isLoading: false,
+      });
+      return true;
+    } catch (error: any) {
+      // 登录失败时恢复 loggedIn=false（token 已被清空）
+      set({
+        error: error.message || '切换账号失败',
+        isLoggedIn: false,
+        isLoading: false,
+      });
+      return false;
+    }
+  },
+
+  switchAccountToNew: async (username, password) => {
+    // 与 switchAccountTo 复用同一实现，区分仅用于语义
+    return get().switchAccountTo(username, password);
   },
 
   updateUser: async (data) => {

@@ -24,7 +24,35 @@ func (r *DeviceRepository) Create(ctx context.Context, device *entity.DeviceDOEn
 	now := time.Now()
 	device.CreatedAt = now
 	device.UpdatedAt = now
-	return r.db.WithContext(ctx).Create(device).Error
+
+	// 兼容老库 auto_mode_switch 为 smallint（int2）的场景：
+	// pgx 无法直接编码 Go 的 bool 到 OID 21 (int2)，需要显式转为 int(0/1)
+	autoModeSwitchInt := 0
+	if device.AutoModeSwitch {
+		autoModeSwitchInt = 1
+	}
+
+	return r.db.WithContext(ctx).
+		Raw(
+			`INSERT INTO devices
+				(device_sn, user_id, child_id, device_name, device_type, firmware_version,
+				 ai_persona, config_version, config_apply_at, is_online, last_online_at,
+				 battery, status, current_mode, night_mode_start, night_mode_end,
+				 auto_mode_switch, vision_enable, vision_remind_hunch, vision_remind_low_head,
+				 vision_remind_lie_phone, vision_duration_threshold, activated_at, ext_data,
+				 created_by, updated_by, deleted_at, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			 RETURNING id`,
+			device.DeviceSN, device.UserID, device.ChildID, device.DeviceName, device.DeviceType,
+			device.FirmwareVersion, device.AIPersona, device.ConfigVersion, device.ConfigApplyAt,
+			device.IsOnline, device.LastOnlineAt, device.Battery, device.Status, device.CurrentMode,
+			device.NightModeStart, device.NightModeEnd, autoModeSwitchInt,
+			device.VisionEnable, device.VisionRemindHunch, device.VisionRemindLowHead,
+			device.VisionRemindLiePhone, device.VisionDurationThreshold, device.ActivatedAt,
+			device.ExtData, device.CreatedBy, device.UpdatedBy, device.DeletedAt,
+			device.CreatedAt, device.UpdatedAt,
+		).
+		Scan(&device.ID).Error
 }
 
 // GetByID 根据ID查询设备
@@ -80,16 +108,46 @@ func (r *DeviceRepository) GetByChildID(ctx context.Context, childID int64) ([]*
 // Update 更新设备信息
 func (r *DeviceRepository) Update(ctx context.Context, device *entity.DeviceDOEntity) error {
 	device.UpdatedAt = time.Now()
+
+	// 使用 map 构造更新值，避免 bool → smallint 编码失败
 	return r.db.WithContext(ctx).
+		Model(&entity.DeviceDOEntity{}).
 		Where("id = ? AND deleted_at IS NULL", device.ID).
-		Updates(device).Error
+		Updates(map[string]interface{}{
+			"device_sn":                 device.DeviceSN,
+			"user_id":                   device.UserID,
+			"child_id":                  device.ChildID,
+			"device_name":               device.DeviceName,
+			"device_type":               device.DeviceType,
+			"firmware_version":          device.FirmwareVersion,
+			"ai_persona":                device.AIPersona,
+			"config_version":            device.ConfigVersion,
+			"config_apply_at":           device.ConfigApplyAt,
+			"is_online":                 device.IsOnline,
+			"last_online_at":            device.LastOnlineAt,
+			"battery":                   device.Battery,
+			"status":                    device.Status,
+			"current_mode":              device.CurrentMode,
+			"night_mode_start":          device.NightModeStart,
+			"night_mode_end":            device.NightModeEnd,
+			"auto_mode_switch":          boolToInt(device.AutoModeSwitch),
+			"vision_enable":             device.VisionEnable,
+			"vision_remind_hunch":       device.VisionRemindHunch,
+			"vision_remind_low_head":    device.VisionRemindLowHead,
+			"vision_remind_lie_phone":   device.VisionRemindLiePhone,
+			"vision_duration_threshold": device.VisionDurationThreshold,
+			"activated_at":              device.ActivatedAt,
+			"ext_data":                  device.ExtData,
+			"updated_by":                device.UpdatedBy,
+			"updated_at":                device.UpdatedAt,
+		}).Error
 }
 
 // UpdateOnlineStatus 更新设备在线状态
 func (r *DeviceRepository) UpdateOnlineStatus(ctx context.Context, id int64, isOnline entity.DeviceOnlineStatus) error {
 	updates := map[string]interface{}{
-		"is_online":     isOnline,
-		"updated_at":    time.Now(),
+		"is_online":  isOnline,
+		"updated_at": time.Now(),
 	}
 	if isOnline == entity.DeviceOnline {
 		updates["last_online_at"] = time.Now()
@@ -176,6 +234,9 @@ func (r *DeviceRepository) List(ctx context.Context, query *DeviceListQuery) ([]
 		if query.IsOnline != nil {
 			db = db.Where("is_online = ?", *query.IsOnline)
 		}
+		if query.CurrentMode != nil {
+			db = db.Where("current_mode = ?", *query.CurrentMode)
+		}
 	}
 
 	err := db.Count(&total).Error
@@ -227,16 +288,72 @@ func (r *DeviceRepository) ExistsSN(ctx context.Context, deviceSN string, exclud
 	return count > 0, err
 }
 
+// UpdateMode 更新设备模式
+func (r *DeviceRepository) UpdateMode(ctx context.Context, id int64, mode entity.DeviceMode, operatorID *int64) error {
+	updates := map[string]interface{}{
+		"current_mode": mode,
+		"updated_at":   time.Now(),
+	}
+	if operatorID != nil {
+		updates["updated_by"] = *operatorID
+	}
+	return r.db.WithContext(ctx).
+		Model(&entity.DeviceDOEntity{}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		Updates(updates).Error
+}
+
+// UpdateVisionSettings 更新视觉设置
+func (r *DeviceRepository) UpdateVisionSettings(ctx context.Context, id int64, settings *VisionSettings, operatorID *int64) error {
+	updates := map[string]interface{}{
+		"updated_at": time.Now(),
+	}
+	if settings != nil {
+		if settings.VisionEnable != nil {
+			updates["vision_enable"] = *settings.VisionEnable
+		}
+		if settings.VisionRemindHunch != nil {
+			updates["vision_remind_hunch"] = *settings.VisionRemindHunch
+		}
+		if settings.VisionRemindLowHead != nil {
+			updates["vision_remind_low_head"] = *settings.VisionRemindLowHead
+		}
+		if settings.VisionRemindLiePhone != nil {
+			updates["vision_remind_lie_phone"] = *settings.VisionRemindLiePhone
+		}
+		if settings.VisionDurationThreshold != nil {
+			updates["vision_duration_threshold"] = *settings.VisionDurationThreshold
+		}
+	}
+	if operatorID != nil {
+		updates["updated_by"] = *operatorID
+	}
+	return r.db.WithContext(ctx).
+		Model(&entity.DeviceDOEntity{}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		Updates(updates).Error
+}
+
 // DeviceListQuery 设备列表查询条件
 type DeviceListQuery struct {
-	UserID     *int64
-	ChildID    *int64
-	DeviceSN   string
-	DeviceName string
-	Status     *entity.DeviceStatus
-	IsOnline   *entity.DeviceOnlineStatus
-	Offset     int
-	Limit      int
-	OrderBy    string
-	OrderDesc  bool
+	UserID      *int64
+	ChildID     *int64
+	DeviceSN    string
+	DeviceName  string
+	Status      *entity.DeviceStatus
+	IsOnline    *entity.DeviceOnlineStatus
+	CurrentMode *entity.DeviceMode
+	Offset      int
+	Limit       int
+	OrderBy     string
+	OrderDesc   bool
+}
+
+// VisionSettings 视觉设置
+type VisionSettings struct {
+	VisionEnable            *entity.VisionSwitchStatus
+	VisionRemindHunch       *entity.VisionSwitchStatus
+	VisionRemindLowHead     *entity.VisionSwitchStatus
+	VisionRemindLiePhone    *entity.VisionSwitchStatus
+	VisionDurationThreshold *int
 }

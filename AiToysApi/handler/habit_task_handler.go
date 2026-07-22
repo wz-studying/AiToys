@@ -140,6 +140,23 @@ func (h *HabitTaskHandler) DeleteTask(c *gin.Context) {
 	Success(c, nil)
 }
 
+// SortTasks 批量排序任务
+func (h *HabitTaskHandler) SortTasks(c *gin.Context) {
+	var req service.HabitTaskSortReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+	req.OperatorID = GetOperatorID(c)
+
+	if err := h.taskSvc.SortTasks(c.Request.Context(), req.TaskIDs, req.OperatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
 // ListTasks 任务列表
 func (h *HabitTaskHandler) ListTasks(c *gin.Context) {
 	var req service.HabitTaskListReq

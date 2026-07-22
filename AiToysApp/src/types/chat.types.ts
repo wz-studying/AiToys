@@ -107,9 +107,23 @@ export interface ChatConversation {
   id: string;
   childId: string;
   childName: string;
+  /** 设备ID（若后端已关联） */
+  deviceId?: string;
+  /** 设备名称 */
+  deviceName?: string;
+  /** 会话标题 */
+  title?: string;
+  /** 使用的 AI 模型名称 */
+  modelName?: string;
+  /** Prompt 版本 */
+  promptVersion?: string;
+  /** 最后一条消息预览 */
   lastMessage?: string;
+  /** 最后活跃时间 */
   lastMessageAt?: string;
+  /** 未读消息数 */
   unreadCount: number;
+  /** 创建时间 */
   createdAt: string;
 }
 

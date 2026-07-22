@@ -6,4 +6,41 @@
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
+  --brand: #007AFF;
+}
+
+/* 去除 web 端浏览器默认的黑色轮廓框 / focus ring，避免破坏自定义视觉。
+   （聚焦态我们已经在各组件里用蓝色边框 + 自定义 box-shadow 高亮） */
+*,
+*::before,
+*::after {
+  outline: none !important;
+  outline-color: transparent !important;
+}
+
+*:focus,
+*:focus-visible,
+*:focus-within {
+  outline: none !important;
+}
+
+input,
+textarea,
+button {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input {
+  caret-color: var(--brand);
+}
+
+/* 关闭 Chrome 密码管理 / 自动填充的黄色背景，否则会盖住自定义样式 */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0px 1000px transparent inset !important;
+  -webkit-text-fill-color: #0F172A !important;
+  transition: background-color 5000s ease-in-out 0s;
 }

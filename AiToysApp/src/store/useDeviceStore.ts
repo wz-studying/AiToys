@@ -69,15 +69,29 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   registerDevice: async (deviceSn, deviceName) => {
     set({ isSubmitting: true, error: null });
     try {
-      const res = await deviceApi.registerDevice({ deviceSn, deviceName });
-      if (res.data) {
+      // 注意：apiClient 已自动拆 data 字段，所以 res 本身就是 DeviceDetail
+      const device = await deviceApi.registerDevice({ deviceSn, deviceName });
+      if (device && (device as any).id) {
         await get().fetchDevices();
         set({ isSubmitting: false });
-        return res.data;
+        return device as any;
       }
       set({ isSubmitting: false });
       return null;
     } catch (error: any) {
+      // 设备已存在时，自动回退为「查询已有设备」返回，保证绑定流程可继续
+      const msg = String(error?.message || '');
+      if (msg.includes('设备序列号已存在') || msg.includes('50001')) {
+        try {
+          const existing = await deviceApi.getDeviceBySn(deviceSn);
+          if (existing && (existing as any).id) {
+            set({ isSubmitting: false });
+            return existing as any;
+          }
+        } catch {
+          // 忽略查询失败，继续抛原错误
+        }
+      }
       set({
         error: error.message || '注册设备失败',
         isSubmitting: false

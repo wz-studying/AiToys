@@ -3,18 +3,25 @@
  */
 
 import { create } from 'zustand';
-import { habitApi, type TaskListItem, type CreateTaskRequest, type UpdateTaskRequest } from '@/api/habit';
+import type {
+  TaskListItem,
+  TodayTaskItem,
+  CreateTaskRequest,
+  UpdateTaskRequest,
+  CheckInStatus,
+} from '@/api/habit';
+import { habitApi, isTaskDueToday } from '@/api/habit';
+import { saveHabitTasks, getHabitTasks } from '@/utils/storage';
 
 interface HabitState {
-  // 状态
   tasks: TaskListItem[];
-  todayTasks: TaskListItem[];
+  todayTasks: TodayTaskItem[];
+  todayCheckInMap: Record<number, CheckInStatus>;
   currentTask: TaskListItem | null;
   isLoading: boolean;
   isSubmitting: boolean;
   error: string | null;
 
-  // 操作
   fetchTasks: (childId?: number) => Promise<void>;
   fetchTask: (taskId: number) => Promise<TaskListItem | null>;
   createTask: (data: CreateTaskRequest) => Promise<TaskListItem | null>;
@@ -23,71 +30,85 @@ interface HabitState {
   resumeTask: (taskId: number) => Promise<boolean>;
   deleteTask: (taskId: number) => Promise<boolean>;
   checkIn: (taskId: number) => Promise<boolean>;
+  sortTasks: (taskIds: number[]) => Promise<boolean>;
   setCurrentTask: (task: TaskListItem | null) => void;
   clearError: () => void;
+  reset: () => void;
 }
 
-export const useHabitStore = create<HabitState>((set, get) => ({
-  tasks: [],
-  todayTasks: [],
-  currentTask: null,
+const initialState = {
+  tasks: [] as TaskListItem[],
+  todayTasks: [] as TodayTaskItem[],
+  todayCheckInMap: {} as Record<number, CheckInStatus>,
+  currentTask: null as TaskListItem | null,
   isLoading: false,
   isSubmitting: false,
-  error: null,
+  error: null as string | null,
+};
 
-  fetchTasks: async (childId) => {
+export const useHabitStore = create<HabitState>((set, get) => ({
+  ...initialState,
+
+  fetchTasks: async (childId?: number) => {
     set({ isLoading: true, error: null });
     try {
       const res = await habitApi.getTasks(childId);
-      set({
-        tasks: res.list || [],
-        todayTasks: (res.list || []).filter(t => t.status === 1),
-        isLoading: false
-      });
+      const raw = res.list || [];
+
+      // 本地缓存
+      if (childId) {
+        await saveHabitTasks(childId, raw);
+      }
+
+      // 计算今日任务
+      const todayTasks = computeTodayTasks(raw, get().todayCheckInMap);
+
+      set({ tasks: raw, todayTasks, isLoading: false });
     } catch (error: any) {
-      set({
-        error: error.message || '获取任务列表失败',
-        isLoading: false
-      });
+      // 网络失败时读本地缓存
+      if (childId) {
+        const cached = await getHabitTasks(childId);
+        if (cached.length > 0) {
+          const todayTasks = computeTodayTasks(cached, get().todayCheckInMap);
+          set({ tasks: cached, todayTasks, isLoading: false });
+          return;
+        }
+      }
+      set({ error: error?.message || '获取任务列表失败', isLoading: false });
     }
   },
 
-  fetchTask: async (taskId) => {
+  fetchTask: async (taskId: number) => {
     set({ isLoading: true, error: null });
     try {
       const res = await habitApi.getTask(taskId);
       set({ isLoading: false });
-      return res.data;
+      return res.data ?? null;
     } catch (error: any) {
-      set({
-        error: error.message || '获取任务详情失败',
-        isLoading: false
-      });
+      set({ error: error?.message || '获取任务详情失败', isLoading: false });
       return null;
     }
   },
 
-  createTask: async (data) => {
+  createTask: async (data: CreateTaskRequest) => {
     set({ isSubmitting: true, error: null });
     try {
-      const res = await habitApi.createTask(data);
-      if (res.data) {
-        await get().fetchTasks(data.childId);
-        set({ isSubmitting: false });
-        return res.data;
+      const newTask = await habitApi.createTask(data);
+      if (newTask) {
+        const tasks = [newTask, ...get().tasks];
+        const todayTasks = computeTodayTasks(tasks, get().todayCheckInMap);
+        set({ tasks, todayTasks, isSubmitting: false });
+        return newTask;
       }
       set({ isSubmitting: false });
       return null;
     } catch (error: any) {
-      set({
-        error: error.message || '创建任务失败',
-        isSubmitting: false
-      });
+      set({ error: error?.message || '创建任务失败', isSubmitting: false });
       return null;
     }
   },
 
-  updateTask: async (data) => {
+  updateTask: async (data: UpdateTaskRequest) => {
     set({ isSubmitting: true, error: null });
     try {
       await habitApi.updateTask(data);
@@ -95,76 +116,90 @@ export const useHabitStore = create<HabitState>((set, get) => ({
       set({ isSubmitting: false });
       return true;
     } catch (error: any) {
-      set({
-        error: error.message || '更新任务失败',
-        isSubmitting: false
-      });
+      set({ error: error?.message || '更新任务失败', isSubmitting: false });
       return false;
     }
   },
 
-  pauseTask: async (taskId) => {
+  pauseTask: async (taskId: number) => {
     set({ isSubmitting: true, error: null });
     try {
       await habitApi.pauseTask(taskId);
-      await get().fetchTasks();
-      set({ isSubmitting: false });
+      set((s) => ({
+        tasks: s.tasks.map(t => t.id === taskId ? { ...t, status: 2 } : t),
+        todayTasks: s.todayTasks.map(t => t.id === taskId ? { ...t, status: 2 } : t),
+        isSubmitting: false,
+      }));
       return true;
     } catch (error: any) {
-      set({
-        error: error.message || '暂停任务失败',
-        isSubmitting: false
-      });
+      set({ error: error?.message || '暂停任务失败', isSubmitting: false });
       return false;
     }
   },
 
-  resumeTask: async (taskId) => {
+  resumeTask: async (taskId: number) => {
     set({ isSubmitting: true, error: null });
     try {
       await habitApi.resumeTask(taskId);
-      await get().fetchTasks();
-      set({ isSubmitting: false });
+      set((s) => ({
+        tasks: s.tasks.map(t => t.id === taskId ? { ...t, status: 1 } : t),
+        isSubmitting: false,
+      }));
+      // 重新计算今日任务
+      const tasks = get().tasks;
+      const todayTasks = computeTodayTasks(tasks, get().todayCheckInMap);
+      set({ todayTasks });
       return true;
     } catch (error: any) {
-      set({
-        error: error.message || '恢复任务失败',
-        isSubmitting: false
-      });
+      set({ error: error?.message || '恢复任务失败', isSubmitting: false });
       return false;
     }
   },
 
-  deleteTask: async (taskId) => {
+  deleteTask: async (taskId: number) => {
     set({ isLoading: true, error: null });
     try {
       await habitApi.deleteTask(taskId);
-      const { tasks } = get();
-      set({
-        tasks: tasks.filter(t => t.id !== taskId),
-        isLoading: false
-      });
+      set((s) => ({
+        tasks: s.tasks.filter(t => t.id !== taskId),
+        todayTasks: s.todayTasks.filter(t => t.id !== taskId),
+        isLoading: false,
+      }));
       return true;
     } catch (error: any) {
-      set({
-        error: error.message || '删除任务失败',
-        isLoading: false
-      });
+      set({ error: error?.message || '删除任务失败', isLoading: false });
       return false;
     }
   },
 
-  checkIn: async (taskId) => {
+  checkIn: async (taskId: number) => {
     set({ isSubmitting: true, error: null });
     try {
-      await habitApi.checkIn({ taskId });
-      set({ isSubmitting: false });
+      await habitApi.checkIn(taskId);
+      const newMap = { ...get().todayCheckInMap, [taskId]: 'completed' };
+      const todayTasks = computeTodayTasks(get().tasks, newMap);
+      set({ todayCheckInMap: newMap, todayTasks, isSubmitting: false });
       return true;
     } catch (error: any) {
-      set({
-        error: error.message || '打卡失败',
-        isSubmitting: false
-      });
+      set({ error: error?.message || '打卡失败', isSubmitting: false });
+      return false;
+    }
+  },
+
+  sortTasks: async (taskIds: number[]) => {
+    try {
+      await habitApi.sortTasks({ taskIds });
+      // 更新本地 sortOrder
+      set((s) => ({
+        tasks: taskIds
+          .map((id, idx) => {
+            const t = s.tasks.find(x => x.id === id);
+            return t ? { ...t, sortOrder: idx } : null;
+          })
+          .filter(Boolean) as TaskListItem[],
+      }));
+      return true;
+    } catch {
       return false;
     }
   },
@@ -172,4 +207,19 @@ export const useHabitStore = create<HabitState>((set, get) => ({
   setCurrentTask: (task) => set({ currentTask: task }),
 
   clearError: () => set({ error: null }),
+
+  reset: () => set(initialState),
 }));
+
+/** 根据 repeatRule 过滤今日应完成任务，并合并打卡状态 */
+function computeTodayTasks(
+  tasks: TaskListItem[],
+  checkInMap: Record<number, CheckInStatus>,
+): TodayTaskItem[] {
+  return tasks
+    .filter(t => isTaskDueToday(t))
+    .map(t => ({
+      ...t,
+      checkInStatus: checkInMap[t.id] ?? 'pending',
+    }));
+}

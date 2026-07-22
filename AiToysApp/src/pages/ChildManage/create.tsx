@@ -17,6 +17,18 @@ import { Button, Loading } from '@/components/common';
 import { useChildStore, alert } from '@/store';
 import type { CreateChildRequest } from '@/api/child';
 
+const MAX_BIRTH_DATE = () => {
+  const d = new Date();
+  return new Date(d.getFullYear() - 18, d.getMonth(), d.getDate());
+};
+
+function formatDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export default function CreateChildPage() {
   const router = useRouter();
   const { createChild, isLoading } = useChildStore();
@@ -29,7 +41,31 @@ export default function CreateChildPage() {
   });
 
   const handleGenderSelect = (gender: 1 | 2 | 3) => {
-    setFormData(prev => ({ ...prev, gender }));
+    setFormData((prev) => ({ ...prev, gender }));
+  };
+
+  const handleBirthDateChange = (text: string) => {
+    let v = text.replace(/[^0-9-]/g, '').slice(0, 10);
+    if (v.length === 4 && formData.birthDate.length < 4) v += '-';
+    if (v.length === 7 && formData.birthDate.length < 7) v += '-';
+    setFormData((prev) => ({ ...prev, birthDate: v }));
+  };
+
+  const validateBirthDate = (bd: string): string | null => {
+    if (!bd) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bd)) return '出生日期格式应为 YYYY-MM-DD';
+    const d = new Date(bd);
+    if (Number.isNaN(d.getTime())) return '出生日期不合法';
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (d > today) return '出生日期不能晚于今天';
+    const age =
+      today.getFullYear() - d.getFullYear() -
+      (today.getMonth() < d.getMonth() ||
+      (today.getMonth() === d.getMonth() && today.getDate() < d.getDate())
+        ? 1 : 0);
+    if (age > 18) return '儿童年龄不能超过18岁';
+    return null;
   };
 
   const handleSubmit = async () => {
@@ -37,11 +73,16 @@ export default function CreateChildPage() {
       alert.show('提示', '请输入儿童姓名');
       return;
     }
+    const bdErr = validateBirthDate(formData.birthDate);
+    if (bdErr) {
+      alert.show('提示', bdErr);
+      return;
+    }
 
     const success = await createChild(formData);
     if (success) {
       alert.show('成功', '儿童档案创建成功', [
-        { text: '确定', onPress: () => router.back() }
+        { text: '确定', onPress: () => router.back() },
       ]);
     } else {
       alert.show('错误', '创建失败，请重试');
@@ -59,7 +100,6 @@ export default function CreateChildPage() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* 顶部导航 */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <Text style={styles.backText}>‹</Text>
@@ -77,7 +117,7 @@ export default function CreateChildPage() {
             placeholder="请输入儿童姓名"
             placeholderTextColor="#999"
             value={formData.childName}
-            onChangeText={(text) => setFormData(prev => ({ ...prev, childName: text }))}
+            onChangeText={(text) => setFormData((prev) => ({ ...prev, childName: text }))}
             maxLength={30}
           />
         </View>
@@ -96,10 +136,12 @@ export default function CreateChildPage() {
                 onPress={() => handleGenderSelect(gender)}
               >
                 <Text style={styles.genderIcon}>{getGenderIcon(gender)}</Text>
-                <Text style={[
-                  styles.genderText,
-                  formData.gender === gender && styles.genderTextSelected,
-                ]}>
+                <Text
+                  style={[
+                    styles.genderText,
+                    formData.gender === gender && styles.genderTextSelected,
+                  ]}
+                >
                   {gender === 1 ? '男孩' : gender === 2 ? '女孩' : '其他'}
                 </Text>
               </TouchableOpacity>
@@ -109,13 +151,20 @@ export default function CreateChildPage() {
 
         {/* 出生日期 */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>出生日期</Text>
+          <Text style={styles.label}>
+            出生日期{' '}
+            <Text style={styles.optionalHint}>
+              （不能超过18岁，如 {formatDate(MAX_BIRTH_DATE())}）
+            </Text>
+          </Text>
           <TextInput
             style={styles.input}
-            placeholder="如 2018-05-15"
+            placeholder="YYYY-MM-DD（可选）"
             placeholderTextColor="#999"
             value={formData.birthDate}
-            onChangeText={(text) => setFormData(prev => ({ ...prev, birthDate: text }))}
+            onChangeText={handleBirthDateChange}
+            maxLength={10}
+            keyboardType="numbers-and-punctuation"
           />
         </View>
 
@@ -127,7 +176,9 @@ export default function CreateChildPage() {
             placeholder="描述孩子的性格特点，如：活泼好动、喜欢阅读..."
             placeholderTextColor="#999"
             value={formData.personality}
-            onChangeText={(text) => setFormData(prev => ({ ...prev, personality: text }))}
+            onChangeText={(text) =>
+              setFormData((prev) => ({ ...prev, personality: text }))
+            }
             multiline
             numberOfLines={3}
             textAlignVertical="top"

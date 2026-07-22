@@ -3,10 +3,6 @@
  */
 
 import { apiClient } from './client';
-import type {
-  ApiResponse,
-  ApiListResponse,
-} from '@/types';
 
 // 儿童性别枚举
 export type ChildGender = 1 | 2 | 3; // 1-男 2-女 3-其他
@@ -16,6 +12,7 @@ export type ChildStatus = 1 | 2 | 3; // 1-正常 2-临时停用 3-归档
 
 // 创建儿童请求
 export interface CreateChildRequest {
+  userId?: number;
   childName: string;
   birthDate?: string;
   gender?: ChildGender;
@@ -32,9 +29,10 @@ export interface UpdateChildRequest {
   status?: ChildStatus;
 }
 
-// 儿童列表项响应
+// 儿童列表项响应（与后端 child_info 表字段对齐）
 export interface ChildListItem {
   id: number;
+  userId?: number;
   childName: string;
   birthDate?: string;
   gender?: ChildGender;
@@ -42,7 +40,7 @@ export interface ChildListItem {
   avatar?: string;
   personality?: string;
   status: ChildStatus;
-  boundDevices: number;
+  boundDevices?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -94,28 +92,63 @@ export function calculateAge(birthDate: string | undefined): number {
   return age;
 }
 
+// 根据出生日期计算月龄（0~11 月），半月为基准四舍五入
+// 例：满 6 月 0~14 天 -> 6 月；满 6 月 15~29 天 -> 7 月
+export function calculateMonths(birthDate: string | undefined): number {
+  if (!birthDate) return 0;
+  const birth = new Date(birthDate);
+  const today = new Date();
+  if (Number.isNaN(birth.getTime()) || birth.getTime() > today.getTime()) return 0;
+
+  let months =
+    (today.getFullYear() - birth.getFullYear()) * 12 +
+    (today.getMonth() - birth.getMonth());
+
+  // 用日期对齐计算"过了完整 N 月之后的余天数"
+  const lastMonthAnchor = new Date(birth.getFullYear(), birth.getMonth() + months, birth.getDate());
+  if (lastMonthAnchor > today) {
+    // 出现月末天数不足回退（如 1/31 + 1 月 = 3/3），把月份向下修正
+    months -= 1;
+  }
+  const anchor = new Date(birth.getFullYear(), birth.getMonth() + months, birth.getDate());
+  const extraDays = Math.floor((today.getTime() - anchor.getTime()) / 86400000);
+
+  // 半月（15 天）为基准四舍五入
+  if (extraDays >= 15) months += 1;
+  if (months < 0) months = 0;
+  return months;
+}
+
+// 格式化为"X 岁"或"X 月"显示文案
+export function formatAge(birthDate: string | undefined): string {
+  if (!birthDate) return '未填生日';
+  const years = calculateAge(birthDate);
+  if (years >= 1) return `${years} 岁`;
+  return `${calculateMonths(birthDate)} 月`;
+}
+
 export const childApi = {
   /** 获取当前用户的儿童列表 */
   getChildren: (userId?: number) =>
-    apiClient.get<ApiListResponse<ChildListItem>>(userId ? `/children/user/${userId}` : '/children/user/0'),
+    apiClient.get<ChildListItem[]>(userId ? `/children/user/${userId}` : '/children/user/0'),
 
   /** 获取儿童详情 */
   getChild: (childId: number) =>
-    apiClient.get<ApiResponse<ChildDetail>>(`/children/${childId}`),
+    apiClient.get<ChildDetail>(`/children/${childId}`),
 
   /** 创建儿童档案 */
   createChild: (data: CreateChildRequest) =>
-    apiClient.post<ApiResponse<ChildDetail>>('/children', data),
+    apiClient.post<ChildDetail>('/children', data),
 
   /** 更新儿童档案 */
   updateChild: (data: UpdateChildRequest) =>
-    apiClient.put<ApiResponse<void>>(`/children/${data.id}`, data),
+    apiClient.put<void>(`/children/${data.id}`, data),
 
   /** 删除儿童档案 */
   deleteChild: (childId: number) =>
-    apiClient.delete<ApiResponse<void>>(`/children/${childId}`),
+    apiClient.delete<void>(`/children/${childId}`),
 
   /** 获取用户的儿童列表（按用户ID） */
   getUserChildren: (userId: number) =>
-    apiClient.get<ApiListResponse<ChildListItem>>(`/children/user/${userId}`),
+    apiClient.get<ChildListItem[]>(`/children/user/${userId}`),
 };

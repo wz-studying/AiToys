@@ -1,8 +1,12 @@
 /**
- * 登录页面
+ * 登录页
+ * - 用户名 / 邮箱 + 密码登录
+ * - 表单下方内联错误提示
+ * - "记住我" 仅本地存储用户名，密码永远不存
+ * - 密码框按回车直接登录
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -13,109 +17,239 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  ScrollView,
+  Keyboard,
+  Pressable,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore, alert } from '@/store';
+
+const REMEMBER_KEY = 'login.rememberedAccount';
+
+type FieldKey = 'account' | 'password';
 
 export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading } = useAuthStore();
 
-  const [username, setUsername] = useState('');
+  const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState('');
+  const [focused, setFocused] = useState<FieldKey | null>(null);
 
-  const handleLogin = async () => {
-    if (!username.trim()) {
-      alert.show('提示', '请输入用户名');
+  const passwordRef = useRef<TextInput>(null);
+
+  // 进入页面：读取"记住的账号"
+  useEffect(() => {
+    AsyncStorage.getItem(REMEMBER_KEY)
+      .then((v) => {
+        if (v) {
+          setAccount(v);
+          setRememberMe(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const validate = (): string => {
+    const acc = account.trim();
+    if (!acc) return '请输入用户名或邮箱';
+    if (!password) return '请输入密码';
+    if (password.length < 6) return '密码至少 6 位';
+    return '';
+  };
+
+  const handleLogin = useCallback(async () => {
+    Keyboard.dismiss();
+    const msg = validate();
+    if (msg) {
+      setError(msg);
       return;
     }
-    if (!password) {
-      alert.show('提示', '请输入密码');
-      return;
-    }
+    setError('');
 
-    const success = await login(username.trim(), password);
-    if (success) {
+    const ok = await login(account.trim(), password);
+    if (ok) {
+      // 记住我：仅写账号，不写密码
+      try {
+        if (rememberMe) {
+          await AsyncStorage.setItem(REMEMBER_KEY, account.trim());
+        } else {
+          await AsyncStorage.removeItem(REMEMBER_KEY);
+        }
+      } catch {}
       router.replace('/(tabs)');
     } else {
-      alert.show('登录失败', '请检查用户名和密码');
+      setError('用户名或密码错误');
     }
+  }, [account, password, rememberMe, login, router]);
+
+  const onAccountChange = (v: string) => {
+    setAccount(v);
+    if (error) setError('');
+  };
+  const onPasswordChange = (v: string) => {
+    setPassword(v);
+    if (error) setError('');
   };
 
-  const handleRegister = () => {
-    router.push('/Register');
-  };
+  const isLoginDisabled = isLoading || !account.trim() || !password;
 
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
+        style={styles.kav}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.content}
       >
-        <View style={styles.logoSection}>
-          <Text style={styles.logo}>🧸</Text>
-          <Text style={styles.appName}>AiToys</Text>
-          <Text style={styles.slogan}>AI陪伴，健康成长</Text>
-        </View>
-
-        <View style={styles.formSection}>
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>用户名</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="请输入用户名"
-              placeholderTextColor="#999"
-              value={username}
-              onChangeText={setUsername}
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!isLoading}
-            />
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Logo 区 */}
+          <View style={styles.brand}>
+            <View style={styles.logoCircle}>
+              <Text style={styles.logoIcon}>🤖</Text>
+            </View>
+            <Text style={styles.appName}>AI智能陪伴玩具</Text>
+            <Text style={styles.slogan}>智能陪伴 · 健康成长</Text>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>密码</Text>
-            <View style={styles.passwordContainer}>
+          {/* 卡片 */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>欢迎回来</Text>
+            <Text style={styles.cardSubtitle}>请登录家长账号</Text>
+
+            {/* 账号 */}
+            <View
+              style={[
+                styles.field,
+                focused === 'account' && styles.fieldFocused,
+                !!error && !account && styles.fieldError,
+              ]}
+            >
+              <Text style={styles.fieldIcon}>👤</Text>
               <TextInput
-                style={styles.passwordInput}
-                placeholder="请输入密码"
-                placeholderTextColor="#999"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPassword}
+                style={styles.input}
+                placeholder="请输入用户名或邮箱"
+                placeholderTextColor="#9AA3B2"
+                value={account}
+                onChangeText={onAccountChange}
+                onFocus={() => setFocused('account')}
+                onBlur={() => setFocused(null)}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                keyboardType="email-address"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
                 editable={!isLoading}
               />
-              <TouchableOpacity
-                style={styles.eyeButton}
-                onPress={() => setShowPassword(!showPassword)}
+            </View>
+
+            {/* 密码 */}
+            <View
+              style={[
+                styles.field,
+                focused === 'password' && styles.fieldFocused,
+                !!error && !password && styles.fieldError,
+              ]}
+            >
+              <Text style={styles.fieldIcon}>🔒</Text>
+              <TextInput
+                ref={passwordRef}
+                style={styles.input}
+                placeholder="请输入密码"
+                placeholderTextColor="#9AA3B2"
+                value={password}
+                onChangeText={onPasswordChange}
+                onFocus={() => setFocused('password')}
+                onBlur={() => setFocused(null)}
+                secureTextEntry={!showPassword}
+                autoComplete="password"
+                returnKeyType="go"
+                onSubmitEditing={handleLogin}
+                editable={!isLoading}
+              />
+              <Pressable
+                onPress={() => setShowPassword((s) => !s)}
+                hitSlop={10}
+                style={styles.eyeBtn}
+                disabled={isLoading}
               >
-                <Text style={styles.eyeIcon}>{showPassword ? '👁️' : '👁️‍🗨️'}</Text>
+                <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁️'}</Text>
+              </Pressable>
+            </View>
+
+            {/* 记住我 / 忘记密码 */}
+            <View style={styles.row}>
+              <TouchableOpacity
+                style={styles.checkRow}
+                onPress={() => setRememberMe((v) => !v)}
+                activeOpacity={0.7}
+                disabled={isLoading}
+              >
+                <View
+                  style={[styles.checkbox, rememberMe && styles.checkboxOn]}
+                >
+                  {rememberMe ? <Text style={styles.checkmark}>✓</Text> : null}
+                </View>
+                <Text style={styles.checkLabel}>记住我</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() =>
+                  alert.show('提示', '暂未开放，请联系客服重置密码')
+                }
+                disabled={isLoading}
+              >
+                <Text style={styles.forgotText}>忘记密码？</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* 错误提示 */}
+            <Text style={[styles.errorText, !error && styles.errorTextHidden]}>
+              {error || 'placeholder'}
+            </Text>
+
+            {/* 登录按钮 */}
+            <TouchableOpacity
+              style={[
+                styles.loginBtn,
+                isLoginDisabled && styles.loginBtnDisabled,
+              ]}
+              onPress={handleLogin}
+              disabled={isLoginDisabled}
+              activeOpacity={0.85}
+            >
+              {isLoading ? (
+                <View style={styles.loadingRow}>
+                  <ActivityIndicator color="#fff" size="small" />
+                  <Text style={styles.loginBtnText}>登录中...</Text>
+                </View>
+              ) : (
+                <Text style={styles.loginBtnText}>登录</Text>
+              )}
+            </TouchableOpacity>
+
+            {/* 注册引导 */}
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>还没有账号？</Text>
+              <TouchableOpacity
+                onPress={() => router.push('/Register')}
+                disabled={isLoading}
+                hitSlop={6}
+              >
+                <Text style={styles.registerLink}>立即注册</Text>
               </TouchableOpacity>
             </View>
           </View>
 
-          <TouchableOpacity
-            style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
-            onPress={handleLogin}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.loginButtonText}>登录</Text>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>还没有账号？</Text>
-            <TouchableOpacity onPress={handleRegister} disabled={isLoading}>
-              <Text style={styles.registerLink}>立即注册</Text>
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.hint}>演示账号: admin / 123456</Text>
-        </View>
+          <Text style={styles.legal}>登录即代表同意《用户协议》和《隐私政策》</Text>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -124,107 +258,223 @@ export default function LoginPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: '#F2F4F7',
   },
-  content: {
-    flex: 1,
-    padding: 24,
+  kav: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 48,
+    paddingBottom: 32,
   },
-  logoSection: {
+
+  brand: {
     alignItems: 'center',
-    marginTop: 40,
-    marginBottom: 40,
+    marginBottom: 32,
   },
-  logo: {
-    fontSize: 64,
-    marginBottom: 12,
+  logoCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#E8F0FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    ...Platform.select({
+      web: { boxShadow: '0 6px 20px rgba(0,122,255,0.18)' },
+      default: {
+        shadowColor: '#007AFF',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.2,
+        shadowRadius: 12,
+        elevation: 6,
+      },
+    }),
   },
+  logoIcon: { fontSize: 38 },
   appName: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
-    color: '#333',
-    marginBottom: 8,
+    color: '#1F2937',
+    letterSpacing: 1,
+    marginBottom: 6,
   },
   slogan: {
+    fontSize: 13,
+    color: '#6B7280',
+    letterSpacing: 0.5,
+  },
+
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 24,
+    ...Platform.select({
+      web: { boxShadow: '0 10px 30px rgba(15, 23, 42, 0.06)' },
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.06,
+        shadowRadius: 20,
+        elevation: 3,
+      },
+    }),
+  },
+  cardTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  cardSubtitle: {
     fontSize: 14,
-    color: '#999',
-  },
-  formSection: {
-    flex: 1,
-  },
-  inputContainer: {
+    color: '#6B7280',
     marginBottom: 20,
   },
-  inputLabel: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 8,
-    fontWeight: '500',
-  },
-  input: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    color: '#333',
-  },
-  passwordContainer: {
+
+  field: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#F9FAFB',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: '#E5E7EB',
+    paddingHorizontal: 14,
+    height: 52,
+    marginBottom: 14,
   },
-  passwordInput: {
+  fieldFocused: {
+    backgroundColor: '#fff',
+    borderColor: '#007AFF',
+    ...Platform.select({
+      web: { boxShadow: '0 0 0 3px rgba(0,122,255,0.12)' },
+      default: {},
+    }),
+  },
+  fieldError: {
+    borderColor: '#FF3B30',
+    backgroundColor: '#FFF5F5',
+  },
+  fieldIcon: { fontSize: 18, marginRight: 10 },
+  input: {
     flex: 1,
-    padding: 16,
     fontSize: 16,
-    color: '#333',
+    color: '#0F172A',
+    paddingVertical: 0,
   },
-  eyeButton: {
-    padding: 12,
-  },
-  eyeIcon: {
-    fontSize: 20,
-  },
-  loginButton: {
-    backgroundColor: '#007AFF',
-    borderRadius: 12,
-    padding: 16,
+  eyeBtn: { padding: 6 },
+  eyeIcon: { fontSize: 18 },
+
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 20,
+    justifyContent: 'space-between',
+    marginTop: 4,
+    marginBottom: 12,
   },
-  loginButtonDisabled: {
-    opacity: 0.7,
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  loginButtonText: {
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  checkboxOn: {
+    backgroundColor: '#007AFF',
+    borderColor: '#007AFF',
+  },
+  checkmark: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 14,
+  },
+  checkLabel: {
+    fontSize: 14,
+    color: '#475569',
+  },
+  forgotText: {
+    fontSize: 14,
+    color: '#007AFF',
+    fontWeight: '500',
+  },
+
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 13,
+    marginBottom: 6,
+    minHeight: 18,
+  },
+  errorTextHidden: {
+    opacity: 0,
+  },
+
+  loginBtn: {
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: '#007AFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+    ...Platform.select({
+      web: { boxShadow: '0 6px 16px rgba(0,122,255,0.35)' },
+      default: {
+        shadowColor: '#007AFF',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 4,
+      },
+    }),
+  },
+  loginBtnDisabled: {
+    backgroundColor: '#A0C4FF',
+    ...Platform.select({
+      web: { boxShadow: 'none' },
+      default: { elevation: 0 },
+    }),
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  loginBtnText: {
     color: '#fff',
     fontSize: 17,
     fontWeight: '600',
+    letterSpacing: 2,
   },
+
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 24,
+    marginTop: 20,
   },
   footerText: {
     fontSize: 14,
-    color: '#999',
+    color: '#6B7280',
   },
   registerLink: {
     fontSize: 14,
     color: '#007AFF',
-    fontWeight: '500',
-    marginLeft: 4,
+    fontWeight: '600',
+    marginLeft: 6,
   },
-  hint: {
+
+  legal: {
+    marginTop: 24,
     fontSize: 12,
-    color: '#999',
+    color: '#9AA3B2',
     textAlign: 'center',
-    marginTop: 32,
   },
 });

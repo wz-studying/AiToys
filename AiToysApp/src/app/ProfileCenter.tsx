@@ -49,13 +49,10 @@ export default function ProfileCenterPage() {
     });
   }, [logout, router]);
 
-  // 切换账号
+  // 切换账号（进入账号切换页，由该页面处理凭据校验）
   const handleSwitchAccount = useCallback(() => {
-    alert.confirm('切换账号', '确定要切换账号吗？', async () => {
-      await logout();
-      router.replace('/Login');
-    });
-  }, [logout, router]);
+    router.push('/AccountSwitch');
+  }, [router]);
 
   // 保存昵称
   const handleSaveNickname = useCallback(async () => {

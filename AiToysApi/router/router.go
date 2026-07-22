@@ -1,6 +1,7 @@
 package router
 
 import (
+	"aitoys/aitoysapi/handler"
 	"aitoys/aitoysapi/service"
 
 	"github.com/gin-gonic/gin"
@@ -8,15 +9,15 @@ import (
 
 // RouterRegister 路由注册器
 type RouterRegister struct {
-	UserHandler        *UserHandler
-	ChildInfoHandler   *ChildInfoHandler
-	DeviceHandler      *DeviceHandler
-	ChatSessionHandler *ChatSessionHandler
-	ChatMessageHandler *ChatMessageHandler
-	HabitTaskHandler   *HabitTaskHandler
-	HabitRecordHandler *HabitRecordHandler
-	ChildPointsHandler *ChildPointsHandler
-	ChildAlertHandler  *ChildAlertHandler
+	UserHandler        *handler.UserHandler
+	ChildInfoHandler   *handler.ChildInfoHandler
+	DeviceHandler      *handler.DeviceHandler
+	ChatSessionHandler *handler.ChatSessionHandler
+	ChatMessageHandler *handler.ChatMessageHandler
+	HabitTaskHandler   *handler.HabitTaskHandler
+	HabitRecordHandler *handler.HabitRecordHandler
+	ChildPointsHandler *handler.ChildPointsHandler
+	ChildAlertHandler  *handler.ChildAlertHandler
 }
 
 // NewRouterRegister 创建路由注册器
@@ -32,15 +33,15 @@ func NewRouterRegister(
 	alertSvc *service.ChildAlertService,
 ) *RouterRegister {
 	return &RouterRegister{
-		UserHandler:        NewUserHandler(userSvc),
-		ChildInfoHandler:   NewChildInfoHandler(childSvc),
-		DeviceHandler:      NewDeviceHandler(deviceSvc),
-		ChatSessionHandler: NewChatSessionHandler(sessionSvc),
-		ChatMessageHandler: NewChatMessageHandler(messageSvc),
-		HabitTaskHandler:   NewHabitTaskHandler(taskSvc),
-		HabitRecordHandler: NewHabitRecordHandler(recordSvc),
-		ChildPointsHandler: NewChildPointsHandler(pointsSvc),
-		ChildAlertHandler:  NewChildAlertHandler(alertSvc),
+		UserHandler:        handler.NewUserHandler(userSvc),
+		ChildInfoHandler:   handler.NewChildInfoHandler(childSvc),
+		DeviceHandler:      handler.NewDeviceHandler(deviceSvc),
+		ChatSessionHandler: handler.NewChatSessionHandler(sessionSvc),
+		ChatMessageHandler: handler.NewChatMessageHandler(messageSvc),
+		HabitTaskHandler:   handler.NewHabitTaskHandler(taskSvc),
+		HabitRecordHandler: handler.NewHabitRecordHandler(recordSvc),
+		ChildPointsHandler: handler.NewChildPointsHandler(pointsSvc),
+		ChildAlertHandler:  handler.NewChildAlertHandler(alertSvc),
 	}
 }
 

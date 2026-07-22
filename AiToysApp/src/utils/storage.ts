@@ -198,3 +198,14 @@ export async function clearChatHistory(childId: string): Promise<void> {
   const key = `${StorageKeys.CHAT_HISTORY}${childId}`;
   await removeStorage(key);
 }
+
+export async function saveHabitTasks(childId: number, tasks: unknown[]): Promise<void> {
+  const key = `habit_tasks_${childId}`;
+  await setStorage(key, tasks);
+}
+
+export async function getHabitTasks(childId: number): Promise<unknown[]> {
+  const key = `habit_tasks_${childId}`;
+  const tasks = await getStorage<unknown[]>(key);
+  return tasks || [];
+}

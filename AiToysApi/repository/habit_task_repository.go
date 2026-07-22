@@ -2,11 +2,13 @@ package repository
 
 import (
 	"context"
+	"log"
 	"time"
 
 	"aitoys/aitoysapi/model/entity"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 // HabitTaskRepository 习惯任务表数据库操作
@@ -24,7 +26,24 @@ func (r *HabitTaskRepository) Create(ctx context.Context, task *entity.HabitTask
 	now := time.Now()
 	task.CreatedAt = now
 	task.UpdatedAt = now
-	return r.db.WithContext(ctx).Create(task).Error
+
+	log.Printf("[HabitTaskRepository.Create] 准备创建任务: ChildID=%d, TaskName=%s, RepeatType=%d, RepeatDays=%v, Status=%d",
+		task.ChildID, task.TaskName, task.RepeatType, task.RepeatDays, task.Status)
+
+	// 使用 Session 开启 SQL 日志，查看实际执行的 SQL
+	result := r.db.WithContext(ctx).Session(&gorm.Session{
+		Logger: logger.Default.LogMode(logger.Info),
+	}).Create(task)
+
+	if result.Error != nil {
+		log.Printf("[HabitTaskRepository.Create] 创建失败: %v, 影响行数: %d, SQL: %s",
+			result.Error, result.RowsAffected, result.Statement.SQL.String())
+		return result.Error
+	}
+
+	log.Printf("[HabitTaskRepository.Create] 创建成功: ID=%d, 影响行数: %d, SQL: %s",
+		task.ID, result.RowsAffected, result.Statement.SQL.String())
+	return nil
 }
 
 // GetByID 根据ID查询任务
@@ -151,6 +170,23 @@ func (r *HabitTaskRepository) CountByChildID(ctx context.Context, childID int64)
 		Where("child_id = ? AND deleted_at IS NULL", childID).
 		Count(&count).Error
 	return count, err
+}
+
+// BatchUpdateSortOrders 批量更新任务排序
+func (r *HabitTaskRepository) BatchUpdateSortOrders(ctx context.Context, orders []int64) error {
+	if len(orders) == 0 {
+		return nil
+	}
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for i, id := range orders {
+			if err := tx.Model(&entity.HabitTaskDOEntity{}).
+				Where("id = ? AND deleted_at IS NULL", id).
+				Updates(map[string]interface{}{"sort_order": i, "updated_at": time.Now()}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // HabitTaskListQuery 任务列表查询条件

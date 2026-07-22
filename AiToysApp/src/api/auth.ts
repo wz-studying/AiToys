@@ -57,6 +57,18 @@ export interface ChangePasswordRequest {
 const TOKEN_KEY = '@aitoys_token';
 const USER_KEY = '@aitoys_user';
 
+// 本机账号记录（仅存用户名与最近一次登录时间等非敏感信息，密码不落盘）
+export interface AccountRecord {
+  id: number;
+  username: string;
+  nickname?: string;
+  avatar?: string;
+  lastLoginAt: string; // ISO 时间字符串
+}
+
+const ACCOUNTS_KEY = '@aitoys_account_records';
+const ACTIVE_USERNAME_KEY = '@aitoys_active_username';
+
 // 异步存储 token
 export async function storeToken(token: string): Promise<void> {
   try {
@@ -135,6 +147,7 @@ export const authApi = {
     if (response.token) {
       await storeToken(response.token);
       await storeUser(response.user);
+      await recordAccountLogin(response.user);
     }
     return response;
   },
@@ -187,3 +200,63 @@ export const authApi = {
     return !!token;
   },
 };
+
+// 获取本机登录过的所有账号记录
+export async function getAccountRecords(): Promise<AccountRecord[]> {
+  try {
+    const raw = await AsyncStorage.getItem(ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error('Failed to read account records:', error);
+    return [];
+  }
+}
+
+// 记录一次成功的登录到本机账号列表中（重复 username 会刷新）
+export async function recordAccountLogin(user: User): Promise<void> {
+  try {
+    const list = await getAccountRecords();
+    const now = new Date().toISOString();
+    const idx = list.findIndex((a) => a.username === user.username);
+    const record: AccountRecord = {
+      id: user.id,
+      username: user.username,
+      nickname: user.nickname,
+      avatar: user.avatar,
+      lastLoginAt: now,
+    };
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...record };
+    } else {
+      list.unshift(record);
+    }
+    await AsyncStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+    await AsyncStorage.setItem(ACTIVE_USERNAME_KEY, user.username);
+  } catch (error) {
+    console.error('Failed to record account login:', error);
+  }
+}
+
+// 从本机账号列表中移除某个账号
+export async function removeAccountRecord(username: string): Promise<AccountRecord[]> {
+  try {
+    const list = await getAccountRecords();
+    const next = list.filter((a) => a.username !== username);
+    await AsyncStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
+    return next;
+  } catch (error) {
+    console.error('Failed to remove account record:', error);
+    return [];
+  }
+}
+
+// 获取当前激活的账号（用于在 AccountSwitch 页高亮"当前登录"标识）
+export async function getActiveUsername(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(ACTIVE_USERNAME_KEY);
+  } catch {
+    return null;
+  }
+}

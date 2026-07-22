@@ -189,3 +189,49 @@ func (h *DeviceHandler) GetUserDevices(c *gin.Context) {
 
 	Success(c, devices)
 }
+
+// UpdateMode 更新设备模式
+func (h *DeviceHandler) UpdateMode(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		Mode int `json:"mode" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	operatorID := GetOperatorID(c)
+	if err := h.deviceSvc.UpdateMode(c.Request.Context(), id, req.Mode, operatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// UpdateVisionSettings 更新视觉设置
+func (h *DeviceHandler) UpdateVisionSettings(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var req service.VisionSettingsReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	operatorID := GetOperatorID(c)
+	if err := h.deviceSvc.UpdateVisionSettings(c.Request.Context(), id, &req, operatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}

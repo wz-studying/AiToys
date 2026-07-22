@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"log"
 	"time"
 
 	"aitoys/aitoysapi/model/entity"
@@ -21,6 +22,9 @@ func NewHabitTaskService(taskRepo *repository.HabitTaskRepository) *HabitTaskSer
 
 // CreateTask 创建任务
 func (s *HabitTaskService) CreateTask(ctx context.Context, req *HabitTaskCreateReq) (*entity.HabitTaskDOEntity, error) {
+	log.Printf("[HabitTaskService.CreateTask] 收到请求: ChildID=%d, TaskName=%s, RepeatType=%d, RepeatDays=%v, OperatorID=%d",
+		req.ChildID, req.TaskName, req.RepeatType, req.RepeatDays, req.OperatorID)
+
 	if req.ChildID <= 0 {
 		return nil, errors.New("儿童ID不能为空")
 	}
@@ -45,16 +49,21 @@ func (s *HabitTaskService) CreateTask(ctx context.Context, req *HabitTaskCreateR
 		Status:       entity.HabitTaskStatusNormal,
 	}
 	if req.RemindTime != nil && *req.RemindTime != "" {
-		if t, err := time.Parse("15:04:05", *req.RemindTime); err == nil {
-			task.RemindTime = &t
+		if _, err := time.Parse("15:04:05", *req.RemindTime); err == nil {
+			remindTime := *req.RemindTime
+			task.RemindTime = &remindTime
 		}
 	}
 	task.CreatedBy = &req.OperatorID
 
+	log.Printf("[HabitTaskService.CreateTask] 准备创建数据库记录")
+
 	if err := s.taskRepo.Create(ctx, task); err != nil {
+		log.Printf("[HabitTaskService.CreateTask] 数据库创建失败: %v", err)
 		return nil, err
 	}
 
+	log.Printf("[HabitTaskService.CreateTask] 创建成功，返回任务ID=%d", task.ID)
 	return task, nil
 }
 
@@ -90,8 +99,9 @@ func (s *HabitTaskService) UpdateTask(ctx context.Context, req *HabitTaskUpdateR
 		task.TaskDesc = req.TaskDesc
 	}
 	if req.RemindTime != nil && *req.RemindTime != "" {
-		if t, err := time.Parse("15:04:05", *req.RemindTime); err == nil {
-			task.RemindTime = &t
+		if _, err := time.Parse("15:04:05", *req.RemindTime); err == nil {
+			remindTime := *req.RemindTime
+			task.RemindTime = &remindTime
 		}
 	}
 	if req.RepeatType != nil {
@@ -139,6 +149,11 @@ func (s *HabitTaskService) DeleteTask(ctx context.Context, id, operatorID int64)
 		return errors.New("任务不存在")
 	}
 	return s.taskRepo.Delete(ctx, id, &operatorID)
+}
+
+// SortTasks 批量排序任务
+func (s *HabitTaskService) SortTasks(ctx context.Context, taskIDs []int64, operatorID int64) error {
+	return s.taskRepo.BatchUpdateSortOrders(ctx, taskIDs)
 }
 
 // ListTasks 任务列表
@@ -206,4 +221,10 @@ type HabitTaskListReq struct {
 type HabitTaskListResp struct {
 	List  []*entity.HabitTaskDOEntity
 	Total int64
+}
+
+// HabitTaskSortReq 任务排序请求
+type HabitTaskSortReq struct {
+	TaskIDs    []int64
+	OperatorID int64
 }
