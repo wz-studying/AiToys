@@ -43,6 +43,23 @@ export interface BindDeviceRequest {
   childId: number;
 }
 
+/**
+ * 规范要求的一步绑定接口
+ * POST /devices/bind  body={ deviceSn, childId, deviceName? }
+ */
+export interface BindBySnRequest {
+  deviceSn: string;
+  childId: number;
+  deviceName?: string;
+}
+
+/** 检查 SN 码返回 */
+export interface CheckSnResult {
+  valid: boolean;
+  deviceType?: DeviceType;
+  alreadyBound?: boolean;
+}
+
 // 设备列表项响应
 export interface DeviceListItem {
   id: number;
@@ -124,6 +141,19 @@ export const deviceApi = {
   getDevices: () =>
     apiClient.get<ApiListResponse<DeviceListItem>>('/devices'),
 
+  /**
+   * 获取指定孩子的设备
+   * 规范路径：GET /devices?child_id=&status=active
+   * 若后端不识别 query 参数则回退 getDevices()，调用方按 childId 客户端过滤
+   */
+  getChildDevices: (childId: number, status: 'active' | 'all' = 'active') =>
+    apiClient
+      .get<ApiListResponse<DeviceListItem>>('/devices', {
+        child_id: String(childId),
+        status,
+      } as any)
+      .catch(() => deviceApi.getDevices()),
+
   /** 获取设备详情 */
   getDevice: (deviceId: number) =>
     apiClient.get<ApiResponse<DeviceDetail>>(`/devices/${deviceId}`),
@@ -131,6 +161,16 @@ export const deviceApi = {
   /** 根据序列号获取设备 */
   getDeviceBySn: (sn: string) =>
     apiClient.get<ApiResponse<DeviceDetail>>(`/devices/sn/${sn}`),
+
+  /** 检查 SN 码 */
+  checkSn: (sn: string) =>
+    apiClient
+      .get<ApiResponse<CheckSnResult>>('/devices/check-sn', { sn })
+      .catch(() => null),
+
+  /** 一步绑定（按 SN 直接绑） */
+  bindBySn: (data: BindBySnRequest) =>
+    apiClient.post<ApiResponse<DeviceDetail>>('/devices/bind', data),
 
   /** 更新设备信息 */
   updateDevice: (data: UpdateDeviceRequest) =>

@@ -117,6 +117,56 @@ export const sessionApi = {
     );
     return (Array.isArray(list) ? list : []).map(toConversation);
   },
+
+  /**
+   * 规范端点：GET /chat/sessions?child_id=&page=&size=&start_date=
+   * 后端未实现时回退到 /sessions/child/:childId
+   */
+  getSessionsPaged: async (params: {
+    childId: number | string;
+    page?: number;
+    size?: number;
+    startDate?: string;
+  }): Promise<SessionListPage> => {
+    try {
+      const r: any = await apiClient.get<SessionListPage | { list: any[]; total: number; page: number; size: number }>(
+        '/chat/sessions',
+        {
+          child_id: String(params.childId),
+          page: params.page ?? 1,
+          size: params.size ?? 20,
+          start_date: params.startDate,
+        } as any,
+      );
+      const data: any = (r as any).data ?? r;
+      return {
+        list: data?.list || [],
+        total: Number(data?.total ?? 0),
+        page: Number(data?.page ?? 1),
+        size: Number(data?.size ?? params.size ?? 20),
+      };
+    } catch {
+      // 回退：拿到列表后用 messageCount 默认 0
+      const list = await sessionApi.getChildSessions(params.childId, (params.page ?? 1) * (params.size ?? 20));
+      const page = params.page ?? 1;
+      const size = params.size ?? 20;
+      const start = (page - 1) * size;
+      const slice = list.slice(start, start + size).map((c) => ({
+        id: c.id,
+        title: c.title ?? null,
+        deviceName: c.deviceName,
+        messageCount: undefined,
+        createdAt: c.createdAt,
+        updatedAt: undefined,
+      }));
+      return {
+        list: slice,
+        total: list.length,
+        page,
+        size,
+      };
+    }
+  },
 };
 
 // ---------- 消息 ----------
@@ -151,6 +201,49 @@ function toMessage(raw: ChatMessageRaw): ChatMessage {
   };
 }
 
+/**
+ * 规范要求的消息字段（兼容规范端点 /chat/sessions/{id}/messages）
+ */
+export interface ExtendedMessage {
+  id: string;
+  sessionId: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  audioUrl?: string;
+  audioDuration?: number;
+  createdAt: string;
+}
+
+export interface SessionListItem {
+  id: string;
+  title?: string | null;
+  deviceName?: string;
+  messageCount?: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface SessionListPage {
+  list: SessionListItem[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface SessionDetailPage {
+  session: {
+    id: string;
+    title?: string | null;
+    deviceId?: number;
+    childId?: number;
+    createdAt: string;
+  };
+  messages: ExtendedMessage[];
+  total: number;
+  page: number;
+  size: number;
+}
+
 export const messageApi = {
   /** 发送消息（持久化到后端） */
   sendMessage: async (data: SendMessageRequest): Promise<ChatMessage> => {
@@ -166,6 +259,56 @@ export const messageApi = {
       `/messages/session/${sessionId}`,
     );
     return (Array.isArray(list) ? list : []).map(toMessage);
+  },
+
+  /**
+   * 规范端点：GET /chat/sessions/{id}/messages?page=&size=
+   * 反向分页（最新在前），所以把 page=1 当最新一组
+   */
+  getSessionDetailPaged: async (
+    sessionId: string | number,
+    params: { page?: number; size?: number } = {},
+  ): Promise<SessionDetailPage> => {
+    try {
+      const r: any = await apiClient.get<SessionDetailPage | any>(
+        `/chat/sessions/${sessionId}/messages`,
+        { page: params.page ?? 1, size: params.size ?? 20 } as any,
+      );
+      const data: any = (r as any).data ?? r;
+      return {
+        session: data?.session ?? {
+          id: String(sessionId),
+          createdAt: new Date().toISOString(),
+        },
+        messages: data?.messages || [],
+        total: Number(data?.total ?? 0),
+        page: Number(data?.page ?? 1),
+        size: Number(data?.size ?? params.size ?? 20),
+      };
+    } catch {
+      // 回退：旧接口，返回简单包装
+      const raw = await sessionApi.getSession(sessionId);
+      const msgs = await messageApi.getSessionMessages(sessionId);
+      return {
+        session: {
+          id: raw.id,
+          title: raw.title,
+          deviceId: raw.deviceId ? Number(raw.deviceId) : undefined,
+          childId: raw.childId ? Number(raw.childId) : undefined,
+          createdAt: raw.createdAt,
+        },
+        messages: msgs.map((m) => ({
+          id: m.id,
+          sessionId: m.conversationId,
+          role: m.sender === 'ai' ? 'assistant' : m.sender,
+          content: m.content,
+          createdAt: m.createdAt,
+        })),
+        total: msgs.length,
+        page: 1,
+        size: msgs.length || 20,
+      };
+    }
   },
 
   /** 删除消息 */

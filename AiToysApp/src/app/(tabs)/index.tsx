@@ -1,283 +1,951 @@
 /**
- * 首页 Tab
+ * 首页 / 仪表盘
+ *  - 顶部导航（Logo / 儿童切换下拉 / 通知铃铛 / 头像）
+ *  - 今日概况卡片（头像 + 名字 + 日期 + 环形进度 + 情绪 + 积分）
+ *  - 快捷功能入口（4 宫格）
+ *  - 预警提醒横幅（有未读时显示）
+ *  - 设备状态卡片
+ *  - 下拉刷新
+ *
+ * 所有 hook 顺序固定（先 zustand / state / ref / callback，再 return）
  */
 
-import React, { useEffect } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  RefreshControl,
+  Modal,
+  Pressable,
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useChildStore, useAuthStore } from '@/store';
-import { calculateAge } from '@/api/child';
-import { TodayTasks } from '@/components/business';
+import { useAuthStore, useChildStore } from '@/store';
+import {
+  dashboardApi,
+  EMOTION_META,
+  type DeviceSummary,
+} from '@/api/dashboard';
+import { calculateAge, type ChildListItem } from '@/api/child';
+import { alert as dialog } from '@/store/useDialogStore';
 
-export default function HomeScreen() {
-  const router = useRouter();
-  const { children, currentChild, fetchChildren, selectChild } = useChildStore();
-  const { isLoggedIn } = useAuthStore();
+const TABS = [
+  { key: 'today-checkin', label: '今日打卡', icon: '📋', route: '/habits' },
+  { key: 'emotion', label: '情绪日记', icon: '📖', route: '/(tabs)/chat' },
+  { key: 'weekly', label: '周报', icon: '📊', route: null as string | null },
+  { key: 'medal', label: '勋章墙', icon: '🏅', route: null as string | null },
+];
 
-  useEffect(() => {
-    if (isLoggedIn) {
-      fetchChildren();
-    }
-  }, [isLoggedIn, fetchChildren]);
+const formatToday = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const w = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+  return `${y}年${m}月${day}日 ${w}`;
+};
 
-  const handleQuickAdd = () => {
-    if (!isLoggedIn) {
-      router.push('/Login');
-      return;
-    }
-    router.push('/ChildManage');
-  };
+const formatDateParam = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+};
 
-  const handleSelectCurrent = async () => {
-    if (children.length === 0) {
-      router.push('/ChildManage');
-      return;
-    }
-    if (children.length === 1) {
-      await selectChild(children[0].id);
-      return;
-    }
-    router.push('/ChildSelect');
-  };
+// ========== 环形进度条 ==========
+function RingProgress({
+  progress,
+  size = 92,
+  strokeWidth = 8,
+  trackColor = '#E5E7EB',
+  color = '#007AFF',
+  centerText,
+  subText,
+}: {
+  progress: number; // 0~1
+  size?: number;
+  strokeWidth?: number;
+  trackColor?: string;
+  color?: string;
+  centerText: string;
+  subText?: string;
+}) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - Math.max(0, Math.min(1, progress)));
 
-  const renderCurrentChild = () => {
-    if (currentChild) {
-      return (
-        <TouchableOpacity
-          style={styles.currentRow}
-          onPress={() => {
-            if (children.length > 1) {
-              router.push('/ChildSelect');
-            }
-          }}
-        >
-          <View style={styles.currentAvatar}>
-            <Text style={styles.currentAvatarText}>
-              {currentChild.gender === 1 ? '👦' : currentChild.gender === 2 ? '👧' : '🧒'}
-            </Text>
-          </View>
-          <View style={styles.currentInfo}>
-            <Text style={styles.currentName}>{currentChild.name}</Text>
-            <Text style={styles.currentMeta}>
-              {currentChild.age && currentChild.age > 0 ? `${currentChild.age} 岁` : '未填生日'}
-            </Text>
-          </View>
-          {children.length > 1 ? (
-            <Text style={styles.switchText}>切换 ›</Text>
-          ) : null}
-        </TouchableOpacity>
-      );
-    }
-    if (children.length > 0) {
-      const first = children[0];
-      const age = first.age ?? calculateAge(first.birthDate);
-      return (
-        <TouchableOpacity style={styles.currentRow} onPress={handleSelectCurrent}>
-          <View style={styles.currentAvatar}>
-            <Text style={styles.currentAvatarText}>
-              {first.gender === 1 ? '👦' : first.gender === 2 ? '👧' : '🧒'}
-            </Text>
-          </View>
-          <View style={styles.currentInfo}>
-            <Text style={styles.currentName}>{first.name}</Text>
-            <Text style={styles.currentMeta}>{age > 0 ? `${age} 岁` : '未填生日'}</Text>
-          </View>
-          {children.length > 1 ? (
-            <Text style={styles.switchText}>切换 ›</Text>
-          ) : (
-            <Text style={styles.switchText}>选择 ›</Text>
-          )}
-        </TouchableOpacity>
-      );
-    }
+  if (Platform.OS === 'web') {
+    const r = radius;
     return (
-      <TouchableOpacity style={styles.emptyCard} onPress={handleQuickAdd}>
-        <Text style={styles.emoji}>👶</Text>
-        <Text style={styles.emptyText}>点击添加儿童档案</Text>
-      </TouchableOpacity>
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={trackColor}
+            strokeWidth={strokeWidth}
+            fill="none"
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={strokeWidth}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        </svg>
+        <View style={styles.ringCenter}>
+          <Text style={styles.ringText}>{centerText}</Text>
+          {subText ? <Text style={styles.ringSubText}>{subText}</Text> : null}
+        </View>
+      </View>
     );
-  };
+  }
 
+  // 原生：用 View 模拟（用 Animated 平滑转动）
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.welcomeSection}>
-          <Text style={styles.welcomeText}>欢迎使用</Text>
-          <Text style={styles.appName}>AiToys</Text>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.cardTitle}>当前儿童</Text>
-          </View>
-          {renderCurrentChild()}
-        </View>
-
-        {/* 今日任务卡片 */}
-        {currentChild && <TodayTasks compact />}
-
-        <TouchableOpacity
-          style={styles.card}
-          onPress={() => router.push('/DeviceBind')}
-        >
-          <Text style={styles.cardTitle}>设备状态</Text>
-          <View style={styles.emptyCard}>
-            <Text style={styles.emoji}>🎮</Text>
-            <Text style={styles.emptyText}>点击绑定智能玩具设备</Text>
-          </View>
-        </TouchableOpacity>
-
-        <View style={styles.quickActions}>
-          <Text style={styles.sectionTitle}>快捷入口</Text>
-          <View style={styles.actionGrid}>
-            <TouchableOpacity
-              style={styles.actionItem}
-              onPress={() => router.push('/habits')}
-            >
-              <Text style={styles.actionIcon}>📋</Text>
-              <Text style={styles.actionText}>习惯打卡</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionItem}
-              onPress={() => router.push('/habits')}
-            >
-              <Text style={styles.actionIcon}>💬</Text>
-              <Text style={styles.actionText}>AI对话</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionItem}>
-              <Text style={styles.actionIcon}>🪑</Text>
-              <Text style={styles.actionText}>坐姿监测</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionItem}>
-              <Text style={styles.actionIcon}>🔔</Text>
-              <Text style={styles.actionText}>通知</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScrollView>
+    <View style={{ width: size, height: size }}>
+      <View
+        style={[
+          styles.ringHalf,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            borderWidth: strokeWidth,
+            borderColor: trackColor,
+          },
+        ]}
+      />
+      <View style={[styles.ringCenter, { width: size, height: size }]}>
+        <Text style={styles.ringText}>{centerText}</Text>
+        {subText ? <Text style={styles.ringSubText}>{subText}</Text> : null}
+      </View>
     </View>
   );
 }
 
-const styles = {
-  container: {
+// ========== 设备模式推断 ==========
+function guessDeviceMode(dev: any): string {
+  const h = new Date().getHours();
+  if (h >= 6 && h < 19) return '日间模式';
+  if (h >= 19 && h < 22) return '陪伴模式';
+  return '夜间模式';
+}
+
+function buildDeviceSummary(d: any): DeviceSummary | null {
+  if (!d) return null;
+  return {
+    id: d.id,
+    deviceName: d.deviceName || d.deviceSn || '智能玩具',
+    isOnline: Number(d.isOnline) === 1,
+    battery: typeof d.battery === 'number' ? d.battery : undefined,
+    modeLabel: `${guessDeviceMode(d)} · 习惯教练`,
+  };
+}
+
+export default function HomeScreen() {
+  const router = useRouter();
+
+  // ===== hooks 集中区 =====
+  const { isLoggedIn, user } = useAuthStore();
+  const { children, currentChild, fetchChildren, selectChild } = useChildStore();
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  const [habitSummary, setHabitSummary] = useState<{
+    totalDue: number;
+    completedCount: number;
+  } | null>(null);
+  const [todayPoints, setTodayPoints] = useState<number>(0);
+  const [emotion, setEmotion] = useState<{
+    tag: keyof typeof EMOTION_META;
+    note?: string;
+    recordedAt: string;
+  } | null>(null);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [device, setDevice] = useState<DeviceSummary | null>(null);
+
+  // ===== 加载函数 =====
+  const loadAll = useCallback(
+    async (showFullLoading = false) => {
+      if (!currentChild) return;
+      if (showFullLoading) setLoading(true);
+      const cid = currentChild.id;
+      const date = formatDateParam();
+      try {
+        const [stats, habit, count, dev] = await Promise.all([
+          dashboardApi.getDailyStats(cid, date),
+          dashboardApi.getHabitSummary(cid),
+          dashboardApi.getUnreadAlertCount(cid),
+          dashboardApi.getActiveDevice(cid),
+        ]);
+
+        if (habit) {
+          setHabitSummary({
+            totalDue: habit.totalDue ?? 0,
+            completedCount: habit.completedCount ?? 0,
+          });
+        } else {
+          setHabitSummary(null);
+        }
+
+        if (stats) {
+          setTodayPoints(stats.todayPoints ?? 0);
+          setEmotion(stats.emotion ?? null);
+        } else {
+          // 接口未实现时尝试从 habit 拿积分
+          setTodayPoints(habit?.totalPoints ?? 0);
+          setEmotion(null);
+        }
+
+        setUnreadCount(count);
+        setDevice(buildDeviceSummary(dev));
+      } catch (e) {
+        console.error('[Home] loadAll error', e);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [currentChild]
+  );
+
+  // 初始化拉取儿童列表
+  useEffect(() => {
+    if (isLoggedIn && children.length === 0) {
+      fetchChildren();
+    }
+  }, [isLoggedIn, children.length, fetchChildren]);
+
+  // 默认选中第一个孩子
+  useEffect(() => {
+    if (children.length > 0 && !currentChild) {
+      selectChild(children[0].id);
+    }
+  }, [children, currentChild, selectChild]);
+
+  // 切换儿童时刷新数据
+  useEffect(() => {
+    if (currentChild) {
+      loadAll(true);
+    }
+  }, [currentChild, loadAll]);
+
+  // ===== 操作 =====
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    loadAll(false);
+  }, [loadAll]);
+
+  const handleSelectChild = useCallback(
+    async (child: ChildListItem) => {
+      setSwitcherOpen(false);
+      await selectChild(child.id);
+    },
+    [selectChild]
+  );
+
+  const navigateLogin = useCallback(() => {
+    router.push('/Login');
+  }, [router]);
+
+  const goProfile = useCallback(() => {
+    if (currentChild) {
+      router.push(`/children/profile?id=${currentChild.id}` as any);
+    }
+  }, [currentChild, router]);
+
+  const goAlerts = useCallback(() => {
+    if (currentChild) router.push('/alerts' as any);
+  }, [currentChild, router]);
+
+  const habitProgress = useMemo(() => {
+    if (!habitSummary || habitSummary.totalDue === 0) return 0;
+    return habitSummary.completedCount / habitSummary.totalDue;
+  }, [habitSummary]);
+
+  const ageLabel = useMemo(() => {
+    if (!currentChild?.birthDate) return '';
+    const age = calculateAge(currentChild.birthDate);
+    return age > 0 ? `${age}岁` : '';
+  }, [currentChild]);
+
+  // ===== 空态：未登录 =====
+  if (!isLoggedIn) {
+    return (
+      <View style={styles.fullCenter}>
+        <Text style={styles.emptyEmoji}>🔐</Text>
+        <Text style={styles.emptyText}>请先登录查看孩子的今日概况</Text>
+        <TouchableOpacity style={styles.primaryBtn} onPress={navigateLogin}>
+          <Text style={styles.primaryBtnText}>去登录</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // ===== 空态：没有孩子 =====
+  if (children.length === 0 && !loading) {
+    return (
+      <View style={styles.fullCenter}>
+        <Text style={styles.emptyEmoji}>👶</Text>
+        <Text style={styles.emptyText}>还没有添加任何孩子</Text>
+        <Text style={styles.emptySubText}>添加孩子后即可查看今日概况</Text>
+        <TouchableOpacity
+          style={styles.primaryBtn}
+          onPress={() => router.push('/ChildManage')}
+        >
+          <Text style={styles.primaryBtnText}>添加孩子</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // ===== 加载骨架 =====
+  if (loading && !currentChild) {
+    return (
+      <View style={styles.fullCenter}>
+        <ActivityIndicator color="#007AFF" size="large" />
+        <Text style={[styles.emptyText, { marginTop: 12 }]}>加载中...</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        {/* ====== 顶部导航 ====== */}
+        <View style={styles.appBar}>
+          <View style={styles.appBarLeft}>
+            <View style={styles.logo}>
+              <Text style={styles.logoText}>🤖</Text>
+            </View>
+            <Text style={styles.appName}>AiToys</Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.childSwitcher}
+            onPress={() => setSwitcherOpen(true)}
+            disabled={loading}
+          >
+            <Text style={styles.childSwitcherName} numberOfLines={1}>
+              {currentChild?.name ?? '选择孩子'}
+            </Text>
+            <Text style={styles.childSwitcherArrow}>▼</Text>
+          </TouchableOpacity>
+
+          <View style={styles.appBarRight}>
+            <TouchableOpacity style={styles.bellBtn} onPress={goAlerts}>
+              <Text style={styles.bellIcon}>🔔</Text>
+              {unreadCount > 0 ? (
+                <View style={styles.bellBadge}>
+                  <Text style={styles.bellBadgeText}>
+                    {unreadCount > 9 ? '9+' : String(unreadCount)}
+                  </Text>
+                </View>
+              ) : null}
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push('/ProfileCenter')}>
+              <View style={styles.userAvatar}>
+                <Text style={styles.userAvatarText}>
+                  {user?.nickname?.[0]?.toUpperCase() ||
+                    user?.username?.[0]?.toUpperCase() ||
+                    'U'}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* ====== 今日概况卡片 ====== */}
+        <View style={styles.todayCard}>
+          <View style={styles.todayHeader}>
+            <View style={styles.childRow}>
+              <View style={styles.childAvatar}>
+                <Text style={styles.childAvatarEmoji}>
+                  {currentChild?.avatar ? '' : '🧒'}
+                </Text>
+                {currentChild?.avatar ? (
+                  <Text style={styles.childAvatarEmoji}>📸</Text>
+                ) : null}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.childName}>
+                  {currentChild?.name ?? '小宝贝'}
+                </Text>
+                <Text style={styles.childMeta}>
+                  {ageLabel || '未填生日'}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={goProfile} hitSlop={8}>
+                <Text style={styles.detailLink}>详情 ›</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.todayDate}>{formatToday()}</Text>
+          </View>
+
+          <View style={styles.todayStats}>
+            {/* 打卡进度 */}
+            <View style={styles.statItem}>
+              <RingProgress
+                progress={habitProgress}
+                color="#007AFF"
+                trackColor="#E6F0FF"
+                centerText={
+                  habitSummary
+                    ? `${habitSummary.completedCount}/${habitSummary.totalDue}`
+                    : '0/0'
+                }
+                subText="已完成"
+              />
+              <Text style={styles.statLabel}>今日打卡</Text>
+            </View>
+
+            <View style={styles.statDivider} />
+
+            {/* 情绪 */}
+            <View style={styles.statItem}>
+              {emotion ? (
+                <>
+                  <Text
+                    style={[
+                      styles.emotionEmoji,
+                      { backgroundColor: EMOTION_META[emotion.tag].color + '33' },
+                    ]}
+                  >
+                    {EMOTION_META[emotion.tag].emoji}
+                  </Text>
+                  <Text style={styles.emotionLabel}>
+                    {EMOTION_META[emotion.tag].label}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <View style={styles.emotionEmpty}>
+                    <Text style={styles.emotionEmptyEmoji}>😐</Text>
+                  </View>
+                  <Text style={styles.emotionLabel}>暂无记录</Text>
+                </>
+              )}
+              <Text style={styles.statLabel}>今日情绪</Text>
+            </View>
+
+            <View style={styles.statDivider} />
+
+            {/* 积分 */}
+            <View style={styles.statItem}>
+              <Text style={styles.pointsEmoji}>⭐</Text>
+              <Text style={styles.pointsValue}>+{todayPoints}</Text>
+              <Text style={styles.statLabel}>今日积分</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* ====== 预警横幅 ====== */}
+        {unreadCount > 0 ? (
+          <TouchableOpacity style={styles.alertBanner} onPress={goAlerts}>
+            <Text style={styles.alertBannerIcon}>⚠️</Text>
+            <Text style={styles.alertBannerText} numberOfLines={1}>
+              您有 {unreadCount} 条未读预警提醒
+            </Text>
+            <Text style={styles.alertBannerArrow}>›</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {/* ====== 快捷入口 ====== */}
+        <View style={styles.quickGrid}>
+          {TABS.map((t) => (
+            <TouchableOpacity
+              key={t.key}
+              style={styles.quickItem}
+              onPress={() => {
+                if (t.route) router.push(t.route as any);
+                else
+                  dialog.alert('提示', `${t.label}功能开发中，敬请期待`);
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.quickIcon}>{t.icon}</Text>
+              <Text style={styles.quickLabel}>{t.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* ====== 设备状态卡片 ====== */}
+        {device ? (
+          <TouchableOpacity
+            style={styles.deviceCard}
+            onPress={() => router.push('/DeviceBind')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.deviceHeader}>
+              <View style={styles.deviceTitleRow}>
+                <View
+                  style={[
+                    styles.onlineDot,
+                    { backgroundColor: device.isOnline ? '#34C759' : '#FF3B30' },
+                  ]}
+                />
+                <Text style={styles.deviceName}>{device.deviceName}</Text>
+              </View>
+              <Text style={styles.deviceArrow}>›</Text>
+            </View>
+            <View style={styles.deviceBody}>
+              <View style={styles.deviceBadge}>
+                <Text style={styles.deviceBadgeText}>{device.modeLabel}</Text>
+              </View>
+              {typeof device.battery === 'number' ? (
+                <View style={styles.batteryRow}>
+                  <Text style={styles.batteryIcon}>🔋</Text>
+                  <Text style={styles.batteryText}>{device.battery}%</Text>
+                </View>
+              ) : null}
+            </View>
+          </TouchableOpacity>
+        ) : null}
+
+        <View style={{ height: 24 }} />
+      </ScrollView>
+
+      {/* ====== 儿童切换下拉 ====== */}
+      <Modal
+        visible={switcherOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSwitcherOpen(false)}
+      >
+        <Pressable
+          style={styles.modalMask}
+          onPress={() => setSwitcherOpen(false)}
+        >
+          <View style={styles.switcherSheet}>
+            <View style={styles.switcherHandle} />
+            <Text style={styles.switcherTitle}>切换孩子</Text>
+            <ScrollView style={{ maxHeight: 320 }}>
+              {children.map((c) => {
+                const active = currentChild?.id === c.id;
+                const age = c.age ?? calculateAge(c.birthDate);
+                return (
+                  <TouchableOpacity
+                    key={c.id}
+                    style={[
+                      styles.switcherRow,
+                      active && styles.switcherRowActive,
+                    ]}
+                    onPress={() => handleSelectChild(c)}
+                  >
+                    <View style={styles.switcherAvatar}>
+                      <Text style={styles.switcherAvatarText}>
+                        {c.childName?.[0] ?? '孩'}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.switcherName}>{c.childName}</Text>
+                      <Text style={styles.switcherMeta}>
+                        {age > 0 ? `${age}岁` : '未填生日'} ·{' '}
+                        {c.boundDevices ?? 0}台设备
+                      </Text>
+                    </View>
+                    {active ? (
+                      <Text style={styles.switcherCheck}>✓</Text>
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+              <TouchableOpacity
+                style={styles.switcherAdd}
+                onPress={() => {
+                  setSwitcherOpen(false);
+                  router.push('/ChildManage');
+                }}
+              >
+                <Text style={styles.switcherAddIcon}>＋</Text>
+                <Text style={styles.switcherAddText}>添加新孩子</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F2F4F7' },
+  scroll: { paddingBottom: 24 },
+
+  fullCenter: {
     flex: 1,
-    backgroundColor: '#F5F7FA',
-  } as const,
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 24,
-  } as const,
-  welcomeSection: {
-    marginBottom: 20,
-  } as const,
-  welcomeText: {
-    fontSize: 16,
-    color: '#666',
-  } as const,
-  appName: {
-    fontSize: 28,
-    fontWeight: '700' as const,
-    color: '#007AFF',
-    marginTop: 4,
-  } as const,
-  card: {
+    backgroundColor: '#F2F4F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  emptyEmoji: { fontSize: 64, marginBottom: 16 },
+  emptyText: { fontSize: 16, color: '#0F172A', marginBottom: 6, fontWeight: '600' },
+  emptySubText: { fontSize: 14, color: '#6B7280', marginBottom: 24 },
+  primaryBtn: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+
+  // ===== App Bar =====
+  appBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 12,
+    backgroundColor: '#F2F4F7',
+  },
+  appBarLeft: { flexDirection: 'row', alignItems: 'center' },
+  logo: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#007AFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoText: { fontSize: 18 },
+  appName: { fontSize: 17, fontWeight: '700', marginLeft: 6, color: '#0F172A' },
+
+  childSwitcher: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginHorizontal: 8,
+    maxWidth: 180,
+    ...Platform.select({
+      web: { boxShadow: '0 1px 4px rgba(15, 23, 42, 0.08)' },
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 2,
+        elevation: 1,
+      },
+    }),
+  },
+  childSwitcherName: {
+    fontSize: 14,
+    color: '#0F172A',
+    fontWeight: '600',
+    maxWidth: 130,
+  },
+  childSwitcherArrow: {
+    fontSize: 10,
+    color: '#6B7280',
+    marginLeft: 6,
+  },
+
+  appBarRight: { flexDirection: 'row', alignItems: 'center' },
+  bellBtn: { padding: 4, marginRight: 8, position: 'relative' },
+  bellIcon: { fontSize: 22 },
+  bellBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FF3B30',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+  userAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FF9500',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  userAvatarText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+
+  // ===== 今日概况 =====
+  todayCard: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginBottom: 16,
     borderRadius: 16,
     padding: 16,
-    marginBottom: 14,
-  } as const,
-  cardHeader: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'space-between' as const,
+    ...Platform.select({
+      web: { boxShadow: '0 6px 20px rgba(15, 23, 42, 0.06)' },
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.06,
+        shadowRadius: 12,
+        elevation: 3,
+      },
+    }),
+  },
+  todayHeader: { marginBottom: 16 },
+  childRow: { flexDirection: 'row', alignItems: 'center' },
+  childAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFF1E8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  childAvatarEmoji: { fontSize: 22 },
+  childName: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  childMeta: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  detailLink: { fontSize: 13, color: '#007AFF', fontWeight: '500' },
+  todayDate: {
+    fontSize: 12,
+    color: '#9AA3B2',
+    marginTop: 6,
+    textAlign: 'right',
+  },
+
+  todayStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statDivider: {
+    width: 1,
+    height: 50,
+    backgroundColor: '#E5E7EB',
+  },
+  statLabel: {
+    fontSize: 11,
+    color: '#9AA3B2',
+    marginTop: 6,
+  },
+
+  ringHalf: { position: 'absolute' },
+  ringCenter: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringText: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
+  ringSubText: { fontSize: 10, color: '#9AA3B2', marginTop: 1 },
+
+  emotionEmoji: {
+    fontSize: 28,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    textAlign: 'center',
+    lineHeight: 52,
+  },
+  emotionEmpty: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emotionEmptyEmoji: { fontSize: 26 },
+  emotionLabel: {
+    fontSize: 14,
+    color: '#0F172A',
+    fontWeight: '600',
+    marginTop: 4,
+  },
+
+  pointsEmoji: { fontSize: 28, marginBottom: 4 },
+  pointsValue: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FF9500',
+  },
+
+  // ===== 预警横幅 =====
+  alertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF5E6',
+    marginHorizontal: 16,
     marginBottom: 12,
-  } as const,
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: '600' as const,
-    color: '#333',
-  } as const,
-  currentRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-  } as const,
-  currentAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#F0F8FF',
+    padding: 12,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: '#FF9500',
+  },
+  alertBannerIcon: { fontSize: 18, marginRight: 8 },
+  alertBannerText: { flex: 1, fontSize: 14, color: '#7A4A00', fontWeight: '500' },
+  alertBannerArrow: { fontSize: 18, color: '#FF9500', fontWeight: '700' },
+
+  // ===== 快捷入口 =====
+  quickGrid: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: 16,
+    padding: 8,
+    ...Platform.select({
+      web: { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)' },
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 6,
+        elevation: 2,
+      },
+    }),
+  },
+  quickItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  quickIcon: { fontSize: 28, marginBottom: 4 },
+  quickLabel: { fontSize: 12, color: '#0F172A' },
+
+  // ===== 设备卡 =====
+  deviceCard: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 16,
+    padding: 14,
+    ...Platform.select({
+      web: { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)' },
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 6,
+        elevation: 2,
+      },
+    }),
+  },
+  deviceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  deviceTitleRow: { flexDirection: 'row', alignItems: 'center' },
+  onlineDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
+  deviceName: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
+  deviceArrow: { fontSize: 18, color: '#9AA3B2' },
+  deviceBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  deviceBadge: {
+    backgroundColor: '#E8F2FF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  deviceBadgeText: { fontSize: 12, color: '#007AFF', fontWeight: '600' },
+  batteryRow: { flexDirection: 'row', alignItems: 'center' },
+  batteryIcon: { fontSize: 14, marginRight: 4 },
+  batteryText: { fontSize: 13, color: '#0F172A', fontWeight: '600' },
+
+  // ===== 切换面板 =====
+  modalMask: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  switcherSheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
+  },
+  switcherHandle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E5E7EB',
+    marginVertical: 8,
+  },
+  switcherTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+    paddingVertical: 12,
+  },
+  switcherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+  },
+  switcherRowActive: { backgroundColor: '#E8F2FF' },
+  switcherAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFF1E8',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
-  } as const,
-  currentAvatarText: {
-    fontSize: 26,
-  } as const,
-  currentInfo: {
-    flex: 1,
-  } as const,
-  currentName: {
-    fontSize: 16,
-    fontWeight: '600' as const,
-    color: '#333',
-    marginBottom: 4,
-  } as const,
-  currentMeta: {
-    fontSize: 13,
-    color: '#666',
-  } as const,
-  switchText: {
-    fontSize: 14,
-    color: '#007AFF',
-    fontWeight: '500' as const,
-  } as const,
-  emptyCard: {
+  },
+  switcherAvatarText: { fontSize: 16, fontWeight: '600', color: '#FF9500' },
+  switcherName: { fontSize: 15, color: '#0F172A', fontWeight: '600' },
+  switcherMeta: { fontSize: 12, color: '#9AA3B2', marginTop: 2 },
+  switcherCheck: { fontSize: 18, color: '#007AFF', fontWeight: '700' },
+  switcherAdd: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 20,
-  } as const,
-  emoji: {
-    fontSize: 32,
-    marginBottom: 8,
-  } as const,
-  emptyText: {
-    fontSize: 14,
-    color: '#999',
-  } as const,
-  quickActions: {
-    marginTop: 2,
-  } as const,
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '600' as const,
-    color: '#333',
-    marginBottom: 12,
-  } as const,
-  actionGrid: {
-    flexDirection: 'row' as const,
-    flexWrap: 'wrap' as const,
-  } as const,
-  actionItem: {
-    width: '50%',
-    padding: 6,
-  } as const,
-  actionIcon: {
-    fontSize: 32,
-    textAlign: 'center' as const,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingVertical: 20,
-  } as const,
-  actionText: {
-    fontSize: 14,
-    color: '#333',
-    textAlign: 'center' as const,
-    marginTop: 8,
-  } as const,
-};
+    justifyContent: 'center',
+    paddingVertical: 14,
+    marginTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  switcherAddIcon: {
+    fontSize: 18,
+    color: '#007AFF',
+    marginRight: 6,
+    fontWeight: '700',
+  },
+  switcherAddText: { fontSize: 14, color: '#007AFF', fontWeight: '600' },
+});
