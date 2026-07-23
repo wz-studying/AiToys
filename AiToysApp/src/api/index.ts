@@ -10,3 +10,8 @@ export * from './habit';
 export * from './points';
 export * from './alert';
 export * from './aiChat';
+export * from './posture';
+export * from './notice';
+export * from './achievement';
+export * from './dashboard';
+export * from './weeklyStats';

@@ -16,7 +16,6 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
   ScrollView,
   Keyboard,
   Pressable,
@@ -24,6 +23,9 @@ import {
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore, alert } from '@/store';
+import { MSG, BTN, PAGE_TITLE, LOGIN_PAGE } from '@/copy/messages';
+import { Button, Card } from '@/components/ui';
+import { palette, spacing } from '@/styles/designTokens';
 
 const REMEMBER_KEY = 'login.rememberedAccount';
 
@@ -56,9 +58,9 @@ export default function LoginPage() {
 
   const validate = (): string => {
     const acc = account.trim();
-    if (!acc) return '请输入用户名或邮箱';
-    if (!password) return '请输入密码';
-    if (password.length < 6) return '密码至少 6 位';
+    if (!acc) return MSG.LoginAccountRequired;
+    if (!password) return MSG.LoginPasswordRequired;
+    if (password.length < 6) return MSG.LoginPasswordMinLength;
     return '';
   };
 
@@ -83,7 +85,7 @@ export default function LoginPage() {
       } catch {}
       router.replace('/(tabs)');
     } else {
-      setError('用户名或密码错误');
+      setError(MSG.WrongCredential);
     }
   }, [account, password, rememberMe, login, router]);
 
@@ -119,9 +121,9 @@ export default function LoginPage() {
           </View>
 
           {/* 卡片 */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>欢迎回来</Text>
-            <Text style={styles.cardSubtitle}>请登录家长账号</Text>
+          <Card variant="large" padding="lg" style={styles.card}>
+            <Text style={styles.cardTitle}>{PAGE_TITLE.Login}</Text>
+            <Text style={styles.cardSubtitle}>{LOGIN_PAGE.subtitle}</Text>
 
             {/* 账号 */}
             <View
@@ -134,7 +136,7 @@ export default function LoginPage() {
               <Text style={styles.fieldIcon}>👤</Text>
               <TextInput
                 style={styles.input}
-                placeholder="请输入用户名或邮箱"
+                placeholder={LOGIN_PAGE.placeholderAccount}
                 placeholderTextColor="#9AA3B2"
                 value={account}
                 onChangeText={onAccountChange}
@@ -162,7 +164,7 @@ export default function LoginPage() {
               <TextInput
                 ref={passwordRef}
                 style={styles.input}
-                placeholder="请输入密码"
+                placeholder={LOGIN_PAGE.placeholderPassword}
                 placeholderTextColor="#9AA3B2"
                 value={password}
                 onChangeText={onPasswordChange}
@@ -197,16 +199,14 @@ export default function LoginPage() {
                 >
                   {rememberMe ? <Text style={styles.checkmark}>✓</Text> : null}
                 </View>
-                <Text style={styles.checkLabel}>记住我</Text>
+                <Text style={styles.checkLabel}>{LOGIN_PAGE.rememberMe}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() =>
-                  alert.show('提示', '暂未开放，请联系客服重置密码')
-                }
+                onPress={() => router.push('/ResetPassword')}
                 disabled={isLoading}
               >
-                <Text style={styles.forgotText}>忘记密码？</Text>
+                <Text style={styles.forgotText}>{LOGIN_PAGE.forgetPassword}</Text>
               </TouchableOpacity>
             </View>
 
@@ -216,37 +216,28 @@ export default function LoginPage() {
             </Text>
 
             {/* 登录按钮 */}
-            <TouchableOpacity
-              style={[
-                styles.loginBtn,
-                isLoginDisabled && styles.loginBtnDisabled,
-              ]}
+            <Button
+              title={isLoading ? '登录中...' : BTN.Login}
               onPress={handleLogin}
               disabled={isLoginDisabled}
-              activeOpacity={0.85}
-            >
-              {isLoading ? (
-                <View style={styles.loadingRow}>
-                  <ActivityIndicator color="#fff" size="small" />
-                  <Text style={styles.loginBtnText}>登录中...</Text>
-                </View>
-              ) : (
-                <Text style={styles.loginBtnText}>登录</Text>
-              )}
-            </TouchableOpacity>
+              block
+              loading={isLoading}
+              size="lg"
+              style={{ marginTop: 6 }}
+            />
 
             {/* 注册引导 */}
             <View style={styles.footer}>
-              <Text style={styles.footerText}>还没有账号？</Text>
+              <Text style={styles.footerText}>{LOGIN_PAGE.noAccount}</Text>
               <TouchableOpacity
                 onPress={() => router.push('/Register')}
                 disabled={isLoading}
                 hitSlop={6}
               >
-                <Text style={styles.registerLink}>立即注册</Text>
+                <Text style={styles.registerLink}>{BTN.Register}</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </Card>
 
           <Text style={styles.legal}>登录即代表同意《用户协议》和《隐私政策》</Text>
         </ScrollView>
@@ -305,21 +296,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 24,
-    ...Platform.select({
-      web: { boxShadow: '0 10px 30px rgba(15, 23, 42, 0.06)' },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.06,
-        shadowRadius: 20,
-        elevation: 3,
-      },
-    }),
-  },
+  card: {},
   cardTitle: {
     fontSize: 22,
     fontWeight: '700',
@@ -406,7 +383,6 @@ const styles = StyleSheet.create({
     color: '#007AFF',
     fontWeight: '500',
   },
-
   errorText: {
     color: '#FF3B30',
     fontSize: 13,
@@ -417,43 +393,12 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
 
-  loginBtn: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: '#007AFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-    ...Platform.select({
-      web: { boxShadow: '0 6px 16px rgba(0,122,255,0.35)' },
-      default: {
-        shadowColor: '#007AFF',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
-      },
-    }),
+  legal: {
+    marginTop: 24,
+    fontSize: 12,
+    color: '#9AA3B2',
+    textAlign: 'center',
   },
-  loginBtnDisabled: {
-    backgroundColor: '#A0C4FF',
-    ...Platform.select({
-      web: { boxShadow: 'none' },
-      default: { elevation: 0 },
-    }),
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  loginBtnText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: 2,
-  },
-
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -469,12 +414,5 @@ const styles = StyleSheet.create({
     color: '#007AFF',
     fontWeight: '600',
     marginLeft: 6,
-  },
-
-  legal: {
-    marginTop: 24,
-    fontSize: 12,
-    color: '#9AA3B2',
-    textAlign: 'center',
   },
 });

@@ -5,7 +5,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import type { PostureStatus } from '@/types';
-import { getPostureStatusLabel, getPostureReminderMessage } from '@/types/posture.types';
+import { getPostureReminderMessage } from '@/types/posture.types';
+import { getPostureStatusLabel } from '@/types/chat.types';
 
 interface PostureTipBarProps {
   status: PostureStatus;

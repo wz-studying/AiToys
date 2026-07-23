@@ -219,8 +219,7 @@ export default function ChildProfilePage() {
     // 这里给一个最简单的退化方案：把焦点切到头像 URL 输入框
     dialog.alert(
       '更换头像',
-      '请在下方"头像链接"输入框中粘贴图片 URL（http://...）',
-      [{ text: '好的' }]
+      '请在下方"头像链接"输入框中粘贴图片 URL（http://...）'
     );
   }, [editing]);
 

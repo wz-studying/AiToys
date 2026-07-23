@@ -39,8 +39,9 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const res = await deviceApi.getDevices();
+      // apiClient 返回 data 字段
       set({
-        devices: res.list || [],
+        devices: (res as any)?.list || (res as any) || [],
         isLoading: false
       });
     } catch (error: any) {

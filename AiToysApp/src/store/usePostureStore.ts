@@ -43,11 +43,11 @@ export const usePostureStore = create<PostureState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const res = await postureApi.getRealTimeStatus(deviceId);
-      if (res.code === 0) {
-        set({ realTimeStatus: res.data, isLoading: false });
-      } else {
-        set({ error: res.message, isLoading: false });
-      }
+      const data = (res as any);
+      set({
+        realTimeStatus: data || null,
+        isLoading: false,
+      });
     } catch (error) {
       set({ error: '获取坐姿状态失败', isLoading: false });
     }
@@ -57,16 +57,13 @@ export const usePostureStore = create<PostureState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const res = await postureApi.getAlerts(childId, page);
-      if (res.code === 0) {
-        const { alerts } = get();
-        set({
-          alerts: page === 1 ? res.data.items : [...alerts, ...res.data.items],
-          hasMore: res.data.hasMore,
-          isLoading: false,
-        });
-      } else {
-        set({ error: res.message, isLoading: false });
-      }
+      const data = (res as any);
+      const { alerts } = get();
+      set({
+        alerts: page === 1 ? (data?.items || []) : [...alerts, ...(data?.items || [])],
+        hasMore: data?.hasMore || false,
+        isLoading: false,
+      });
     } catch (error) {
       set({ error: '获取坐姿提醒失败', isLoading: false });
     }

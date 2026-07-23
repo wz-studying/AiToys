@@ -8,8 +8,15 @@ import type {
   ApiPageResponse,
 } from '@/types';
 
-// 积分变动类型
-export type PointsType = 'TASK_REWARD' | 'REDEEM' | 'ADMIN_ADJUST';
+// 积分类型配置
+export const POINTS_TYPE_CONFIG = {
+  TASK_REWARD: { label: '任务奖励', color: '#4CAF50', icon: '🎯' },
+  ACHIEVEMENT_BONUS: { label: '勋章奖励', color: '#FFB74D', icon: '🏅' },
+  REDEEM: { label: '积分兑换', color: '#FF5252', icon: '🎁' },
+  ADMIN_ADJUST: { label: '系统调整', color: '#FF85A2', icon: '📝' },
+} as const;
+
+export type PointsType = keyof typeof POINTS_TYPE_CONFIG;
 
 // 积分账户响应
 export interface PointsAccount {
@@ -34,22 +41,12 @@ export interface PointsTransaction {
 
 // 获取积分类型标签
 export function getPointsTypeLabel(type: PointsType): string {
-  switch (type) {
-    case 'TASK_REWARD': return '任务奖励';
-    case 'REDEEM': return '积分兑换';
-    case 'ADMIN_ADJUST': return '手动调整';
-    default: return '其他';
-  }
+  return POINTS_TYPE_CONFIG[type]?.label || '其他';
 }
 
 // 获取积分类型图标
 export function getPointsTypeIcon(type: PointsType): string {
-  switch (type) {
-    case 'TASK_REWARD': return '🎁';
-    case 'REDEEM': return '🎯';
-    case 'ADMIN_ADJUST': return '⚙️';
-    default: return '💰';
-  }
+  return POINTS_TYPE_CONFIG[type]?.icon || '💰';
 }
 
 // 格式化积分显示
@@ -79,4 +76,57 @@ export const pointsApi = {
       `/points/child/${childId}/transactions`,
       { page, pageSize }
     ),
+
+  /** 获取本周积分（按周聚合） */
+  getWeeklyPoints: async (childId: number, weekStart: string): Promise<number> => {
+    try {
+      const res = await apiClient.get<ApiPageResponse<PointsTransaction>>(
+        `/points/child/${childId}/transactions`,
+        { page: 1, pageSize: 100 }
+      );
+      const transactions = res.data?.items || [];
+
+      // 解析本周时间范围
+      const startDate = new Date(weekStart);
+      const endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 7);
+
+      // 筛选本周收入积分
+      const weeklyIncome = transactions
+        .filter(t => {
+          const createdAt = new Date(t.createdAt);
+          return createdAt >= startDate && createdAt < endDate && t.amount > 0;
+        })
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      return weeklyIncome;
+    } catch {
+      return 0;
+    }
+  },
+
+  /** 获取今日积分 */
+  getTodayPoints: async (childId: number): Promise<number> => {
+    try {
+      const res = await apiClient.get<ApiPageResponse<PointsTransaction>>(
+        `/points/child/${childId}/transactions`,
+        { page: 1, pageSize: 50 }
+      );
+      const transactions = res.data?.items || [];
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const todayIncome = transactions
+        .filter(t => {
+          const createdAt = new Date(t.createdAt);
+          return createdAt >= today && t.amount > 0;
+        })
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      return todayIncome;
+    } catch {
+      return 0;
+    }
+  },
 };

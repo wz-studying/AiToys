@@ -18,8 +18,8 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   };
   
   return (
-    <View style={{ alignItems: 'center' }}>
-      <Text style={{ fontSize: 24, opacity: focused ? 1 : 0.5 }}>
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 24, opacity: focused ? 1 : 0.6 }}>
         {icons[name] || '📱'}
       </Text>
     </View>
@@ -33,17 +33,30 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.tint,
-        tabBarInactiveTintColor: colors.textTab,
+        tabBarActiveTintColor: '#ffffff',
+        tabBarInactiveTintColor: 'rgba(255,255,255,0.6)',
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
+          height: 80,
+          paddingBottom: 20,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          color: '#ffffff',
+          fontSize: 11,
+          fontWeight: '500',
         },
         headerStyle: {
           backgroundColor: colors.card,
         },
-        headerTintColor: colors.text,
+        headerTintColor: '#ffffff',
         headerShadowVisible: false,
+        headerTitleStyle: {
+          fontWeight: '600',
+          fontSize: 18,
+          color: '#ffffff',
+        },
       }}
     >
       <Tabs.Screen

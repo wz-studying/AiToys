@@ -2,6 +2,18 @@
  * AI对话类型定义
  */
 
+/** 习惯任务类型 */
+export type HabitTaskType = 'sleep' | 'hygiene' | 'study' | 'exercise' | 'eye_care';
+
+/** 习惯任务 */
+export interface HabitTask {
+  id: string;
+  name: string;
+  type: HabitTaskType;
+  status: 'active' | 'paused' | 'completed';
+  points?: number;
+}
+
 /** 对话消息发送方 */
 export type ChatSender = 'user' | 'ai' | 'system';
 

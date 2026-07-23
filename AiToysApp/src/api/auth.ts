@@ -194,6 +194,11 @@ export const authApi = {
     await clearAuth();
   },
 
+  /** 注销账号（软删除） */
+  deactivateAccount: (userId: number): Promise<ApiResponse<void>> => {
+    return apiClient.delete<ApiResponse<void>>(`/users/${userId}`);
+  },
+
   /** 检查是否已登录 */
   isLoggedIn: async (): Promise<boolean> => {
     const token = await getStoredToken();

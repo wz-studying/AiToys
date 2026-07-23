@@ -36,14 +36,11 @@ export const useAlertStore = create<AlertStoreState>((set, get) => ({
       let alerts: AlertListItem[] = [];
       if (childId) {
         const res = await alertApi.getChildAlerts(childId);
-        if (res.code === 0) {
-          alerts = res.data || [];
-        }
+        // apiClient 返回的是 data 字段
+        alerts = (res as any)?.data?.list || (res as any)?.data || (res as any) || [];
       } else {
         const res = await alertApi.getAlerts();
-        if (res.code === 0) {
-          alerts = res.data || [];
-        }
+        alerts = (res as any)?.data?.list || (res as any)?.data || (res as any) || [];
       }
       const unreadCount = alerts.filter(a => !a.isRead).length;
       set({ alerts, unreadCount, isLoading: false });

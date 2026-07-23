@@ -1,0 +1,663 @@
+/**
+ * Habit 页面共享样式表
+ *
+ * 设计原则：
+ * - 主色温暖橙（palette.brand）— 儿童陪伴场景
+ * - 卡片圆角 16px，柔和阴影
+ * - 字体清晰、层级分明
+ * - 状态色：完成=success；部分=warning；未完成=danger；未到=neutral
+ */
+
+import { StyleSheet, Platform } from 'react-native';
+import {
+  palette,
+  radius,
+  spacing,
+  fontSize,
+  fontWeight,
+  shadow,
+} from '@/styles/designTokens';
+
+/** 状态配色（用于日历） */
+export const STATUS_COLOR = {
+  completed: palette.success,
+  partial: palette.warning,
+  missed: palette.danger,
+  pending: palette.warning,
+  future: palette.gray[300],
+} as const;
+
+/** 状态点对应 emoji（用于日历小圆点） */
+export const STATUS_DOT = {
+  completed: '🟢',
+  partial: '🟡',
+  missed: '🔴',
+  pending: '🟡',
+  future: '⚪',
+} as const;
+
+export const habitStyles = StyleSheet.create({
+  /* 容器 */
+  container: {
+    flex: 1,
+    backgroundColor: palette.bg.page,
+  },
+
+  /* ===== 顶部 Tabs ===== */
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: palette.bg.card,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.border.light,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    position: 'relative',
+  },
+  tabLabel: {
+    fontSize: fontSize.base,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
+  },
+  tabLabelActive: {
+    color: palette.brand,
+    fontWeight: fontWeight.semibold,
+  },
+  tabUnderline: {
+    position: 'absolute',
+    bottom: 0,
+    left: '25%',
+    right: '25%',
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: palette.brand,
+  },
+
+  /* ===== 通用 Section ===== */
+  section: {
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
+  sectionTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: spacing.sm,
+  },
+
+  /* ===== 今日打卡：进度条 ===== */
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  dateText: {
+    fontSize: fontSize.md,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
+  },
+  progressCard: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    ...shadow.light,
+  },
+  progressTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+  },
+  progressTextRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  progressNumber: {
+    fontSize: 28,
+    fontWeight: fontWeight.bold,
+    color: palette.brand,
+  },
+  progressTotal: {
+    fontSize: fontSize.base,
+    color: palette.text.tertiary,
+    fontWeight: fontWeight.regular,
+  },
+  progressLabel: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+  },
+  progressPercent: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+    color: palette.brand,
+  },
+  progressBarOuter: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: palette.bg.subtle,
+    overflow: 'hidden',
+  },
+  progressBarInner: {
+    height: '100%',
+    borderRadius: 5,
+    backgroundColor: palette.brand,
+  },
+  progressHint: {
+    marginTop: spacing.xs,
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    textAlign: 'right',
+  },
+
+  /* ===== 任务项 ===== */
+  taskCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    ...shadow.light,
+  },
+  taskIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: palette.brandLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  taskIcon: {
+    fontSize: 22,
+  },
+  taskBody: {
+    flex: 1,
+  },
+  taskName: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+  },
+  taskEncourage: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    marginTop: 2,
+  },
+  taskReward: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.warningLight,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    borderRadius: radius.chip,
+    marginTop: 4,
+    alignSelf: 'flex-start',
+  },
+  taskRewardText: {
+    fontSize: fontSize.xs,
+    color: palette.warningDark,
+    fontWeight: fontWeight.semibold,
+  },
+  taskRight: {
+    alignItems: 'flex-end',
+    marginLeft: spacing.sm,
+  },
+  taskStatusDone: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  taskStatusDoneText: {
+    fontSize: fontSize.xs,
+    color: palette.successDark,
+    marginLeft: 4,
+  },
+  taskStatusDoneTime: {
+    fontSize: 11,
+    color: palette.text.tertiary,
+    marginTop: 2,
+  },
+  taskPendingText: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    marginBottom: 4,
+  },
+  taskCheckinBtn: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.button,
+    backgroundColor: palette.brand,
+  },
+  taskCheckinBtnText: {
+    color: palette.white,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.semibold,
+  },
+
+  /* ===== 日历 ===== */
+  calendarCard: {
+    marginHorizontal: spacing.md,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    ...shadow.light,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  calendarNavBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: palette.bg.subtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calendarNavBtnText: {
+    fontSize: 18,
+    color: palette.text.primary,
+  },
+  calendarNavTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+  },
+  weekdayRow: {
+    flexDirection: 'row',
+    paddingVertical: spacing.xs,
+  },
+  weekdayCell: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
+  },
+  weekdayCellToday: {
+    color: palette.brand,
+    fontWeight: fontWeight.semibold,
+  },
+  calendarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  dayCell: {
+    width: `${100 / 7}%`,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 4,
+  },
+  dayNumber: {
+    fontSize: fontSize.sm,
+    color: palette.text.primary,
+    fontWeight: fontWeight.medium,
+  },
+  dayNumberMuted: {
+    color: palette.text.tertiary,
+  },
+  dayNumberToday: {
+    color: palette.brand,
+    fontWeight: fontWeight.bold,
+  },
+  dayDot: {
+    fontSize: 10,
+    marginTop: 2,
+  },
+  dayTodayBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: palette.brand,
+  },
+  legendRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: palette.border.light,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: spacing.md,
+    marginBottom: spacing.xxs,
+  },
+  legendDot: {
+    fontSize: 12,
+    marginRight: 4,
+  },
+  legendText: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+  },
+  monthStats: {
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: palette.border.light,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  monthStatsText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+  },
+  monthStatsValue: {
+    color: palette.brand,
+    fontWeight: fontWeight.semibold,
+  },
+
+  /* ===== 情绪 ===== */
+  emotionTodayCard: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    borderRadius: radius.largeCard,
+    padding: spacing.md,
+    backgroundColor: palette.brandLight,
+    ...shadow.light,
+  },
+  emotionCardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  emotionCardEmoji: {
+    fontSize: 40,
+    marginRight: spacing.md,
+  },
+  emotionCardInfo: {
+    flex: 1,
+  },
+  emotionCardLabel: {
+    fontSize: fontSize.md,
+    color: palette.text.primary,
+    fontWeight: fontWeight.semibold,
+  },
+  emotionCardNote: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    marginTop: 2,
+    lineHeight: 20,
+  },
+  emotionCardTime: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    marginTop: 4,
+  },
+  emotionNoToday: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.card,
+    backgroundColor: palette.bg.subtle,
+    alignItems: 'center',
+  },
+  emotionNoTodayEmoji: {
+    fontSize: 36,
+    marginBottom: spacing.xs,
+  },
+  emotionNoTodayText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+  },
+  recordEmotionBtn: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.lg,
+    height: 52,
+    borderRadius: radius.button,
+    backgroundColor: palette.brand,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.brand,
+  },
+  recordEmotionBtnText: {
+    color: palette.white,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    marginLeft: 6,
+  },
+  historyItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: palette.bg.card,
+    marginHorizontal: spacing.md,
+    marginBottom: 1,
+  },
+  historyItemFirst: {
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+  },
+  historyItemLast: {
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
+    marginBottom: spacing.md,
+  },
+  historyEmoji: {
+    fontSize: 28,
+    marginRight: spacing.sm,
+  },
+  historyInfo: {
+    flex: 1,
+  },
+  historyTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  historyLabel: {
+    fontSize: fontSize.base,
+    color: palette.text.primary,
+    fontWeight: fontWeight.semibold,
+  },
+  historyDate: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+  },
+  historyNote: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    marginTop: 4,
+    lineHeight: 18,
+  },
+
+  /* ===== Modal ===== */
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: palette.bg.card,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  modalHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: palette.gray[300],
+    alignSelf: 'center',
+    marginBottom: spacing.md,
+  },
+  modalTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: spacing.md,
+    textAlign: 'center',
+  },
+  emotionOptionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  emotionOption: {
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xxs,
+    borderRadius: radius.card,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: palette.bg.subtle,
+    minWidth: 60,
+  },
+  emotionOptionSelected: {
+    borderColor: palette.brand,
+    backgroundColor: palette.brandLight,
+  },
+  emotionOptionEmoji: {
+    fontSize: 28,
+    marginBottom: 4,
+  },
+  emotionOptionLabel: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+  },
+  emotionOptionLabelSelected: {
+    color: palette.brand,
+    fontWeight: fontWeight.semibold,
+  },
+  emotionNoteInput: {
+    borderWidth: 1,
+    borderColor: palette.border.default,
+    borderRadius: radius.input,
+    padding: spacing.sm,
+    fontSize: fontSize.base,
+    color: palette.text.primary,
+    minHeight: 72,
+    backgroundColor: palette.bg.subtle,
+    textAlignVertical: 'top',
+    marginBottom: spacing.md,
+  },
+  modalBtnRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.xs,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: radius.button,
+    backgroundColor: palette.bg.subtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.xs,
+  },
+  modalCancelBtnText: {
+    color: palette.text.secondary,
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.medium,
+  },
+  modalSubmitBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: radius.button,
+    backgroundColor: palette.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: spacing.xs,
+  },
+  modalSubmitBtnDisabled: {
+    backgroundColor: palette.gray[300],
+  },
+  modalSubmitBtnText: {
+    color: palette.white,
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+  },
+
+  /* ===== Day Detail ===== */
+  dayDetailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: palette.bg.card,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.border.light,
+  },
+  dayDetailBack: {
+    fontSize: 24,
+    color: palette.text.primary,
+    paddingHorizontal: 4,
+  },
+  dayDetailTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginLeft: spacing.xs,
+  },
+  dayDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.bg.card,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.card,
+  },
+  dayDetailName: {
+    flex: 1,
+    fontSize: fontSize.base,
+    color: palette.text.primary,
+    fontWeight: fontWeight.medium,
+  },
+  dayDetailStatus: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    marginLeft: spacing.sm,
+  },
+  dayDetailStatusDone: {
+    color: palette.success,
+  },
+  dayDetailStatusMissed: {
+    color: palette.danger,
+  },
+  dayDetailStatusPending: {
+    color: palette.warning,
+  },
+  dayDetailStatusTime: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    marginLeft: 6,
+  },
+  emotionCardBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.md,
+    borderRadius: radius.card,
+    backgroundColor: palette.brandLight,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
+});
+
+/** Web 端特殊样式补丁（阴影 / 居中） */
+export const webFixStyles = {
+  shadowContainer: Platform.select({
+    web: { boxShadow: '0 2px 8px rgba(255,138,101,0.10)' } as any,
+    default: {},
+  }),
+};

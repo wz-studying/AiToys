@@ -134,7 +134,7 @@ export default function ChildManagePage() {
       <View style={styles.footer}>
         <Button
           title="添加儿童档案"
-          onPress={() => router.push('/ChildManage/create')}
+          onPress={() => router.push('/ChildManage/create' as any)}
           style={styles.addButton}
         />
       </View>

@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useAuthStore } from '@/store';
 import { AlertModal } from '@/components/AlertModal';
+import { ToastHost } from '@/components/common/ToastHost';
 
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const initialize = useAuthStore((state) => state.initialize);
@@ -30,6 +31,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }} />
       </AuthInitializer>
       <AlertModal />
+      <ToastHost />
     </GestureHandlerRootView>
   );
 }

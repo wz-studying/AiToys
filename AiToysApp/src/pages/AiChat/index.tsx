@@ -34,7 +34,7 @@ export default function AiChatPage() {
   const [inputText, setInputText] = useState('');
 
   useEffect(() => {
-    const childId = params.childId || currentChild?.id;
+    const childId = (params.childId || currentChild?.id?.toString()) as string | undefined;
     if (childId) {
       initChat(childId);
     }

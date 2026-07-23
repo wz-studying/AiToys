@@ -20,6 +20,8 @@ interface ButtonProps {
   size?: 'small' | 'medium' | 'large';
   disabled?: boolean;
   loading?: boolean;
+  /** 加载中显示的文本，默认"加载中..." */
+  loadingText?: string;
   icon?: React.ReactNode;
   style?: ViewStyle;
   textStyle?: TextStyle;
@@ -32,6 +34,7 @@ export const Button: React.FC<ButtonProps> = ({
   size = 'medium',
   disabled = false,
   loading = false,
+  loadingText = '加载中...',
   icon,
   style,
   textStyle,
@@ -62,10 +65,13 @@ export const Button: React.FC<ButtonProps> = ({
       activeOpacity={0.7}
     >
       {loading ? (
-        <ActivityIndicator
-          color={variant === 'primary' ? '#fff' : '#007AFF'}
-          size="small"
-        />
+        <View style={styles.content}>
+          <ActivityIndicator
+            color={variant === 'primary' ? '#fff' : '#007AFF'}
+            size="small"
+          />
+          <Text style={labelStyle}>{loadingText}</Text>
+        </View>
       ) : (
         <View style={styles.content}>
           {icon}

@@ -1,5 +1,6 @@
 /**
  * 个人中心页面
+ * 仅保留用户信息编辑功能
  */
 
 import React, { useState, useCallback } from 'react';
@@ -16,22 +17,15 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAuthStore, useChildStore, alert } from '@/store';
+import { useAuthStore, alert } from '@/store';
 
 export default function ProfileCenterPage() {
   const router = useRouter();
-  const { user, logout, updateUser, changePassword, isLoading } = useAuthStore();
-  const { children } = useChildStore();
+  const { user, updateUser } = useAuthStore();
 
   // 昵称编辑弹窗
   const [showEditModal, setShowEditModal] = useState(false);
   const [editNickname, setEditNickname] = useState('');
-
-  // 密码修改弹窗
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [oldPassword, setOldPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   // 手机号编辑弹窗
   const [showPhoneModal, setShowPhoneModal] = useState(false);
@@ -40,19 +34,6 @@ export default function ProfileCenterPage() {
   // 邮箱编辑弹窗
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [editEmail, setEditEmail] = useState('');
-
-  // 退出登录
-  const handleLogout = useCallback(() => {
-    alert.confirm('退出登录', '确定要退出当前账号吗？', async () => {
-      await logout();
-      router.replace('/Login');
-    });
-  }, [logout, router]);
-
-  // 切换账号（进入账号切换页，由该页面处理凭据校验）
-  const handleSwitchAccount = useCallback(() => {
-    router.push('/AccountSwitch');
-  }, [router]);
 
   // 保存昵称
   const handleSaveNickname = useCallback(async () => {
@@ -82,33 +63,6 @@ export default function ProfileCenterPage() {
     }
   }, [editEmail, updateUser]);
 
-  // 修改密码
-  const handleChangePassword = useCallback(async () => {
-    if (!oldPassword) {
-      alert.show('提示', '请输入原密码');
-      return;
-    }
-    if (!newPassword || newPassword.length < 6) {
-      alert.show('提示', '新密码至少6个字符');
-      return;
-    }
-    if (newPassword !== confirmNewPassword) {
-      alert.show('提示', '两次密码输入不一致');
-      return;
-    }
-
-    const success = await changePassword(oldPassword, newPassword);
-    if (success) {
-      setShowPasswordModal(false);
-      setOldPassword('');
-      setNewPassword('');
-      setConfirmNewPassword('');
-      alert.show('成功', '密码已修改');
-    } else {
-      alert.show('修改失败', '请检查原密码是否正确');
-    }
-  }, [oldPassword, newPassword, confirmNewPassword, changePassword]);
-
   // 打开昵称编辑弹窗
   const openEditModal = useCallback(() => {
     setEditNickname(user?.nickname || '');
@@ -126,14 +80,6 @@ export default function ProfileCenterPage() {
     setEditEmail(user?.email || '');
     setShowEmailModal(true);
   }, [user?.email]);
-
-  // 打开密码修改弹窗
-  const openPasswordModal = useCallback(() => {
-    setOldPassword('');
-    setNewPassword('');
-    setConfirmNewPassword('');
-    setShowPasswordModal(true);
-  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -190,55 +136,6 @@ export default function ProfileCenterPage() {
             </TouchableOpacity>
           </View>
         </View>
-
-        {/* 统计信息 */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>数据统计</Text>
-          <View style={styles.statsCard}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{children.length}</Text>
-              <Text style={styles.statLabel}>儿童档案</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>
-                {children.reduce((sum, c) => sum + (c.boundDevices || 0), 0)}
-              </Text>
-              <Text style={styles.statLabel}>绑定设备</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* 安全设置 */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>安全设置</Text>
-          <View style={styles.menuCard}>
-            <TouchableOpacity style={styles.menuItem} onPress={openPasswordModal}>
-              <Text style={styles.menuIcon}>🔑</Text>
-              <Text style={styles.menuText}>修改密码</Text>
-              <Text style={styles.menuArrow}>›</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* 账号操作 */}
-        <View style={styles.section}>
-          <View style={styles.menuCard}>
-            <TouchableOpacity style={styles.menuItem} onPress={handleSwitchAccount}>
-              <Text style={styles.menuIcon}>🔄</Text>
-              <Text style={styles.menuText}>切换账号</Text>
-              <Text style={styles.menuArrow}>›</Text>
-            </TouchableOpacity>
-            <View style={styles.menuDivider} />
-            <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
-              <Text style={styles.menuIcon}>🚪</Text>
-              <Text style={[styles.menuText, styles.logoutText]}>退出登录</Text>
-              <Text style={styles.menuArrow}>›</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <Text style={styles.version}>AiToys v1.0.0</Text>
       </ScrollView>
 
       {/* 编辑昵称弹窗 */}
@@ -375,67 +272,6 @@ export default function ProfileCenterPage() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-
-      {/* 修改密码弹窗 */}
-      <Modal
-        visible={showPasswordModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPasswordModal(false)}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
-          <TouchableOpacity
-            style={styles.modalBackground}
-            activeOpacity={1}
-            onPress={() => setShowPasswordModal(false)}
-          />
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>修改密码</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="请输入原密码"
-              placeholderTextColor="#999"
-              value={oldPassword}
-              onChangeText={setOldPassword}
-              secureTextEntry
-              autoFocus
-            />
-            <TextInput
-              style={styles.modalInput}
-              placeholder="请输入新密码（至少6位）"
-              placeholderTextColor="#999"
-              value={newPassword}
-              onChangeText={setNewPassword}
-              secureTextEntry
-            />
-            <TextInput
-              style={styles.modalInput}
-              placeholder="请再次输入新密码"
-              placeholderTextColor="#999"
-              value={confirmNewPassword}
-              onChangeText={setConfirmNewPassword}
-              secureTextEntry
-            />
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.modalCancelButton}
-                onPress={() => setShowPasswordModal(false)}
-              >
-                <Text style={styles.modalCancelText}>取消</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalConfirmButton}
-                onPress={handleChangePassword}
-              >
-                <Text style={styles.modalConfirmText}>确认</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -563,68 +399,6 @@ const styles = StyleSheet.create({
     color: '#CCC',
     marginLeft: 6,
   },
-  statsCard: {
-    flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statDivider: {
-    width: 1,
-    backgroundColor: '#F5F5F5',
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#999',
-  },
-  menuCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-  },
-  menuDivider: {
-    height: 1,
-    backgroundColor: '#F5F5F5',
-    marginLeft: 50,
-  },
-  menuIcon: {
-    fontSize: 20,
-    marginRight: 12,
-  },
-  menuText: {
-    flex: 1,
-    fontSize: 15,
-    color: '#333',
-  },
-  logoutText: {
-    color: '#FF3B30',
-  },
-  menuArrow: {
-    fontSize: 18,
-    color: '#CCC',
-  },
-  version: {
-    textAlign: 'center',
-    fontSize: 12,
-    color: '#CCC',
-    marginTop: 20,
-    marginBottom: 20,
-  },
   modalOverlay: {
     flex: 1,
     justifyContent: 'center',
@@ -652,12 +426,6 @@ const styles = StyleSheet.create({
     color: '#333',
     textAlign: 'center',
     marginBottom: 16,
-  },
-  confirmMessage: {
-    fontSize: 15,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 20,
   },
   modalInput: {
     backgroundColor: '#F5F5F5',

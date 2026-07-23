@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
   },
-  tabActive: { backgroundColor: '#E8F2FF' },
+  tabActive: { backgroundColor: '#FFE5EA' },
   tabText: { fontSize: 14, color: '#6B7280' },
   tabTextActive: { color: '#007AFF', fontWeight: '600' },
 
@@ -802,7 +802,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
     marginVertical: 4,
   },
-  nameChipActive: { backgroundColor: '#E8F2FF', borderWidth: 1, borderColor: '#007AFF' },
+  nameChipActive: { backgroundColor: '#FFE5EA', borderWidth: 1, borderColor: '#007AFF' },
   nameChipText: { fontSize: 13, color: '#6B7280' },
   nameChipTextActive: { color: '#007AFF', fontWeight: '600' },
 
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
     marginVertical: 4,
   },
-  childChipActive: { backgroundColor: '#E8F2FF', borderWidth: 1, borderColor: '#007AFF' },
+  childChipActive: { backgroundColor: '#FFE5EA', borderWidth: 1, borderColor: '#007AFF' },
   childChipText: { fontSize: 13, color: '#6B7280' },
   childChipTextActive: { color: '#007AFF', fontWeight: '600' },
 

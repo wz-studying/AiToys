@@ -29,7 +29,7 @@ export default function NoticePage() {
   );
 }
 
-const styles = {
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5F5F5',
@@ -79,4 +79,4 @@ const styles = {
     fontSize: 16,
     color: '#999',
   },
-};
+});

@@ -19,6 +19,7 @@ type RouterRegister struct {
 	AlertHandler       *ChildAlertHandler
 	EmotionHandler     *EmotionHandler
 	AchievementHandler *AchievementHandler
+	DailyStatsHandler  *DailyStatsHandler
 }
 
 // NewRouterRegister 创建路由注册器
@@ -47,6 +48,7 @@ func NewRouterRegister(
 		AlertHandler:       NewChildAlertHandler(alertSvc),
 		EmotionHandler:     NewEmotionHandler(emotionSvc),
 		AchievementHandler: NewAchievementHandler(achievementSvc),
+		DailyStatsHandler:  NewDailyStatsHandler(pointsSvc, emotionSvc, recordSvc),
 	}
 }
 
@@ -74,6 +76,7 @@ func (r *RouterRegister) RegisterRoutes(rg *gin.RouterGroup) {
 		child.DELETE("/:id", r.ChildInfoHandler.DeleteChild)
 		child.GET("", r.ChildInfoHandler.ListChildren)
 		child.GET("/user/:id", r.ChildInfoHandler.GetUserChildren)
+		child.GET("/current/daily-stats", r.DailyStatsHandler.GetDailyStats)
 	}
 
 	// 设备路由

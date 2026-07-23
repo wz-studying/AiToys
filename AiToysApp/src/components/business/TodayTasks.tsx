@@ -16,7 +16,7 @@ import {
   FlatList,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { useChildStore, useHabitStore, alert } from '@/store';
+import { useChildStore, useHabitStore, usePointsStore, alert } from '@/store';
 import { HabitCard } from '@/components/business';
 import { isTaskDueToday } from '@/api/habit';
 import type { TodayTaskItem } from '@/api/habit';
@@ -36,6 +36,7 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
     checkIn,
     isSubmitting,
   } = useHabitStore();
+  const { addPoints } = usePointsStore();
 
   useFocusEffect(
     useCallback(() => {
@@ -48,7 +49,13 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
   const handleCheckIn = async (taskId: number) => {
     const ok = await checkIn(taskId);
     if (ok) {
-      alert.show('打卡成功', '继续保持，养成好习惯！');
+      // 打卡成功后增加积分
+      if (currentChild) {
+        const task = tasks.find(t => t.id === taskId);
+        const points = task?.rewardPoints || 10;
+        await addPoints(currentChild.id, points, `完成任务：${task?.taskName || '习惯任务'}`);
+      }
+      alert.show('打卡成功', '积分已到账，继续保持！');
     }
   };
 

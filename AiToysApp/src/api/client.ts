@@ -63,7 +63,6 @@ async function request<T>(endpoint: string, config: RequestConfig = {}): Promise
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
-    console.log(`[API] ${method} ${endpoint}`, body || '');
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method,
       headers: createHeaders(headers),
@@ -71,17 +70,31 @@ async function request<T>(endpoint: string, config: RequestConfig = {}): Promise
       signal: controller.signal,
     });
 
+    // 先检查 HTTP 状态码，再尝试解析 JSON
+    if (!response.ok) {
+      clearTimeout(timeoutId);
+      // 404/501 等"未实现"错误，静默处理让调用方决定是否使用 Mock 数据
+      if (response.status === 404 || response.status === 501) {
+        throw new ApiError(response.status, 'NOT_IMPLEMENTED');
+      }
+      // 其他错误，尝试读取响应内容并记录
+      let errMsg = `HTTP ${response.status}`;
+      try {
+        const errData = await response.json();
+        errMsg = errData.message || errMsg;
+      } catch {
+        // 响应不是 JSON，使用默认错误信息
+      }
+      console.warn(`[API] ${method} ${endpoint} failed:`, response.status);
+      throw new ApiError(response.status, errMsg);
+    }
+
+    // 状态码 ok，解析 JSON
+    const data = await response.json();
     clearTimeout(timeoutId);
 
-    const data = await response.json();
-    console.log(`[API] Response ${endpoint}:`, data);
-
-    if (!response.ok || data.code !== 0) {
-      throw new ApiError(
-        data.code || response.status,
-        data.message || '请求失败',
-        data.errors
-      );
+    if (data.code !== 0) {
+      throw new ApiError(data.code || 0, data.message || '请求失败', data.errors);
     }
 
     return data.data as T;
@@ -124,8 +137,8 @@ export const apiClient = {
     return request<T>(endpoint, { method: 'PATCH', body });
   },
 
-  delete<T>(endpoint: string, body?: unknown): Promise<T> {
-    return request<T>(endpoint, { method: 'DELETE', body });
+  delete<T>(endpoint: string): Promise<T> {
+    return request<T>(endpoint, { method: 'DELETE' });
   },
 };
 

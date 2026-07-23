@@ -24,7 +24,6 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
   Platform,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -34,6 +33,10 @@ import {
   type DeviceListItem,
   getDeviceTypeLabel,
 } from '@/api/device';
+import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/ScenarioEmpty';
+import { SkeletonList } from '@/components/common/Skeleton';
+import { PAGE_TITLE, MSG } from '@/copy/messages';
+import { Button, PageHeader } from '@/components/ui';
 import type { ChildListItem } from '@/api/child';
 
 const DEVICE_TYPE_EMOJI: Record<string, string> = {
@@ -122,10 +125,10 @@ export default function DevicesPage() {
       async () => {
         const ok = await unbindDevice(device.id);
         if (ok) {
-          alert.alert('成功', '已解绑');
+          alert.alert('成功', MSG.UnbindSuccess);
           await fetchDevices();
         } else {
-          alert.alert('失败', '解绑失败，请稍后重试');
+          alert.alert('失败', MSG.DeviceUnbindFailed);
         }
       },
     );
@@ -244,34 +247,14 @@ export default function DevicesPage() {
     );
   };
 
-  // ===== 空态 =====
   const renderEmpty = () => (
-    <View style={styles.empty}>
-      <Text style={styles.emptyEmoji}>📦</Text>
-      <Text style={styles.emptyTitle}>还没有绑定设备</Text>
-      <Text style={styles.emptyDesc}>
-        点击下方按钮，扫描包装盒上的二维码{'\n'}绑定你的 AI 玩具
-      </Text>
-      <TouchableOpacity style={styles.bindBtn} onPress={goBind}>
-        <Text style={styles.bindBtnText}>＋ 立即绑定</Text>
-      </TouchableOpacity>
-    </View>
+    <ScenarioEmpty {...EMPTY_SCENARIOS.device} onAction={goBind} />
   );
 
   // ===== 骨架 =====
   const renderSkeleton = () => (
     <View style={{ padding: 16 }}>
-      {[1, 2].map((i) => (
-        <View key={i} style={[styles.card, styles.skeletonCard]}>
-          <View style={styles.cardMain}>
-            <View style={[styles.iconWrap, { backgroundColor: '#F3F4F6' }]} />
-            <View style={{ flex: 1 }}>
-              <View style={styles.skeletonLine} />
-              <View style={[styles.skeletonLine, { width: '60%' }]} />
-            </View>
-          </View>
-        </View>
-      ))}
+      <SkeletonList rows={2} />
     </View>
   );
 
@@ -312,15 +295,15 @@ export default function DevicesPage() {
   return (
     <SafeAreaView style={styles.container}>
       {/* 顶部导航 */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
-          <Text style={styles.backArrow}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>设备管理</Text>
-        <TouchableOpacity onPress={goBind} hitSlop={10} style={styles.addBtn}>
-          <Text style={styles.addBtnText}>＋</Text>
-        </TouchableOpacity>
-      </View>
+      <PageHeader
+        title={PAGE_TITLE.DeviceList}
+        onBack={() => router.back()}
+        rightSlot={
+          <TouchableOpacity onPress={goBind} style={styles.addBtn}>
+            <Text style={styles.addBtnText}>＋</Text>
+          </TouchableOpacity>
+        }
+      />
 
       {renderFilterRow()}
 
@@ -344,7 +327,7 @@ export default function DevicesPage() {
       <View style={styles.bottomBar}>
         <TouchableOpacity
           onPress={() =>
-            alert.alert('设备常见问题', '1. 设备无法连接？\n请检查设备电量与网络。\n\n2. 如何重置设备？\n长按底部按钮 5 秒。')
+            alert.alert(MSG.DeviceFAQTitle, MSG.DeviceFAQContent)
           }
         >
           <Text style={styles.bottomLink}>设备常见问题 ›</Text>
@@ -357,16 +340,6 @@ export default function DevicesPage() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F2F4F7' },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#F2F4F7',
-  },
-  backArrow: { fontSize: 28, color: '#0F172A', lineHeight: 28 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: '#0F172A' },
   addBtn: {
     width: 36,
     height: 36,

@@ -46,15 +46,12 @@ export const useNoticeStore = create<NoticeState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const res = await noticeApi.getNotices(query);
-      if (res.code === 0) {
-        set({
-          notices: res.data.items,
-          hasMore: res.data.hasMore,
-          isLoading: false,
-        });
-      } else {
-        set({ error: res.message, isLoading: false });
-      }
+      const data = (res as any);
+      set({
+        notices: data?.items || data?.list || [],
+        hasMore: data?.hasMore || false,
+        isLoading: false,
+      });
     } catch (error) {
       set({ error: '获取通知列表失败', isLoading: false });
     }

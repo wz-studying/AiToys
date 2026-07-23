@@ -40,7 +40,7 @@ export function AlertModal() {
       statusBarTranslucent
     >
       <Pressable style={styles.overlay} onPress={hide}>
-        <Pressable style={styles.alertBox} onPress={() => {}}>
+        <View style={styles.alertBox}>
           <Text style={styles.title}>{title}</Text>
           {message ? <Text style={styles.message}>{message}</Text> : null}
           <View
@@ -75,7 +75,7 @@ export function AlertModal() {
               </TouchableOpacity>
             ))}
           </View>
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );

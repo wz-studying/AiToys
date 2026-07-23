@@ -16,13 +16,14 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
   ScrollView,
   Keyboard,
   Pressable,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore, alert } from '@/store';
+import { MSG, BTN, PAGE_TITLE, REGISTER_PAGE } from '@/copy/messages';
+import { Button, Card, PageHeader } from '@/components/ui';
 
 type FieldKey = 'username' | 'email' | 'password' | 'confirmPassword' | 'nickname' | 'phone';
 
@@ -38,28 +39,28 @@ const validateField = (
 ): string => {
   switch (key) {
     case 'username':
-      if (!value.trim()) return '请输入用户名';
+      if (!value.trim()) return REGISTER_PAGE.ValidateUsername;
       if (!USERNAME_RE.test(value.trim()))
-        return '4-20位字母或数字，不含特殊字符';
+        return REGISTER_PAGE.ValidateUsernameFormat;
       return '';
     case 'email':
-      if (!value.trim()) return '请输入邮箱地址';
-      if (!EMAIL_RE.test(value.trim())) return '邮箱格式不正确';
+      if (!value.trim()) return REGISTER_PAGE.ValidateEmail;
+      if (!EMAIL_RE.test(value.trim())) return REGISTER_PAGE.ValidateEmailFormat;
       return '';
     case 'password':
-      if (!value) return '请输入密码';
-      if (value.length < 6) return '密码至少 6 位';
+      if (!value) return REGISTER_PAGE.ValidatePassword;
+      if (value.length < 6) return REGISTER_PAGE.ValidatePasswordMin;
       return '';
     case 'confirmPassword': {
-      if (!value) return '请再次输入密码';
-      if (value !== all.password) return '两次输入的密码不一致';
+      if (!value) return REGISTER_PAGE.ValidatePasswordConfirm;
+      if (value !== all.password) return REGISTER_PAGE.ValidatePasswordMismatch;
       return '';
     }
     case 'nickname':
-      if (value.length > 20) return '昵称最多 20 个字符';
+      if (value.length > 20) return REGISTER_PAGE.ValidateNickname;
       return '';
     case 'phone':
-      if (value && !PHONE_RE.test(value)) return '请输入正确的手机号';
+      if (value && !PHONE_RE.test(value)) return REGISTER_PAGE.ValidatePhone;
       return '';
   }
 };
@@ -177,36 +178,39 @@ export default function RegisterPage() {
         'nickname',
         'phone',
       ];
-      const target = order.indexOf(firstInvalid);
-      const focusMap: Record<FieldKey, React.RefObject<TextInput>> = {
-        username: usernameRef,
-        email: emailRef,
-        password: passwordRef,
-        confirmPassword: confirmRef,
-        nickname: nicknameRef,
-        phone: phoneRef,
-      };
-      focusMap[firstInvalid]?.current?.focus();
+      // focus firstInvalid 字段
+      if (firstInvalid) {
+        const focusMap: Record<string, React.RefObject<TextInput | null>> = {
+          username: usernameRef,
+          email: emailRef,
+          password: passwordRef,
+          confirmPassword: confirmRef,
+          nickname: nicknameRef,
+          phone: phoneRef,
+        };
+        const ref = focusMap[firstInvalid];
+        if (ref?.current) {
+          ref.current.focus();
+        }
+      }
       return;
     }
 
     setSubmitError('');
     const ok = await register({
       username: form.username.trim(),
-      email: form.email.trim(),
       password: form.password,
       nickname: form.nickname.trim() || undefined,
-      phone: form.phone.trim() || undefined,
     });
 
     if (ok) {
-      alert.alert('注册成功', '请登录您的新账号', [
+      alert.show(REGISTER_PAGE.successTitle, REGISTER_PAGE.successMsg, [
         { text: '取消', style: 'cancel' },
-        { text: '去登录', onPress: () => router.replace('/Login') },
+        { text: REGISTER_PAGE.goLogin, onPress: () => router.replace('/Login') },
       ]);
     } else {
       const errMsg = useAuthStore.getState().error;
-      setSubmitError(errMsg || '注册失败，请稍后重试');
+      setSubmitError(errMsg || REGISTER_PAGE.failedMsg);
     }
   }, [form, register, router]);
 
@@ -224,18 +228,10 @@ export default function RegisterPage() {
         style={styles.kav}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => router.back()}
-            hitSlop={10}
-            disabled={isLoading}
-          >
-            <Text style={styles.backArrow}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>注册新账号</Text>
-          <View style={styles.headerPlaceholder} />
-        </View>
+        <PageHeader
+          title={PAGE_TITLE.Register}
+          onBack={() => router.back()}
+        />
 
         <ScrollView
           contentContainerStyle={styles.scroll}
@@ -246,15 +242,15 @@ export default function RegisterPage() {
             <View style={styles.logoCircle}>
               <Text style={styles.logoIcon}>✨</Text>
             </View>
-            <Text style={styles.brandTitle}>创建家长账号</Text>
-            <Text style={styles.brandSubtitle}>几秒钟，开启智能陪伴之旅</Text>
+            <Text style={styles.brandTitle}>{REGISTER_PAGE.title}</Text>
+            <Text style={styles.brandSubtitle}>{REGISTER_PAGE.subtitle}</Text>
           </View>
 
           <View style={styles.card}>
             {/* 用户名 */}
             <Field
               icon="👤"
-              placeholder="请设置用户名（4-20位字母或数字）"
+              placeholder={REGISTER_PAGE.placeholderUsername}
               value={form.username}
               onChangeText={(v) => setField('username', v)}
               onBlur={() => blurValidate('username')}
@@ -272,7 +268,7 @@ export default function RegisterPage() {
             {/* 邮箱 */}
             <Field
               icon="✉️"
-              placeholder="请输入邮箱地址"
+              placeholder={REGISTER_PAGE.placeholderEmail}
               value={form.email}
               onChangeText={(v) => setField('email', v)}
               onBlur={() => blurValidate('email')}
@@ -291,7 +287,7 @@ export default function RegisterPage() {
             {/* 密码 + 强度 */}
             <Field
               icon="🔒"
-              placeholder="请设置密码（至少6位）"
+              placeholder={REGISTER_PAGE.placeholderPassword}
               value={form.password}
               onChangeText={(v) => setField('password', v)}
               onBlur={() => blurValidate('password')}
@@ -344,7 +340,7 @@ export default function RegisterPage() {
             {/* 确认密码 */}
             <Field
               icon="🔐"
-              placeholder="请再次输入密码"
+              placeholder={REGISTER_PAGE.placeholderConfirm}
               value={form.confirmPassword}
               onChangeText={(v) => setField('confirmPassword', v)}
               onBlur={() => blurValidate('confirmPassword')}
@@ -372,7 +368,7 @@ export default function RegisterPage() {
             {/* 昵称 */}
             <Field
               icon="😀"
-              placeholder="请输入昵称（选填）"
+              placeholder={REGISTER_PAGE.placeholderNickname}
               value={form.nickname}
               onChangeText={(v) => setField('nickname', v)}
               onBlur={() => blurValidate('nickname')}
@@ -389,7 +385,7 @@ export default function RegisterPage() {
             {/* 手机号 */}
             <Field
               icon="📱"
-              placeholder="请输入手机号（选填）"
+              placeholder={REGISTER_PAGE.placeholderPhone}
               value={form.phone}
               onChangeText={(v) => setField('phone', v)}
               onBlur={() => blurValidate('phone')}
@@ -410,36 +406,30 @@ export default function RegisterPage() {
               {submitError || 'placeholder'}
             </Text>
 
-            <TouchableOpacity
-              style={[styles.submitBtn, isDisabled && styles.submitBtnDisabled]}
+            <Button
+              title={isLoading ? '注册中...' : BTN.Register}
               onPress={handleSubmit}
               disabled={isDisabled}
-              activeOpacity={0.85}
-            >
-              {isLoading ? (
-                <View style={styles.loadingRow}>
-                  <ActivityIndicator color="#fff" size="small" />
-                  <Text style={styles.submitBtnText}>注册中...</Text>
-                </View>
-              ) : (
-                <Text style={styles.submitBtnText}>注册</Text>
-              )}
-            </TouchableOpacity>
+              loading={isLoading}
+              block
+              size="lg"
+              style={{ marginTop: 6 }}
+            />
 
             <View style={styles.footer}>
-              <Text style={styles.footerText}>已有账号？</Text>
+              <Text style={styles.footerText}>{REGISTER_PAGE.noAccount}</Text>
               <TouchableOpacity
                 onPress={() => router.replace('/Login')}
                 disabled={isLoading}
                 hitSlop={6}
               >
-                <Text style={styles.footerLink}>去登录</Text>
+                <Text style={styles.footerLink}>{REGISTER_PAGE.goLogin}</Text>
               </TouchableOpacity>
             </View>
           </View>
 
           <Text style={styles.legal}>
-            注册即代表同意《用户协议》和《隐私政策》
+            {REGISTER_PAGE.legalText}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -463,8 +453,8 @@ type FieldProps = {
   keyboardType?: 'default' | 'email-address' | 'numeric';
   maxLength?: number;
   editable: boolean;
-  inputRef: React.RefObject<TextInput>;
-  onSubmitNext?: React.RefObject<TextInput>;
+  inputRef: React.RefObject<TextInput | null>;
+  onSubmitNext?: React.RefObject<TextInput | null>;
   rightSlot?: React.ReactNode;
 };
 
@@ -534,45 +524,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F2F4F7',
   },
   kav: { flex: 1 },
-
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#F2F4F7',
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Platform.select({
-      web: { boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)' },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 4,
-        elevation: 2,
-      },
-    }),
-  },
-  backArrow: {
-    fontSize: 22,
-    color: '#0F172A',
-    lineHeight: 24,
-    fontWeight: '500',
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  headerPlaceholder: { width: 36 },
 
   scroll: {
     flexGrow: 1,
@@ -705,43 +656,6 @@ const styles = StyleSheet.create({
     minHeight: 18,
   },
   submitErrorHidden: { opacity: 0 },
-
-  submitBtn: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: '#FF9500',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-    ...Platform.select({
-      web: { boxShadow: '0 6px 16px rgba(255, 149, 0, 0.35)' },
-      default: {
-        shadowColor: '#FF9500',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
-      },
-    }),
-  },
-  submitBtnDisabled: {
-    backgroundColor: '#FFD8A8',
-    ...Platform.select({
-      web: { boxShadow: 'none' },
-      default: { elevation: 0 },
-    }),
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  submitBtnText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: 2,
-  },
 
   footer: {
     flexDirection: 'row',

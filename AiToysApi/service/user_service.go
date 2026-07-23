@@ -172,11 +172,8 @@ func (s *UserService) UpdateStatus(ctx context.Context, userID int64, status ent
 
 // DeleteUser 删除用户
 func (s *UserService) DeleteUser(ctx context.Context, userID, operatorID int64) error {
-	exists, err := s.userRepo.ExistsUsername(ctx, "", &userID)
+	_, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
-		return err
-	}
-	if !exists {
 		return errors.New("用户不存在")
 	}
 	return s.userRepo.Delete(ctx, userID, &operatorID)

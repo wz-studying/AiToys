@@ -1,0 +1,422 @@
+/**
+ * AI 对话列表页
+ *
+ * 路由：/chat  （由 app/(tabs)/chat.tsx 与 app/chat/index.tsx 转发）
+ *
+ * 区块：
+ *  1. 顶部导航（标题"聊天故事" / 📅 日期筛选）
+ *  2. 统计概览三卡片（今日 / 本周 / 总计）
+ *  3. 已选筛选条（仅在设置了日期时显示，可清除）
+ *  4. 会话列表 FlatList
+ *     - 加载中 → 骨架
+ *     - 空 → ScenarioEmpty
+ *     - 错误 → 重试按钮
+ *     - 数据 → SessionCard 列表
+ *     - 到底 → 加载更多
+ *  5. 日期筛选 Modal（今天 / 昨天 / 上周 / 全部 / 自定义）
+ */
+
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  RefreshControl,
+  Modal,
+  Pressable,
+  SafeAreaView,
+  Platform,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { useChildStore } from '@/store';
+import { listStyles } from './styles';
+import { useSessionList } from './hooks/useSessionList';
+import { useSessionStats } from './hooks/useSessionStats';
+import { SessionCard } from './components/SessionCard';
+import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
+import { SkeletonList, SkeletonCard } from '@/components/common/Skeleton';
+import type { ChatSession } from './api';
+import { formatYmd } from './utils';
+
+// ===== 日期筛选 preset =====
+type Preset = 'today' | 'yesterday' | 'lastWeek' | 'all';
+
+interface FilterOption {
+  key: Preset;
+  label: string;
+}
+
+const FILTER_OPTIONS: FilterOption[] = [
+  { key: 'today', label: '今天' },
+  { key: 'yesterday', label: '昨天' },
+  { key: 'lastWeek', label: '上周' },
+  { key: 'all', label: '全部' },
+];
+
+function getPresetDate(preset: Preset): string | null {
+  if (preset === 'all') return null;
+  const d = new Date();
+  if (preset === 'today') {
+    return formatYmd(d.toISOString());
+  }
+  if (preset === 'yesterday') {
+    d.setDate(d.getDate() - 1);
+    return formatYmd(d.toISOString());
+  }
+  if (preset === 'lastWeek') {
+    // 上周的"周一"
+    const day = d.getDay();
+    const diffToThisMonday = day === 0 ? -6 : 1 - day;
+    const lastMonday = new Date(d);
+    lastMonday.setDate(d.getDate() + diffToThisMonday - 7);
+    return formatYmd(lastMonday.toISOString());
+  }
+  return null;
+}
+
+// ===== 顶部统计卡 =====
+function StatCard({
+  emoji,
+  value,
+  label,
+}: {
+  emoji: string;
+  value: string;
+  label: string;
+}) {
+  return (
+    <View style={listStyles.statCard}>
+      <Text style={listStyles.statCardEmoji}>{emoji}</Text>
+      <Text style={listStyles.statValue}>{value}</Text>
+      <Text style={listStyles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+// ===== 列表空态（loading / error / empty 共用样式入口） =====
+export default function ChatListScreen() {
+  const router = useRouter();
+  const { currentChild } = useChildStore();
+  const childId = currentChild?.id ?? null;
+
+  const {
+    list,
+    loading,
+    loadingMore,
+    refreshing,
+    error,
+    hasMore,
+    loadMore,
+    refresh,
+    selectedDate,
+    setDate,
+  } = useSessionList(childId);
+
+  const { stats } = useSessionStats(childId);
+
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [activePreset, setActivePreset] = useState<Preset>('all');
+
+  // ===== 操作 =====
+  const openSession = useCallback(
+    (s: ChatSession) => {
+      router.push(`/chat/session/${s.id}` as any);
+    },
+    [router],
+  );
+
+  const selectPreset = useCallback(
+    (preset: Preset) => {
+      setActivePreset(preset);
+      const date = getPresetDate(preset);
+      setDate(date);
+      setFilterOpen(false);
+    },
+    [setDate],
+  );
+
+  const clearDate = useCallback(() => {
+    setActivePreset('all');
+    setDate(null);
+  }, [setDate]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: ChatSession }) => (
+      <SessionCard session={item} onPress={() => openSession(item)} />
+    ),
+    [openSession],
+  );
+
+  const filterLabel = useMemo(() => {
+    if (!selectedDate) return '';
+    return FILTER_OPTIONS.find(
+      (o) => getPresetDate(o.key) === selectedDate,
+    )?.label ?? selectedDate;
+  }, [selectedDate]);
+
+  // ===== Loading 全屏骨架（首屏且无缓存数据） =====
+  if (loading && list.length === 0) {
+    return (
+      <SafeAreaView style={listStyles.container}>
+        <View style={listStyles.header}>
+          <Text style={listStyles.headerTitle}>聊天故事</Text>
+          <View style={listStyles.filterBtn}>
+            <Text style={listStyles.filterBtnIcon}>📅</Text>
+          </View>
+        </View>
+        <View style={listStyles.statsRow}>
+          <SkeletonCard rows={2} count={1} />
+          <SkeletonCard rows={2} count={1} />
+          <SkeletonCard rows={2} count={1} />
+        </View>
+        <View style={{ padding: 16 }}>
+          <SkeletonList rows={4} rowHeight={84} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ===== 错误且无任何缓存数据 =====
+  if (error && list.length === 0) {
+    return (
+      <SafeAreaView style={listStyles.container}>
+        <View style={listStyles.header}>
+          <Text style={listStyles.headerTitle}>聊天故事</Text>
+        </View>
+        <View style={detailFullCenter()}>
+          <Text style={{ fontSize: 56 }}>😢</Text>
+          <Text style={{ fontSize: 18, fontWeight: '700', marginTop: 12 }}>
+            加载失败
+          </Text>
+          <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 6 }}>
+            请检查网络后重试
+          </Text>
+          <TouchableOpacity
+            style={detailBtn()}
+            onPress={refresh}
+            activeOpacity={0.8}
+          >
+            <Text style={{ color: '#fff', fontWeight: '600' }}>重新加载</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ===== 空数据 =====
+  const empty = (
+    <ScenarioEmpty
+      icon="💬"
+      title="还没有对话记录"
+      description="当孩子和AI玩具聊天后，对话记录会在这里显示"
+    />
+  );
+
+  return (
+    <SafeAreaView style={listStyles.container}>
+      <View style={listStyles.header}>
+        <Text style={listStyles.headerTitle}>聊天故事</Text>
+        <TouchableOpacity
+          style={[
+            listStyles.filterBtn,
+            !!selectedDate && listStyles.filterBtnActive,
+          ]}
+          onPress={() => setFilterOpen(true)}
+          activeOpacity={0.7}
+        >
+          <Text
+            style={[
+              listStyles.filterBtnIcon,
+              !!selectedDate && listStyles.filterBtnActiveText,
+            ]}
+          >
+            📅
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* 三卡统计 */}
+      <View style={listStyles.statsRow}>
+        <StatCard
+          emoji="📅"
+          value={String(stats?.todayCount ?? 0)}
+          label="今日"
+        />
+        <StatCard
+          emoji="📆"
+          value={String(stats?.weekCount ?? 0)}
+          label="本周"
+        />
+        <StatCard
+          emoji="💬"
+          value={String(stats?.sessionCount ?? 0)}
+          label="总会话"
+        />
+      </View>
+
+      {/* 筛选提示条 */}
+      {selectedDate ? (
+        <View style={listStyles.filterStrip}>
+          <Text style={listStyles.filterStripText}>
+            已筛选：{filterLabel}
+          </Text>
+          <TouchableOpacity onPress={clearDate} activeOpacity={0.7}>
+            <Text style={listStyles.filterClear}>清除筛选</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {/* 会话列表 */}
+      <FlatList
+        data={list}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={[
+          listStyles.listContent,
+          list.length === 0 ? { flexGrow: 1 } : null,
+        ]}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+        }
+        onEndReachedThreshold={0.4}
+        onEndReached={loadMore}
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          loadingMore ? (
+            <Text
+              style={{
+                textAlign: 'center',
+                padding: 16,
+                color: '#6B7280',
+              }}
+            >
+              加载更多...
+            </Text>
+          ) : hasMore ? null : list.length > 0 ? (
+            <Text
+              style={{
+                textAlign: 'center',
+                padding: 16,
+                color: '#9AA3B2',
+                fontSize: 12,
+              }}
+            >
+              没有更多会话了
+            </Text>
+          ) : null
+        }
+      />
+
+      {/* 日期筛选 Modal */}
+      <Modal
+        visible={filterOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterOpen(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15,23,42,0.45)',
+            justifyContent: 'flex-end',
+          }}
+          onPress={() => setFilterOpen(false)}
+        >
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 20,
+              borderTopRightRadius: 20,
+              paddingHorizontal: 16,
+              paddingTop: 8,
+              paddingBottom: 24,
+            }}
+          >
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: '#E5E7EB',
+                marginVertical: 8,
+              }}
+            />
+            <Text
+              style={{
+                fontSize: 16,
+                fontWeight: '700',
+                color: '#0F172A',
+                paddingVertical: 12,
+              }}
+            >
+              按时间筛选
+            </Text>
+            {FILTER_OPTIONS.map((opt) => {
+              const active = activePreset === opt.key;
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  activeOpacity={0.7}
+                  onPress={() => selectPreset(opt.key)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 14,
+                    borderTopWidth: StyleSheetHairline(),
+                    borderTopColor: '#F3F4F6',
+                  }}
+                >
+                  <Text style={{ fontSize: 15, color: '#0F172A' }}>
+                    {opt.label}
+                  </Text>
+                  {active ? (
+                    <Text
+                      style={{ fontSize: 18, color: '#FF85A2', fontWeight: '700' }}
+                    >
+                      ✓
+                    </Text>
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })}
+            <Text
+              style={{
+                fontSize: 12,
+                color: '#9AA3B2',
+                marginTop: 12,
+                lineHeight: 18,
+              }}
+            >
+              提示：日期筛选基于会话的创建时间。
+            </Text>
+          </View>
+        </Pressable>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+// ===== 内联小样式（避免大块复用） =====
+function detailFullCenter() {
+  return {
+    flex: 1,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    padding: 24,
+  };
+}
+function detailBtn() {
+  return {
+    marginTop: 16,
+    backgroundColor: '#FF85A2',
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 8,
+  };
+}
+function StyleSheetHairline() {
+  return Platform.OS === 'web' ? 1 : 1;
+}

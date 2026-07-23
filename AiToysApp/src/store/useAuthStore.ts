@@ -34,6 +34,7 @@ interface AuthState {
   switchAccountToNew: (username: string, password: string) => Promise<boolean>;
   updateUser: (data: { nickname?: string; phone?: string; email?: string }) => Promise<boolean>;
   changePassword: (oldPassword: string, newPassword: string) => Promise<boolean>;
+  deactivateAccount: () => Promise<boolean>;
   fetchCurrentUser: () => Promise<void>;
   clearError: () => void;
 }
@@ -120,6 +121,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isLoggedIn: false,
       error: null,
     });
+    // 清理儿童数据
+    const { clearChildren } = require('./useChildStore').useChildStore.getState();
+    clearChildren();
   },
 
   // 切换到指定账号（先清空当前登录态，再重新登录）
@@ -129,6 +133,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       // 先清掉当前账号的本地凭据，避免 token 短暂残留
       await authApi.logout();
+      // 清理儿童数据，确保切换账号后重新拉取
+      const { clearChildren } = require('./useChildStore').useChildStore.getState();
+      clearChildren();
       const response = await authApi.login({ username, password });
       set({
         user: response.user,
@@ -189,6 +196,35 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (error: any) {
       set({
         error: error.message || '修改密码失败',
+        isLoading: false,
+      });
+      return false;
+    }
+  },
+
+  deactivateAccount: async () => {
+    const { user } = get();
+    if (!user) return false;
+
+    console.log('[AuthStore] deactivateAccount called, userId:', user.id);
+    set({ isLoading: true, error: null });
+    try {
+      console.log('[AuthStore] calling DELETE /users/' + user.id);
+      await authApi.deactivateAccount(user.id);
+      console.log('[AuthStore] DELETE succeeded, clearing auth...');
+      await authApi.logout();
+      set({
+        user: null,
+        token: null,
+        isLoggedIn: false,
+        isLoading: false,
+        isInitialized: true,
+        error: null,
+      });
+      return true;
+    } catch (error: any) {
+      set({
+        error: error.message || '注销失败，请稍后重试',
         isLoading: false,
       });
       return false;

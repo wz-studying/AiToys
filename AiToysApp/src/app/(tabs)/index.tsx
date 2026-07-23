@@ -37,13 +37,18 @@ import {
   type DeviceSummary,
 } from '@/api/dashboard';
 import { calculateAge, type ChildListItem } from '@/api/child';
+import { pointsApi } from '@/api/points';
 import { alert as dialog } from '@/store/useDialogStore';
+import { SkeletonCard } from '@/components/common/Skeleton';
+import { PageLoading } from '@/components/common/PageLoading';
+import { useAchievementWatcher } from '@/hooks/useAchievementWatcher';
+import { AchievementUnlockModal } from '@/components/common/AchievementUnlockModal';
 
 const TABS = [
   { key: 'today-checkin', label: '今日打卡', icon: '📋', route: '/habits' },
-  { key: 'emotion', label: '情绪日记', icon: '📖', route: '/(tabs)/chat' },
-  { key: 'weekly', label: '周报', icon: '📊', route: null as string | null },
-  { key: 'medal', label: '勋章墙', icon: '🏅', route: null as string | null },
+  { key: 'emotion', label: '情绪日记', icon: '📖', route: '/emotion' },
+  { key: 'weekly', label: '周报', icon: '📊', route: '/reports/weekly' },
+  { key: 'medal', label: '勋章墙', icon: '🏅', route: '/MedalWall' },
 ];
 
 const formatToday = () => {
@@ -169,7 +174,11 @@ export default function HomeScreen() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [switchingChild, setSwitchingChild] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  // ===== 勋章检测 =====
+  const { pendingAchievement, ackAchievement } = useAchievementWatcher(currentChild?.id);
 
   const [habitSummary, setHabitSummary] = useState<{
     totalDue: number;
@@ -187,16 +196,20 @@ export default function HomeScreen() {
   // ===== 加载函数 =====
   const loadAll = useCallback(
     async (showFullLoading = false) => {
-      if (!currentChild) return;
+      if (!currentChild) {
+        setLoading(false);
+        return;
+      }
       if (showFullLoading) setLoading(true);
       const cid = currentChild.id;
       const date = formatDateParam();
       try {
-        const [stats, habit, count, dev] = await Promise.all([
+        const [stats, habit, count, dev, todayPts] = await Promise.all([
           dashboardApi.getDailyStats(cid, date),
           dashboardApi.getHabitSummary(cid),
           dashboardApi.getUnreadAlertCount(cid),
           dashboardApi.getActiveDevice(cid),
+          pointsApi.getTodayPoints(cid),
         ]);
 
         if (habit) {
@@ -209,11 +222,11 @@ export default function HomeScreen() {
         }
 
         if (stats) {
-          setTodayPoints(stats.todayPoints ?? 0);
+          setTodayPoints(stats.todayPoints ?? todayPts ?? 0);
           setEmotion(stats.emotion ?? null);
         } else {
-          // 接口未实现时尝试从 habit 拿积分
-          setTodayPoints(habit?.totalPoints ?? 0);
+          // 接口未实现时使用今日积分
+          setTodayPoints(todayPts ?? habit?.totalPoints ?? 0);
           setEmotion(null);
         }
 
@@ -259,7 +272,12 @@ export default function HomeScreen() {
   const handleSelectChild = useCallback(
     async (child: ChildListItem) => {
       setSwitcherOpen(false);
-      await selectChild(child.id);
+      setSwitchingChild(true);
+      try {
+        await selectChild(child.id);
+      } finally {
+        setSwitchingChild(false);
+      }
     },
     [selectChild]
   );
@@ -323,8 +341,7 @@ export default function HomeScreen() {
   if (loading && !currentChild) {
     return (
       <View style={styles.fullCenter}>
-        <ActivityIndicator color="#007AFF" size="large" />
-        <Text style={[styles.emptyText, { marginTop: 12 }]}>加载中...</Text>
+        <SkeletonCard count={3} />
       </View>
     );
   }
@@ -428,7 +445,10 @@ export default function HomeScreen() {
             <View style={styles.statDivider} />
 
             {/* 情绪 */}
-            <View style={styles.statItem}>
+            <TouchableOpacity
+              style={styles.statItem}
+              onPress={() => router.push('/emotion')}
+            >
               {emotion ? (
                 <>
                   <Text
@@ -452,7 +472,8 @@ export default function HomeScreen() {
                 </>
               )}
               <Text style={styles.statLabel}>今日情绪</Text>
-            </View>
+              <Text style={styles.tapHint}>点击记录 ›</Text>
+            </TouchableOpacity>
 
             <View style={styles.statDivider} />
 
@@ -504,15 +525,22 @@ export default function HomeScreen() {
           >
             <View style={styles.deviceHeader}>
               <View style={styles.deviceTitleRow}>
+                <Text style={styles.deviceName}>{device.deviceName}</Text>
+              </View>
+              <View style={styles.deviceStatusRow}>
                 <View
                   style={[
                     styles.onlineDot,
                     { backgroundColor: device.isOnline ? '#34C759' : '#FF3B30' },
                   ]}
                 />
-                <Text style={styles.deviceName}>{device.deviceName}</Text>
+                <Text style={[
+                  styles.onlineText,
+                  { color: device.isOnline ? '#34C759' : '#FF3B30' }
+                ]}>
+                  {device.isOnline ? '在线' : '离线'}
+                </Text>
               </View>
-              <Text style={styles.deviceArrow}>›</Text>
             </View>
             <View style={styles.deviceBody}>
               <View style={styles.deviceBadge}>
@@ -525,6 +553,7 @@ export default function HomeScreen() {
                 </View>
               ) : null}
             </View>
+            <Text style={styles.deviceArrow}>›</Text>
           </TouchableOpacity>
         ) : null}
 
@@ -590,6 +619,14 @@ export default function HomeScreen() {
           </View>
         </Pressable>
       </Modal>
+
+      <PageLoading visible={switchingChild} text="切换中..." />
+
+      {/* 勋章解锁弹窗 */}
+      <AchievementUnlockModal
+        achievement={pendingAchievement}
+        onClose={ackAchievement}
+      />
     </View>
   );
 }
@@ -792,6 +829,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 4,
   },
+  tapHint: {
+    fontSize: 10,
+    color: '#007AFF',
+    marginTop: 2,
+  },
 
   pointsEmoji: { fontSize: 28, marginBottom: 4 },
   pointsValue: {
@@ -850,6 +892,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderRadius: 16,
     padding: 14,
+    position: 'relative',
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)' },
       default: {
@@ -863,14 +906,26 @@ const styles = StyleSheet.create({
   },
   deviceHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     marginBottom: 8,
   },
   deviceTitleRow: { flexDirection: 'row', alignItems: 'center' },
-  onlineDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8 },
   deviceName: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
-  deviceArrow: { fontSize: 18, color: '#9AA3B2' },
+  deviceStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  onlineDot: { width: 8, height: 8, borderRadius: 4, marginRight: 4 },
+  onlineText: { fontSize: 12, fontWeight: '500' },
+  deviceArrow: {
+    position: 'absolute',
+    right: 0,
+    top: 14,
+    fontSize: 18,
+    color: '#9AA3B2',
+  },
   deviceBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   deviceBadge: {
     backgroundColor: '#E8F2FF',

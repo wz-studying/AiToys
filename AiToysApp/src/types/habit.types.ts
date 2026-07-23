@@ -13,11 +13,16 @@ export type {
   SortTasksRequest,
 } from '@/api/habit';
 
+export type { CalendarDay } from '@/api/habit';
+
 export type {
   TaskStatus,
   RepeatType,
   CheckInStatus,
 } from '@/api/habit';
+
+// 导出日历日类型（别名以保持兼容性）
+export type CalendarDayItem = import('@/api/habit').CalendarDay;
 
 export {
   habitApi,

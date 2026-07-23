@@ -27,7 +27,7 @@ export const postureApi = {
 
   /** 获取坐姿历史记录 */
   getHistory: (query: PostureHistoryQuery) =>
-    apiClient.get<ApiPageResponse<PostureData>>('/posture/history', query as Record<string, string | number>),
+    apiClient.get<ApiPageResponse<PostureData>>('/posture/history', query as unknown as Record<string, string | number>),
 
   /** 获取坐姿报告 */
   getReport: (childId: string, date: string) =>
@@ -35,7 +35,7 @@ export const postureApi = {
 
   /** 获取坐姿趋势 */
   getTrend: (query: PostureStatsQuery) =>
-    apiClient.get<ApiResponse<PostureTrendData[]>>('/posture/trend', query as Record<string, string | number>),
+    apiClient.get<ApiResponse<PostureTrendData[]>>('/posture/trend', query as unknown as Record<string, string | number>),
 
   /** 获取坐姿提醒列表 */
   getAlerts: (childId: string, page = 1, pageSize = 20) =>

@@ -53,7 +53,8 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const res = await habitApi.getTasks(childId);
-      const raw = res.list || [];
+      // apiClient 返回的是 data 字段
+      const raw = (res as any)?.list || (res as any) || [];
 
       // 本地缓存
       if (childId) {
@@ -61,16 +62,16 @@ export const useHabitStore = create<HabitState>((set, get) => ({
       }
 
       // 计算今日任务
-      const todayTasks = computeTodayTasks(raw, get().todayCheckInMap);
+      const todayTasks = computeTodayTasks(raw as TaskListItem[], get().todayCheckInMap);
 
-      set({ tasks: raw, todayTasks, isLoading: false });
+      set({ tasks: raw as TaskListItem[], todayTasks: todayTasks as TodayTaskItem[], isLoading: false });
     } catch (error: any) {
       // 网络失败时读本地缓存
       if (childId) {
         const cached = await getHabitTasks(childId);
         if (cached.length > 0) {
-          const todayTasks = computeTodayTasks(cached, get().todayCheckInMap);
-          set({ tasks: cached, todayTasks, isLoading: false });
+          const todayTasks = computeTodayTasks(cached as TaskListItem[], get().todayCheckInMap);
+          set({ tasks: cached as TaskListItem[], todayTasks: todayTasks as TodayTaskItem[], isLoading: false });
           return;
         }
       }
@@ -83,7 +84,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     try {
       const res = await habitApi.getTask(taskId);
       set({ isLoading: false });
-      return res.data ?? null;
+      return (res as any) ?? null;
     } catch (error: any) {
       set({ error: error?.message || '获取任务详情失败', isLoading: false });
       return null;
@@ -93,11 +94,11 @@ export const useHabitStore = create<HabitState>((set, get) => ({
   createTask: async (data: CreateTaskRequest) => {
     set({ isSubmitting: true, error: null });
     try {
-      const newTask = await habitApi.createTask(data);
+      const newTask = (await habitApi.createTask(data)) as any;
       if (newTask) {
         const tasks = [newTask, ...get().tasks];
         const todayTasks = computeTodayTasks(tasks, get().todayCheckInMap);
-        set({ tasks, todayTasks, isSubmitting: false });
+        set({ tasks, todayTasks: todayTasks as TodayTaskItem[], isSubmitting: false });
         return newTask;
       }
       set({ isSubmitting: false });
@@ -176,7 +177,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     set({ isSubmitting: true, error: null });
     try {
       await habitApi.checkIn(taskId);
-      const newMap = { ...get().todayCheckInMap, [taskId]: 'completed' };
+      const newMap: Record<number, CheckInStatus> = { ...get().todayCheckInMap, [taskId]: 'completed' };
       const todayTasks = computeTodayTasks(get().tasks, newMap);
       set({ todayCheckInMap: newMap, todayTasks, isSubmitting: false });
       return true;

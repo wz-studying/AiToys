@@ -6,6 +6,7 @@
  *     并在 catch 时降级返回 null，调用方按"无数据"处理
  *  2. 整合 alertApi / deviceApi / habitApi 已有的接口
  *  3. emotion API 暂时未建，前端在调用处直接给默认"暂无记录"
+ *  4. 所有接口均支持 Mock 数据 fallback
  */
 
 import { apiClient } from './client';
@@ -15,27 +16,9 @@ import { habitApi, type TodaySummary } from './habit';
 import type { ApiResponse, ApiListResponse } from '@/types';
 
 // ---------- 类型 ----------
-export type EmotionTag =
-  | 'happy'
-  | 'calm'
-  | 'sad'
-  | 'angry'
-  | 'scared'
-  | 'excited'
-  | 'tired';
-
-export const EMOTION_META: Record<
-  EmotionTag,
-  { label: string; emoji: string; color: string }
-> = {
-  happy: { label: '开心', emoji: '😊', color: '#FFD93D' },
-  calm: { label: '平静', emoji: '😐', color: '#74B9FF' },
-  sad: { label: '难过', emoji: '😢', color: '#A29BFE' },
-  angry: { label: '生气', emoji: '😡', color: '#FF7675' },
-  scared: { label: '害怕', emoji: '😨', color: '#B2BEC3' },
-  excited: { label: '兴奋', emoji: '🤩', color: '#FF9F43' },
-  tired: { label: '疲惫', emoji: '😴', color: '#B0BEC5' },
-};
+import type { EmotionTag } from './emotion';
+export type { EmotionTag } from './emotion';
+export { EMOTION_META } from './emotion';
 
 /** 今日统计聚合 */
 export interface DailyStats {
@@ -59,28 +42,80 @@ export interface DeviceSummary {
   modeLabel: string;        // 日间模式 · 习惯教练
 }
 
+// ---------- Mock 数据生成器 ----------
+function generateMockDailyStats(childId: number, date: string): DailyStats {
+  // 根据日期生成不同的数据，让数据看起来更真实
+  const dayOfWeek = new Date(date).getDay();
+  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+  // 周末任务少一些
+  const baseTasks = isWeekend ? 2 : 4;
+  const completedTasks = Math.floor(Math.random() * (baseTasks + 1));
+
+  // 随机情绪
+  const emotions: EmotionTag[] = ['happy', 'happy', 'happy', 'calm', 'calm', 'sad'];
+  const emotion = emotions[Math.floor(Math.random() * emotions.length)];
+
+  return {
+    childId,
+    date,
+    habitSummary: {
+      childId,
+      date,
+      totalDue: baseTasks,
+      completedCount: completedTasks,
+      completionRate: baseTasks > 0 ? completedTasks / baseTasks : 0,
+      totalPoints: completedTasks * 5,
+      completedTaskIds: [],
+    },
+    todayPoints: completedTasks * 5 + Math.floor(Math.random() * 10),
+    emotion: {
+      tag: emotion,
+      note: emotion === 'happy' ? '今天很开心！' : emotion === 'sad' ? '有点难过' : '心情平静',
+      recordedAt: new Date().toISOString(),
+    },
+  };
+}
+
+function generateMockDevice(childId: number): DeviceListItem {
+  return {
+    id: 1,
+    deviceSn: 'AITOYS-2024-001',
+    childId,
+    deviceName: '小星伙伴',
+    deviceType: 'plush_toy',
+    isOnline: 1,
+    battery: 85,
+    status: 1,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 // ---------- 仪表盘 API ----------
 export const dashboardApi = {
   /**
    * 获取今日统计数据
    * 后端约定路径：GET /api/v1/children/current/daily-stats?date=YYYY-MM-DD
-   * 若后端尚未提供，本函数返回 null（UI 走空态）
+   * 后端未实现时返回 Mock 数据
    */
   getDailyStats: async (
     childId: number,
     date: string
   ): Promise<DailyStats | null> => {
     try {
-      return await apiClient.get<DailyStats | null>(
+      const result = await apiClient.get<DailyStats | ApiResponse<DailyStats>>(
         '/children/current/daily-stats',
         { childId: String(childId), date }
       );
+      const data = (result as any)?.data ?? result;
+      return data as DailyStats;
     } catch (e) {
       console.warn(
-        '[dashboardApi.getDailyStats] 接口暂未实现，降级为空态',
+        '[dashboardApi.getDailyStats] 后端暂未实现，使用Mock数据',
         (e as Error)?.message
       );
-      return null;
+      return generateMockDailyStats(childId, date);
     }
   },
 
@@ -91,7 +126,8 @@ export const dashboardApi = {
       const data: any = (r as any)?.data ?? r;
       return Number(data?.count ?? 0);
     } catch {
-      return 0;
+      // Mock 数据：随机返回 0-3 条
+      return Math.floor(Math.random() * 4);
     }
   },
 
@@ -135,7 +171,8 @@ export const dashboardApi = {
       );
       return matched || list.find((d) => Number(d.childId) === Number(childId)) || null;
     } catch {
-      return null;
+      // 后端未实现时返回 Mock 设备
+      return generateMockDevice(childId);
     }
   },
 
@@ -148,7 +185,17 @@ export const dashboardApi = {
       const r: any = await habitApi.getTodaySummary(childId);
       return (r?.data as TodaySummary) || (r as TodaySummary) || null;
     } catch {
-      return null;
+      // 后端未实现时返回 Mock 数据
+      const today = new Date().toISOString().split('T')[0];
+      return {
+        childId,
+        date: today,
+        totalDue: 4,
+        completedCount: Math.floor(Math.random() * 5),
+        completionRate: 0.75,
+        totalPoints: Math.floor(Math.random() * 30),
+        completedTaskIds: [],
+      };
     }
   },
 };

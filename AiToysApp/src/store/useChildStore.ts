@@ -10,8 +10,11 @@ import { getAuthToken } from '@/api/client';
 interface Child {
   id: number;
   name: string;
+  childName?: string; // 兼容 childName 用法
   avatar?: string;
   age?: number;
+  birthDate?: string;
+  gender?: number;
 }
 
 interface ChildState {
@@ -159,6 +162,8 @@ export const useChildStore = create<ChildState>((set, get) => ({
           name: child.childName,
           avatar: child.avatar,
           age: child.age || calculateAge(child.birthDate),
+          birthDate: child.birthDate,
+          gender: child.gender,
         }
       });
     }

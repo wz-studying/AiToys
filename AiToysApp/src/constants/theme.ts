@@ -14,6 +14,10 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    tint: '#FF85A2',  // 粉色主色调
+    textTab: '#6B7280',
+    card: '#FF85A2',  // 粉色导航栏背景
+    border: '#FFB8C9',
   },
   dark: {
     text: '#ffffff',
@@ -21,6 +25,10 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    tint: '#FF85A2',  // 粉色主色调
+    textTab: '#9AA3B2',
+    card: '#FF85A2',  // 粉色导航栏背景
+    border: '#FFB8C9',
   },
 } as const;
 

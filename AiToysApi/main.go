@@ -57,6 +57,10 @@ func main() {
 	pointsRepo := repository.NewChildPointsRepository(db)
 	pointsTransRepo := repository.NewPointsTransactionRepository(db)
 	alertRepo := repository.NewChildAlertRepository(db)
+	emotionRepo := repository.NewEmotionLogRepository(db)
+	achievementRepo := repository.NewAchievementRepository(db)
+	userAchRepo := repository.NewUserAchievementRepository(db)
+	phraseRepo := repository.NewEncouragementPhraseRepository(db)
 
 	ctx := context.Background()
 
@@ -70,6 +74,8 @@ func main() {
 	recordSvc := service.NewHabitRecordService(recordRepo, taskRepo, pointsRepo, pointsTransRepo)
 	pointsSvc := service.NewChildPointsService(pointsRepo, pointsTransRepo)
 	alertSvc := service.NewChildAlertService(alertRepo)
+	emotionSvc := service.NewEmotionService(emotionRepo, phraseRepo, alertRepo)
+	achievementSvc := service.NewAchievementService(achievementRepo, userAchRepo)
 
 	// 尝试创建演示用户（如果不存在）
 	_, _ = userSvc.Register(ctx, &service.UserRegisterReq{
@@ -166,6 +172,18 @@ func main() {
 	api.DELETE("/children/:id", childHandler.DeleteChild)
 	api.GET("/children", childHandler.ListChildren)
 	api.GET("/children/user/:id", childHandler.GetUserChildren)
+	api.GET("/children/current/daily-stats", func(c *gin.Context) {
+		dailyStatsHandler := handler.NewDailyStatsHandler(pointsSvc, emotionSvc, recordSvc)
+		dailyStatsHandler.GetDailyStats(c)
+	})
+	api.GET("/children/:id/weekly-stats", func(c *gin.Context) {
+		weeklyStatsHandler := handler.NewWeeklyStatsHandler(recordSvc, taskRepo, pointsSvc)
+		weeklyStatsHandler.GetWeeklyStats(c)
+	})
+
+	// 激励语路由
+	phraseHandler := handler.NewEncouragementPhraseHandler(phraseRepo)
+	api.GET("/encouragement-phrases/random", phraseHandler.GetRandomPhrase)
 
 	// 设备路由
 	deviceHandler := handler.NewDeviceHandler(deviceSvc)
@@ -239,6 +257,14 @@ func main() {
 	api.GET("/alerts/child/:childId", alertHandler.GetChildAlerts)
 	api.GET("/alerts/child/:childId/unread", alertHandler.GetUnreadAlerts)
 	api.GET("/alerts/child/:childId/unread/count", alertHandler.CountUnreadAlerts)
+
+	// 成就路由
+	achievementHandler := handler.NewAchievementHandler(achievementSvc)
+	api.GET("/achievements", achievementHandler.GetAllAchievements)
+	api.GET("/achievements/child/:childId", achievementHandler.GetChildAchievements)
+	api.GET("/achievements/child/:childId/unviewed", achievementHandler.GetUnviewedAchievements)
+	api.POST("/achievements/:id/viewed", achievementHandler.MarkViewed)
+	api.GET("/achievements/child/:childId/unviewed/count", achievementHandler.CountUnviewed)
 
 	// 健康检查
 	r.GET("/health", func(c *gin.Context) {

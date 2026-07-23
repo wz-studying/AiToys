@@ -184,8 +184,10 @@ export const habitApi = {
 
   /** 获取任务列表 */
   getTasks: (childId?: number) => {
-    const params = childId ? { childId: String(childId) } : {};
-    return apiClient.get<ApiListResponse<TaskListItem>>('/tasks', params);
+    if (childId) {
+      return apiClient.get<ApiListResponse<TaskListItem>>('/tasks', { childId: String(childId) });
+    }
+    return apiClient.get<ApiListResponse<TaskListItem>>('/tasks');
   },
 
   /** 获取儿童活跃任务 */

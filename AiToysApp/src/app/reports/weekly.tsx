@@ -40,10 +40,17 @@ import {
   formatWeekRange,
   FALLBACK_ENCOURAGEMENTS,
   type WeeklyStats,
-  type DailyStats,
+  type DayStats,
   type EmotionKey,
 } from '@/api/weeklyStats';
+import { pointsApi } from '@/api/points';
+import { generateAISummary } from '@/utils/aiSummaryGenerator';
+import { AISummaryCard } from '@/components/common/AISummaryCard';
+import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/ScenarioEmpty';
+import { PageLoading } from '@/components/common/PageLoading';
+import { PAGE_TITLE, MSG } from '@/copy/messages';
 import { calculateAge } from '@/api/child';
+import { PageHeader } from '@/components/ui';
 
 export default function WeeklyReportPage() {
   const router = useRouter();
@@ -55,6 +62,7 @@ export default function WeeklyReportPage() {
   const [loading, setLoading] = useState(true);
   const [encouragement, setEncouragement] = useState<string>('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [switchingWeek, setSwitchingWeek] = useState(false);
 
   // ===== 加载数据 =====
   const childId = currentChild?.id;
@@ -73,28 +81,45 @@ export default function WeeklyReportPage() {
     async (week: Date) => {
       if (!childId) return;
       setLoading(true);
+      setSwitchingWeek(true);
       try {
         const data = await weeklyStatsApi.getWeeklyStats(
           childId,
           formatYMD(week),
+          currentChild?.childName || '小星星',
         );
-        setStats(data);
-        // 激励语：优先后端
-        const enc = await weeklyStatsApi.getRandomEncouragement();
-        if (enc) {
-          setEncouragement(enc);
-        } else {
-          // 回退
-          const idx = Math.floor(Math.random() * FALLBACK_ENCOURAGEMENTS.length);
-          setEncouragement(FALLBACK_ENCOURAGEMENTS[idx]);
+
+        // 额外获取本周解锁的勋章数量
+        const weeklyAchievements = await weeklyStatsApi.getWeeklyAchievements(
+          childId,
+          formatYMD(week),
+        );
+
+        // 额外获取本周积分（从积分系统按周聚合）
+        const weeklyPoints = await pointsApi.getWeeklyPoints(
+          childId,
+          formatYMD(week),
+        );
+
+        // 合并勋章数量和积分到 stats
+        if (data) {
+          data.achievementUnlocked = weeklyAchievements;
+          // 优先使用积分系统的精确数据，否则用周报的估算数据
+          data.pointsEarned = weeklyPoints > 0 ? weeklyPoints : data.pointsEarned;
         }
+
+        setStats(data);
+        // 激励语（API 内部已有回退）
+        const enc = await weeklyStatsApi.getRandomEncouragement();
+        if (enc) setEncouragement(enc);
       } catch (e) {
-        console.error('[weekly] load error', e);
+        console.warn('[weekly] loadStats 降级到 Mock', e);
       } finally {
         setLoading(false);
+        setSwitchingWeek(false);
       }
     },
-    [childId],
+    [childId, currentChild?.childName],
   );
 
   useEffect(() => {
@@ -113,9 +138,14 @@ export default function WeeklyReportPage() {
     [weekStart, weekEnd],
   );
 
+  const aiSummary = useMemo(
+    () => stats ? generateAISummary({ stats, childName: currentChild?.childName }) : null,
+    [stats, currentChild?.childName],
+  );
+
   // 7 天（周一到周日）
   const weekDays = useMemo(() => {
-    const arr: DailyStats[] = [];
+    const arr: DayStats[] = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(weekStart);
       d.setDate(d.getDate() + i);
@@ -162,7 +192,7 @@ export default function WeeklyReportPage() {
         })
         .catch(() => {});
     } else {
-      alert.alert('提示', '当前平台不支持系统分享，已复制文字到剪贴板（开发中）');
+      alert.alert('提示', MSG.ShareNotSupported);
     }
   };
 
@@ -187,12 +217,7 @@ export default function WeeklyReportPage() {
           onBack={() => router.back()}
         />
         <View style={styles.empty}>
-          <Text style={styles.emptyEmoji}>📅</Text>
-          <Text style={styles.emptyTitle}>本周还没有数据</Text>
-          <Text style={styles.emptyDesc}>陪伴孩子多互动吧！</Text>
-          <Text style={styles.emptyTip}>
-            周一 - 周日的打卡、情绪、对话都会汇总到这里
-          </Text>
+          <ScenarioEmpty {...EMPTY_SCENARIOS.weeklyReport} />
         </View>
       </SafeAreaView>
     );
@@ -209,6 +234,11 @@ export default function WeeklyReportPage() {
       />
 
       <ScrollView contentContainerStyle={styles.scroll}>
+        {/* AI 周报总结 */}
+        {aiSummary ? (
+          <AISummaryCard paragraphs={aiSummary.paragraphs} />
+        ) : null}
+
         {/* 周报头部 */}
         <View style={styles.heroCard}>
           <View style={styles.heroTop}>
@@ -302,7 +332,7 @@ export default function WeeklyReportPage() {
                     isToday && styles.dayCellToday,
                   ]}
                   activeOpacity={0.7}
-                  onPress={() => alert.alert(d.date, '该日打卡详情开发中')}
+                  onPress={() => alert.alert(d.date, MSG.DayDetailDev)}
                 >
                   <Text style={[styles.dayLabel, isToday && styles.dayLabelToday]}>
                     周{dayLabel}
@@ -370,7 +400,7 @@ export default function WeeklyReportPage() {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.monthLink}
-            onPress={() => alert.alert('提示', '月报功能开发中')}
+            onPress={() => alert.alert('提示', MSG.MonthReportDev)}
           >
             <Text style={styles.monthLinkText}>查看完整月报 →</Text>
           </TouchableOpacity>
@@ -388,6 +418,8 @@ export default function WeeklyReportPage() {
           setPickerOpen(false);
         }}
       />
+
+      <PageLoading visible={switchingWeek} text="加载中..." />
     </SafeAreaView>
   );
 }
@@ -411,7 +443,7 @@ function Header({
       <TouchableOpacity onPress={onBack} hitSlop={10}>
         <Text style={styles.backArrow}>←</Text>
       </TouchableOpacity>
-      <Text style={styles.headerTitle}>成长周报</Text>
+      <Text style={styles.headerTitle}>{PAGE_TITLE.WeeklyReport}</Text>
       <TouchableOpacity onPress={onPick} hitSlop={10}>
         <Text style={styles.headerIcon}>📅</Text>
       </TouchableOpacity>

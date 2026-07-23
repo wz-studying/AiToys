@@ -271,6 +271,11 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 6,
   },
+  optionalHint: {
+    fontSize: 12,
+    color: '#999',
+    fontWeight: '400',
+  },
   genderContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
