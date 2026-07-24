@@ -36,7 +36,7 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
     checkIn,
     isSubmitting,
   } = useHabitStore();
-  const { addPoints } = usePointsStore();
+  const { addPoints, addLocalTransaction } = usePointsStore();
 
   useFocusEffect(
     useCallback(() => {
@@ -54,6 +54,13 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
         const task = tasks.find(t => t.id === taskId);
         const points = task?.rewardPoints || 10;
         await addPoints(currentChild.id, points, `完成任务：${task?.taskName || '习惯任务'}`);
+        // 同步追加一条本地流水（积分页明细立即可见）
+        addLocalTransaction({
+          childId: currentChild.id,
+          amount: points,
+          type: 'TASK_REWARD',
+          remark: `完成任务：${task?.taskName || '习惯任务'}`,
+        });
       }
       alert.show('打卡成功', '积分已到账，继续保持！');
     }

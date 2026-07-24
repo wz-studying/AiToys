@@ -332,7 +332,7 @@ export default function WeeklyReportPage() {
                     isToday && styles.dayCellToday,
                   ]}
                   activeOpacity={0.7}
-                  onPress={() => alert.alert(d.date, MSG.DayDetailDev)}
+                  onPress={() => router.push(`/habit/day/${d.date}` as any)}
                 >
                   <Text style={[styles.dayLabel, isToday && styles.dayLabelToday]}>
                     周{dayLabel}
@@ -400,7 +400,7 @@ export default function WeeklyReportPage() {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.monthLink}
-            onPress={() => alert.alert('提示', MSG.MonthReportDev)}
+            onPress={() => router.push('/reports/monthly' as any)}
           >
             <Text style={styles.monthLinkText}>查看完整月报 →</Text>
           </TouchableOpacity>

@@ -60,7 +60,7 @@ export function formatPoints(points: number): string {
 export const pointsApi = {
   /** 获取儿童积分 */
   getPoints: (childId: number) =>
-    apiClient.get<ApiResponse<PointsAccount>>(`/points/child/${childId}`),
+    apiClient.get<ApiResponse<PointsAccount>>(`/children/${childId}/points`),
 
   /** 增加积分 */
   addPoints: (childId: number, amount: number, remark?: string) =>
@@ -73,7 +73,7 @@ export const pointsApi = {
   /** 获取积分流水 */
   getTransactions: (childId: number, page = 1, pageSize = 20) =>
     apiClient.get<ApiPageResponse<PointsTransaction>>(
-      `/points/child/${childId}/transactions`,
+      `/children/${childId}/points/transactions`,
       { page, pageSize }
     ),
 
@@ -81,7 +81,7 @@ export const pointsApi = {
   getWeeklyPoints: async (childId: number, weekStart: string): Promise<number> => {
     try {
       const res = await apiClient.get<ApiPageResponse<PointsTransaction>>(
-        `/points/child/${childId}/transactions`,
+        `/children/${childId}/points/transactions`,
         { page: 1, pageSize: 100 }
       );
       const transactions = res.data?.items || [];
@@ -109,7 +109,7 @@ export const pointsApi = {
   getTodayPoints: async (childId: number): Promise<number> => {
     try {
       const res = await apiClient.get<ApiPageResponse<PointsTransaction>>(
-        `/points/child/${childId}/transactions`,
+        `/children/${childId}/points/transactions`,
         { page: 1, pageSize: 50 }
       );
       const transactions = res.data?.items || [];

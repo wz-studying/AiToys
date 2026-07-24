@@ -85,7 +85,6 @@ async function request<T>(endpoint: string, config: RequestConfig = {}): Promise
       } catch {
         // 响应不是 JSON，使用默认错误信息
       }
-      console.warn(`[API] ${method} ${endpoint} failed:`, response.status);
       throw new ApiError(response.status, errMsg);
     }
 
@@ -118,9 +117,14 @@ async function request<T>(endpoint: string, config: RequestConfig = {}): Promise
 
 // API请求封装
 export const apiClient = {
-  get<T>(endpoint: string, params?: Record<string, string | number>): Promise<T> {
+  get<T>(endpoint: string, params?: Record<string, string | number | undefined>): Promise<T> {
     const queryString = params
-      ? '?' + new URLSearchParams(params as Record<string, string>).toString()
+      ? '?' + new URLSearchParams(
+          Object.fromEntries(
+            Object.entries(params as Record<string, string | number | undefined>)
+              .filter(([, v]) => v !== undefined && v !== null && v !== '')
+          )
+        ).toString()
       : '';
     return request<T>(`${endpoint}${queryString}`, { method: 'GET' });
   },

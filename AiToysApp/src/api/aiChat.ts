@@ -17,7 +17,7 @@
  *   GET    /messages/session/:sessionId          会话消息列表
  *
  * 实际请求路径前缀 = API_BASE_URL（默认 /api/v1）
- *  - 规范路径：fetch(`${API_BASE_URL}/chat/sessions`)
+ *  - 规范路径：fetch(`${API_BASE_URL}/sessions`)
  *  - 兼容路径：fetch(`${API_BASE_URL}/sessions/${id}`)
  */
 
@@ -126,8 +126,7 @@ export const sessionApi = {
   },
 
   /**
-   * 规范端点: GET /api/chat/sessions?child_id=&page=&size=&date=
-   * 后端未实现时回退到 /sessions/child/:childId
+   * 规范端点: GET /api/sessions?child_id=&offset=&limit=
    *
    * 字段映射（前端 ↔ 数据库）：
    *  - title         ↔ chat_session.title
@@ -135,11 +134,10 @@ export const sessionApi = {
    *  - messageCount  ↔ COUNT(chat_message.id)（按 session_id 聚合）
    *  - deviceName    ↔ devices.device_name（JOIN devices ON session.device_id）
    *
-   * 查询参数：
+   * 查询参数（对齐后端 ListSessions → SessionListReq）：
    *  - child_id  必填，儿童 ID
-   *  - date      可选，YYYY-MM-DD，按日期筛选
-   *  - page      可选，默认 1
-   *  - size      可选，默认 20
+   *  - offset    可选，默认 0
+   *  - limit     可选，默认 20，最大 200
    */
   getSessionsPaged: async (params: {
     childId: number | string;
@@ -148,29 +146,31 @@ export const sessionApi = {
     /** YYYY-MM-DD */
     date?: string;
   }): Promise<SessionListPage> => {
+    const page = params.page ?? 1;
+    const size = params.size ?? 20;
+    const offset = (page - 1) * size;
+    const limit = size;
+
     try {
       const r: any = await apiClient.get<SessionListPage | { list: any[]; total: number; page: number; size: number }>(
-        '/chat/sessions',
+        '/sessions',
         {
           child_id: String(params.childId),
-          page: params.page ?? 1,
-          size: params.size ?? 20,
-          date: params.date,
+          offset,
+          limit,
         } as any,
       );
       const data: any = (r as any).data ?? r;
       return {
         list: data?.list || [],
         total: Number(data?.total ?? 0),
-        page: Number(data?.page ?? 1),
-        size: Number(data?.size ?? params.size ?? 20),
+        page: Number(data?.page ?? page),
+        size: Number(data?.size ?? size),
       };
     } catch {
       // 回退：拿到列表后用 messageCount 默认 0
-      const list = await sessionApi.getChildSessions(params.childId, (params.page ?? 1) * (params.size ?? 20));
-      const page = params.page ?? 1;
-      const size = params.size ?? 20;
-      const start = (page - 1) * size;
+      const list = await sessionApi.getChildSessions(params.childId, limit);
+      const start = offset;
       const slice = list.slice(start, start + size).map((c) => ({
         id: c.id,
         title: c.title ?? null,

@@ -488,11 +488,17 @@ function MedalDetailModal({ visible, medal, onClose }: MedalDetailModalProps) {
     >
       <Pressable style={styles.modalMask} onPress={onClose}>
         <View style={styles.modalContent}>
-          <Pressable onPress={e => e.stopPropagation()}>
-            <TouchableOpacity style={styles.modalClose} onPress={onClose}>
-              <Text style={styles.modalCloseText}>✕</Text>
-            </TouchableOpacity>
+          {/* 右上角关闭按钮 - 作为 modalContent 直接子级，确保绝对定位锚定 */}
+          <TouchableOpacity
+            style={styles.modalClose}
+            onPress={onClose}
+            hitSlop={10}
+          >
+            <Text style={styles.modalCloseText}>✕</Text>
+          </TouchableOpacity>
 
+          {/* 内容容器 - 拦截点击防止冒泡到遮罩关闭 */}
+          <Pressable onPress={() => {}}>
             {/* 大图标 */}
             <View style={[styles.detailMedalCircle, { backgroundColor: theme.bg }]}>
               <View
@@ -570,25 +576,32 @@ function CelebrationModal({ visible, medal, onClose }: CelebrationModalProps) {
           exiting={FadeOut.duration(300)}
           style={styles.celebrationContent}
         >
-          <Pressable onPress={e => e.stopPropagation()}>
-            <Text style={styles.celebrationEmoji}>🎊</Text>
-            <Text style={styles.celebrationTitle}>新勋章解锁!</Text>
+          {/* 右上角关闭按钮 - 与详情弹窗保持一致 */}
+          <TouchableOpacity
+            style={styles.celebrationClose}
+            onPress={onClose}
+            hitSlop={10}
+          >
+            <Text style={styles.celebrationCloseText}>✕</Text>
+          </TouchableOpacity>
 
-            <View style={[styles.celebrationMedal, { backgroundColor: theme.bg }]}>
-              <View
-                style={[styles.celebrationMedalInner, { backgroundColor: theme.accent }]}
-              >
-                <Text style={styles.celebrationMedalIcon}>{medal.icon}</Text>
-              </View>
+          <Text style={styles.celebrationEmoji}>🎊</Text>
+          <Text style={styles.celebrationTitle}>新勋章解锁!</Text>
+
+          <View style={[styles.celebrationMedal, { backgroundColor: theme.bg }]}>
+            <View
+              style={[styles.celebrationMedalInner, { backgroundColor: theme.accent }]}
+            >
+              <Text style={styles.celebrationMedalIcon}>{medal.icon}</Text>
             </View>
+          </View>
 
-            <Text style={styles.celebrationName}>{medal.name}</Text>
-            <Text style={styles.celebrationDesc}>{medal.description}</Text>
+          <Text style={styles.celebrationName}>{medal.name}</Text>
+          <Text style={styles.celebrationDesc}>{medal.description}</Text>
 
-            <TouchableOpacity style={styles.celebrationBtn} onPress={onClose}>
-              <Text style={styles.celebrationBtnText}>太棒了!</Text>
-            </TouchableOpacity>
-          </Pressable>
+          <TouchableOpacity style={styles.celebrationBtn} onPress={onClose}>
+            <Text style={styles.celebrationBtnText}>太棒了!</Text>
+          </TouchableOpacity>
         </Animated.View>
       </Pressable>
     </Modal>
@@ -877,21 +890,38 @@ const styles = StyleSheet.create({
     width: '85%',
     maxWidth: 340,
     alignItems: 'center',
+    // 显式声明相对定位，确保内部绝对定位的关闭按钮锚定到弹窗本身
+    position: 'relative',
   },
   modalClose: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: '#F3F4F6',
     alignItems: 'center',
     justifyContent: 'center',
+    // 提升层级，避免被其他内容遮挡
+    zIndex: 10,
+    // 轻微阴影让按钮更清晰
+    ...Platform.select({
+      web: { boxShadow: '0 1px 3px rgba(15, 23, 42, 0.12)' },
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+        elevation: 2,
+      },
+    }),
   },
   modalCloseText: {
     fontSize: 16,
-    color: '#6B7280',
+    color: '#4B5563',
+    fontWeight: '600',
+    lineHeight: 18,
   },
   detailMedalCircle: {
     width: 100,
@@ -981,6 +1011,36 @@ const styles = StyleSheet.create({
     width: '85%',
     maxWidth: 320,
     alignItems: 'center',
+    // 显式声明相对定位，锚定右上角关闭按钮
+    position: 'relative',
+  },
+  celebrationClose: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    ...Platform.select({
+      web: { boxShadow: '0 1px 3px rgba(15, 23, 42, 0.12)' },
+      default: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+        elevation: 2,
+      },
+    }),
+  },
+  celebrationCloseText: {
+    fontSize: 16,
+    color: '#4B5563',
+    fontWeight: '600',
+    lineHeight: 18,
   },
   celebrationEmoji: {
     fontSize: 56,

@@ -17,6 +17,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   Text,
@@ -30,7 +31,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAuthStore, useChildStore } from '@/store';
+import { useFocusEffect } from 'expo-router';
+import { useAuthStore, useChildStore, useAlertStore } from '@/store';
 import {
   dashboardApi,
   EMOTION_META,
@@ -41,6 +43,7 @@ import { pointsApi } from '@/api/points';
 import { alert as dialog } from '@/store/useDialogStore';
 import { SkeletonCard } from '@/components/common/Skeleton';
 import { PageLoading } from '@/components/common/PageLoading';
+import { AlertBanner } from '@/components/common/AlertBanner';
 import { useAchievementWatcher } from '@/hooks/useAchievementWatcher';
 import { AchievementUnlockModal } from '@/components/common/AchievementUnlockModal';
 
@@ -171,6 +174,8 @@ export default function HomeScreen() {
   // ===== hooks 集中区 =====
   const { isLoggedIn, user } = useAuthStore();
   const { children, currentChild, fetchChildren, selectChild } = useChildStore();
+  // 预警：与首页中部横幅 / 我的页面 / 预警详情共用同一份 store
+  const { unreadCount, fetchAlerts } = useAlertStore();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -190,7 +195,6 @@ export default function HomeScreen() {
     note?: string;
     recordedAt: string;
   } | null>(null);
-  const [unreadCount, setUnreadCount] = useState<number>(0);
   const [device, setDevice] = useState<DeviceSummary | null>(null);
 
   // ===== 加载函数 =====
@@ -204,10 +208,9 @@ export default function HomeScreen() {
       const cid = currentChild.id;
       const date = formatDateParam();
       try {
-        const [stats, habit, count, dev, todayPts] = await Promise.all([
+        const [stats, habit, dev, todayPts] = await Promise.all([
           dashboardApi.getDailyStats(cid, date),
           dashboardApi.getHabitSummary(cid),
-          dashboardApi.getUnreadAlertCount(cid),
           dashboardApi.getActiveDevice(cid),
           pointsApi.getTodayPoints(cid),
         ]);
@@ -221,17 +224,40 @@ export default function HomeScreen() {
           setHabitSummary(null);
         }
 
+        // 情绪数据：后端 stats 可能未实现（会走 mock 给个随机情绪），
+        // 优先使用情绪记录页写入的本地缓存（与 emotion/index.tsx 共享同一份 AsyncStorage），
+        // 保证从情绪页保存返回后首页能立即看到。
+        let localEmotion: { tag: keyof typeof EMOTION_META; note?: string; recordedAt: string } | null = null;
+        try {
+          const raw = await AsyncStorage.getItem(`@emotion_records_${cid}`);
+          if (raw) {
+            const list = JSON.parse(raw) as Array<{
+              tag: keyof typeof EMOTION_META;
+              note?: string;
+              recordedAt: string;
+            }>;
+            const todayStr = date;
+            localEmotion =
+              list.find((r) => (r.recordedAt ?? '').slice(0, 10) === todayStr) ?? null;
+          }
+        } catch {
+          /* ignore */
+        }
+
         if (stats) {
           setTodayPoints(stats.todayPoints ?? todayPts ?? 0);
-          setEmotion(stats.emotion ?? null);
+          // 本地有今日情绪记录就以本地为准；否则用后端返回
+          setEmotion(localEmotion ?? stats.emotion ?? null);
         } else {
           // 接口未实现时使用今日积分
           setTodayPoints(todayPts ?? habit?.totalPoints ?? 0);
-          setEmotion(null);
+          setEmotion(localEmotion);
         }
 
-        setUnreadCount(count);
         setDevice(buildDeviceSummary(dev));
+        // 预警：与中部横幅 / 我的页面 / 详情页共用同一份 store
+        // 拉取后 store 内的 unreadCount 自动更新，UI 自动重渲
+        await fetchAlerts(cid);
       } catch (e) {
         console.error('[Home] loadAll error', e);
       } finally {
@@ -239,7 +265,7 @@ export default function HomeScreen() {
         setRefreshing(false);
       }
     },
-    [currentChild]
+    [currentChild, fetchAlerts]
   );
 
   // 初始化拉取儿童列表
@@ -262,6 +288,15 @@ export default function HomeScreen() {
       loadAll(true);
     }
   }, [currentChild, loadAll]);
+
+  // 从其他页面返回时（例如情绪记录页保存后返回），重新刷新一次，确保情绪数据同步
+  useFocusEffect(
+    useCallback(() => {
+      if (currentChild) {
+        loadAll(false);
+      }
+    }, [currentChild, loadAll])
+  );
 
   // ===== 操作 =====
   const onRefresh = useCallback(() => {
@@ -486,16 +521,8 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* ====== 预警横幅 ====== */}
-        {unreadCount > 0 ? (
-          <TouchableOpacity style={styles.alertBanner} onPress={goAlerts}>
-            <Text style={styles.alertBannerIcon}>⚠️</Text>
-            <Text style={styles.alertBannerText} numberOfLines={1}>
-              您有 {unreadCount} 条未读预警提醒
-            </Text>
-            <Text style={styles.alertBannerArrow}>›</Text>
-          </TouchableOpacity>
-        ) : null}
+        {/* ====== 预警横幅（统一组件：与我的页面、详情页共用同一 store） ====== */}
+        <AlertBanner />
 
         {/* ====== 快捷入口 ====== */}
         <View style={styles.quickGrid}>
@@ -841,22 +868,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FF9500',
   },
-
-  // ===== 预警横幅 =====
-  alertBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF5E6',
-    marginHorizontal: 16,
-    marginBottom: 12,
-    padding: 12,
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF9500',
-  },
-  alertBannerIcon: { fontSize: 18, marginRight: 8 },
-  alertBannerText: { flex: 1, fontSize: 14, color: '#7A4A00', fontWeight: '500' },
-  alertBannerArrow: { fontSize: 18, color: '#FF9500', fontWeight: '700' },
 
   // ===== 快捷入口 =====
   quickGrid: {

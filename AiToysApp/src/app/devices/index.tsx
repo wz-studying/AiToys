@@ -25,6 +25,10 @@ import {
   TouchableOpacity,
   RefreshControl,
   Platform,
+  Modal,
+  TextInput,
+  Pressable,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useDeviceStore, useChildStore, useAuthStore, alert } from '@/store';
@@ -35,7 +39,7 @@ import {
 } from '@/api/device';
 import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/ScenarioEmpty';
 import { SkeletonList } from '@/components/common/Skeleton';
-import { PAGE_TITLE, MSG } from '@/copy/messages';
+import { PAGE_TITLE, MSG, BTN } from '@/copy/messages';
 import { Button, PageHeader } from '@/components/ui';
 import type { ChildListItem } from '@/api/child';
 
@@ -49,7 +53,7 @@ const POLL_INTERVAL = 30_000;
 
 export default function DevicesPage() {
   const router = useRouter();
-  const { devices, isLoading, fetchDevices, unbindDevice } = useDeviceStore();
+  const { devices, isLoading, fetchDevices, unbindDevice, updateDevice } = useDeviceStore();
   const { children, currentChild, fetchChildren, selectChild } = useChildStore();
   const { user } = useAuthStore();
 
@@ -59,6 +63,12 @@ export default function DevicesPage() {
   );
   const [pollTick, setPollTick] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // 重命名弹窗状态
+  const [renameTarget, setRenameTarget] = useState<DeviceListItem | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const [renameSubmitting, setRenameSubmitting] = useState(false);
+  const renameInputRef = useRef<TextInput>(null);
 
   // ===== 数据加载 =====
   const loadData = useCallback(async () => {
@@ -133,6 +143,50 @@ export default function DevicesPage() {
       },
     );
   };
+
+  // ===== 重命名 =====
+  const openRename = useCallback((device: DeviceListItem) => {
+    setRenameTarget(device);
+    setRenameText(device.deviceName || '');
+  }, []);
+
+  const closeRename = useCallback(() => {
+    if (renameSubmitting) return;
+    setRenameTarget(null);
+    setRenameText('');
+  }, [renameSubmitting]);
+
+  const submitRename = useCallback(async () => {
+    if (!renameTarget) return;
+    const trimmed = renameText.trim();
+    if (!trimmed) {
+      alert.alert('提示', MSG.DeviceRenameNameRequired);
+      return;
+    }
+    if (trimmed === renameTarget.deviceName) {
+      // 名称未变化，直接关闭
+      closeRename();
+      return;
+    }
+    setRenameSubmitting(true);
+    try {
+      const ok = await updateDevice({
+        id: renameTarget.id,
+        deviceName: trimmed,
+      });
+      if (ok) {
+        alert.alert('成功', MSG.DeviceRenameSuccess.replace('{name}', trimmed));
+        closeRename();
+        await fetchDevices();
+      } else {
+        alert.alert('失败', MSG.DeviceRenameFailed);
+      }
+    } catch {
+      alert.alert('失败', MSG.DeviceRenameFailed);
+    } finally {
+      setRenameSubmitting(false);
+    }
+  }, [renameTarget, renameText, updateDevice, fetchDevices, closeRename]);
 
   // ===== 过滤：当前孩子名下的设备 =====
   const filtered = filterChildId
@@ -237,6 +291,12 @@ export default function DevicesPage() {
             <Text style={styles.editBtnText}>✏️ 编辑</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            style={[styles.actionBtn, styles.renameBtn]}
+            onPress={() => openRename(item)}
+          >
+            <Text style={styles.renameBtnText}>✏️ 重命名</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             style={[styles.actionBtn, styles.unbindBtn]}
             onPress={() => handleUnbind(item)}
           >
@@ -333,6 +393,66 @@ export default function DevicesPage() {
           <Text style={styles.bottomLink}>设备常见问题 ›</Text>
         </TouchableOpacity>
       </View>
+
+      {/* 重命名弹窗 */}
+      <Modal
+        visible={!!renameTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={closeRename}
+      >
+        <Pressable style={styles.renameMask} onPress={closeRename}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.renameKbWrapper}
+          >
+            <Pressable style={styles.renamePanel} onPress={() => {}}>
+              <Text style={styles.renameTitle}>{MSG.DeviceRenameTitle}</Text>
+              <Text style={styles.renameSubtitle} numberOfLines={1}>
+                {renameTarget?.deviceName}
+              </Text>
+
+              <TextInput
+                ref={renameInputRef}
+                style={styles.renameInput}
+                value={renameText}
+                onChangeText={setRenameText}
+                placeholder={MSG.DeviceRenamePlaceholder}
+                placeholderTextColor="#9CA3AF"
+                maxLength={30}
+                editable={!renameSubmitting}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={submitRename}
+              />
+              <Text style={styles.renameCounter}>{renameText.length}/30</Text>
+
+              <View style={styles.renameBtnRow}>
+                <TouchableOpacity
+                  style={[styles.renameModalBtn, styles.renameCancelBtn]}
+                  onPress={closeRename}
+                  disabled={renameSubmitting}
+                >
+                  <Text style={styles.renameCancelText}>{MSG.Cancel}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.renameModalBtn,
+                    styles.renameConfirmBtn,
+                    renameSubmitting && styles.renameConfirmBtnDisabled,
+                  ]}
+                  onPress={submitRename}
+                  disabled={renameSubmitting}
+                >
+                  <Text style={styles.renameConfirmText}>
+                    {renameSubmitting ? '保存中...' : MSG.Save}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </KeyboardAvoidingView>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -476,8 +596,89 @@ const styles = StyleSheet.create({
   },
   editBtn: { backgroundColor: '#F3F4F6' },
   editBtnText: { color: '#0F172A', fontSize: 14, fontWeight: '600' },
+  renameBtn: { backgroundColor: '#E8F2FF' },
+  renameBtnText: { color: '#007AFF', fontSize: 14, fontWeight: '600' },
   unbindBtn: { backgroundColor: '#FFF1F1' },
   unbindBtnText: { color: '#FF3B30', fontSize: 14, fontWeight: '600' },
+
+  // 重命名弹窗
+  renameMask: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  renameKbWrapper: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  renamePanel: {
+    width: '85%',
+    maxWidth: 340,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 22,
+  },
+  renameTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0F172A',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  renameSubtitle: {
+    fontSize: 12,
+    color: '#9AA3B2',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  renameInput: {
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 14,
+    fontSize: 15,
+    color: '#0F172A',
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  renameCounter: {
+    fontSize: 11,
+    color: '#9AA3B2',
+    textAlign: 'right',
+    marginTop: 6,
+    marginBottom: 18,
+  },
+  renameBtnRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  renameModalBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  renameCancelBtn: {
+    backgroundColor: '#F3F4F6',
+  },
+  renameCancelText: {
+    color: '#6B7280',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  renameConfirmBtn: {
+    backgroundColor: '#007AFF',
+  },
+  renameConfirmBtnDisabled: {
+    opacity: 0.6,
+  },
+  renameConfirmText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '600',
+  },
 
   skeletonLine: {
     height: 14,

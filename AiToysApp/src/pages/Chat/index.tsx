@@ -26,17 +26,21 @@ import {
   Modal,
   Pressable,
   SafeAreaView,
+  TextInput,
+  ActivityIndicator,
+  StyleSheet,
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
+import { toast } from '@/store/useToastStore';
 import { listStyles } from './styles';
 import { useSessionList } from './hooks/useSessionList';
 import { useSessionStats } from './hooks/useSessionStats';
 import { SessionCard } from './components/SessionCard';
 import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
 import { SkeletonList, SkeletonCard } from '@/components/common/Skeleton';
-import type { ChatSession } from './api';
+import { chatApi, type ChatSession } from './api';
 import { formatYmd } from './utils';
 
 // ===== 日期筛选 preset =====
@@ -111,12 +115,16 @@ export default function ChatListScreen() {
     refresh,
     selectedDate,
     setDate,
+    updateSession,
   } = useSessionList(childId);
 
   const { stats } = useSessionStats(childId);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [activePreset, setActivePreset] = useState<Preset>('all');
+  const [renameTarget, setRenameTarget] = useState<ChatSession | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const [renaming, setRenaming] = useState(false);
 
   // ===== 操作 =====
   const openSession = useCallback(
@@ -141,11 +149,54 @@ export default function ChatListScreen() {
     setDate(null);
   }, [setDate]);
 
+  const openRename = useCallback((s: ChatSession) => {
+    setRenameTarget(s);
+    setRenameText(s.title || '');
+  }, []);
+
+  const closeRename = useCallback(() => {
+    if (renaming) return;
+    setRenameTarget(null);
+    setRenameText('');
+  }, [renaming]);
+
+  const submitRename = useCallback(async () => {
+    if (!renameTarget) return;
+    const trimmed = renameText.trim();
+    if (!trimmed) {
+      toast.warning('标题不能为空', '请输入对话名称');
+      return;
+    }
+    if (trimmed.length > 30) {
+      toast.warning('标题过长', '最多 30 个字符');
+      return;
+    }
+    setRenaming(true);
+    try {
+      const finalTitle = await chatApi.renameSession({
+        sessionId: renameTarget.id,
+        title: trimmed,
+      });
+      updateSession(renameTarget.id, { title: finalTitle });
+      toast.success('重命名成功');
+      setRenameTarget(null);
+      setRenameText('');
+    } catch {
+      toast.error('重命名失败', '请稍后再试');
+    } finally {
+      setRenaming(false);
+    }
+  }, [renameTarget, renameText, updateSession]);
+
   const renderItem = useCallback(
     ({ item }: { item: ChatSession }) => (
-      <SessionCard session={item} onPress={() => openSession(item)} />
+      <SessionCard
+        session={item}
+        onPress={() => openSession(item)}
+        onLongPress={() => openRename(item)}
+      />
     ),
-    [openSession],
+    [openSession, openRename],
   );
 
   const filterLabel = useMemo(() => {
@@ -395,6 +446,65 @@ export default function ChatListScreen() {
           </View>
         </Pressable>
       </Modal>
+
+      {/* 重命名 Modal */}
+      <Modal
+        visible={!!renameTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={closeRename}
+        statusBarTranslucent
+      >
+        <Pressable style={renameStyles.mask} onPress={closeRename}>
+          <Pressable style={renameStyles.sheet} onPress={(e) => e.stopPropagation()}>
+            <Text style={renameStyles.title}>重命名对话</Text>
+            <TextInput
+              style={renameStyles.input}
+              value={renameText}
+              onChangeText={setRenameText}
+              placeholder="为这次对话起个名字"
+              placeholderTextColor="#9AA3B2"
+              maxLength={30}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={submitRename}
+              editable={!renaming}
+            />
+            <View style={renameStyles.counterRow}>
+              <Text style={renameStyles.counter}>
+                {renameText.length}/30
+              </Text>
+              {!renameTarget?.title && renameText.trim().length === 0 ? (
+                <Text style={renameStyles.hint}>留空将保持"未命名对话"</Text>
+              ) : null}
+            </View>
+            <View style={renameStyles.actions}>
+              <TouchableOpacity
+                style={[renameStyles.btn, renameStyles.btnCancel]}
+                onPress={closeRename}
+                disabled={renaming}
+              >
+                <Text style={renameStyles.btnCancelText}>取消</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  renameStyles.btn,
+                  renameStyles.btnConfirm,
+                  renaming && renameStyles.btnDisabled,
+                ]}
+                onPress={submitRename}
+                disabled={renaming}
+              >
+                {renaming ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <Text style={renameStyles.btnConfirmText}>保存</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -420,3 +530,91 @@ function detailBtn() {
 function StyleSheetHairline() {
   return Platform.OS === 'web' ? 1 : 1;
 }
+
+const renameStyles = StyleSheet.create({
+  mask: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    padding: 20,
+    ...Platform.select({
+      web: { boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
+      default: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.2,
+        shadowRadius: 16,
+        elevation: 8,
+      },
+    }),
+  },
+  title: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 14,
+  },
+  input: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  counterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  counter: {
+    fontSize: 11,
+    color: '#9AA3B2',
+  },
+  hint: {
+    fontSize: 11,
+    color: '#9AA3B2',
+    fontStyle: 'italic',
+  },
+  actions: {
+    flexDirection: 'row',
+    marginTop: 16,
+  },
+  btn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnCancel: {
+    backgroundColor: '#F3F4F6',
+    marginRight: 8,
+  },
+  btnConfirm: {
+    backgroundColor: '#007AFF',
+    marginLeft: 8,
+  },
+  btnDisabled: { opacity: 0.7 },
+  btnCancelText: {
+    fontSize: 15,
+    color: '#374151',
+    fontWeight: '500',
+  },
+  btnConfirmText: {
+    fontSize: 15,
+    color: '#fff',
+    fontWeight: '600',
+  },
+});

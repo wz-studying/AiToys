@@ -13,10 +13,21 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Loading, EmptyState } from '@/components/common';
+import { Button, PageLoading } from '@/components/common';
+import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
+import { SkeletonList } from '@/components/common/Skeleton';
 import { useChildStore, alert } from '@/store';
 import { getGenderLabel, calculateAge } from '@/api/child';
+import { PAGE_TITLE } from '@/copy/messages';
 import type { ChildListItem } from '@/api/child';
+import {
+  palette,
+  radius,
+  spacing,
+  fontSize,
+  fontWeight,
+  shadow,
+} from '@/styles/designTokens';
 
 export default function ChildManagePage() {
   const router = useRouter();
@@ -66,6 +77,11 @@ export default function ChildManagePage() {
     }
   };
 
+  const getStatusBadge = (item: ChildListItem) => {
+    // 暂无 status 字段，暂时用占位颜色
+    return { label: '正常', color: palette.success, bg: palette.successLight };
+  };
+
   const renderChild = ({ item }: { item: ChildListItem }) => (
     <TouchableOpacity
       style={[
@@ -110,8 +126,13 @@ export default function ChildManagePage() {
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <Text style={styles.backText}>‹</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>儿童档案</Text>
-        <View style={styles.placeholder} />
+        <Text style={styles.headerTitle}>{PAGE_TITLE.ChildManage ?? '儿童管理'}</Text>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={() => router.push('/ChildManage/create' as any)}
+        >
+          <Text style={styles.addBtnText}>＋</Text>
+        </TouchableOpacity>
       </View>
 
       <FlatList
@@ -120,10 +141,12 @@ export default function ChildManagePage() {
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
-          <EmptyState
+          <ScenarioEmpty
             icon="👶"
-            title="暂无儿童档案"
-            description="点击下方按钮添加儿童的档案"
+            title="还没有添加儿童"
+            description="点击下方按钮添加孩子的档案吧"
+            actionText="添加儿童档案"
+            onAction={() => router.push('/ChildManage/create' as any)}
           />
         }
         refreshControl={
@@ -139,7 +162,7 @@ export default function ChildManagePage() {
         />
       </View>
 
-      {isLoading && <Loading />}
+      {isLoading && <PageLoading visible={isLoading} text="加载中..." />}
     </SafeAreaView>
   );
 }
@@ -175,8 +198,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#333',
   },
-  placeholder: {
+  addBtn: {
     width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addBtnText: {
+    color: palette.text.inverse,
+    fontSize: 22,
+    fontWeight: '300',
+    lineHeight: 24,
   },
   listContent: {
     padding: 12,

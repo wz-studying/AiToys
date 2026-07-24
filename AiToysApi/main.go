@@ -238,12 +238,21 @@ func main() {
 	api.GET("/records/today-summary", recordHandler.GetTodaySummary)
 	api.GET("/records/calendar/:year/:month", recordHandler.GetMonthCalendar)
 
-	// 积分路由
+	// 积分路由（注意：Gin 要求统一参数名，所有 childId → id）
 	pointsHandler := handler.NewChildPointsHandler(pointsSvc)
-	api.GET("/points/child/:childId", pointsHandler.GetPoints)
+	// 积分总览 GET /api/v1/children/:id/points
+	api.GET("/children/:id/points", pointsHandler.GetPoints)
+	// 积分趋势 GET /api/v1/children/:id/points/trend
+	api.GET("/children/:id/points/trend", pointsHandler.GetTrend)
+	// 积分流水 GET /api/v1/children/:id/points/transactions
+	api.GET("/children/:id/points/transactions", pointsHandler.GetTransactions)
+	// 商品兑换 POST /api/v1/children/:id/points/redeem
+	api.POST("/children/:id/points/redeem", pointsHandler.Redeem)
+	// 商品列表 GET /api/v1/points/products
+	api.GET("/points/products", pointsHandler.GetProducts)
+	// 保留旧路由（积分加减，由后端管理员操作）
 	api.POST("/points/add", pointsHandler.AddPoints)
 	api.POST("/points/use", pointsHandler.UsePoints)
-	api.GET("/points/child/:childId/transactions", pointsHandler.GetTransactions)
 
 	// 预警路由
 	alertHandler := handler.NewChildAlertHandler(alertSvc)

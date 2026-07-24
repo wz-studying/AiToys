@@ -10,28 +10,22 @@ import {
   ScrollView,
   TouchableOpacity,
   Modal,
-  TextInput,
-  Platform,
-  KeyboardAvoidingView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAuthStore, useChildStore, useAlertStore, usePointsStore, alert as dialog } from '@/store';
+import { useAuthStore, useChildStore, useAlertStore, usePointsStore, alert } from '@/store';
+import { toastInfo, toastWarning } from '@/utils';
+import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { AlertBanner } from '@/components/common/AlertBanner';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, isLoggedIn, initialize, logout, changePassword, deactivateAccount } = useAuthStore();
+  const { user, isLoggedIn, initialize, logout, deactivateAccount } = useAuthStore();
   const { children, fetchChildren } = useChildStore();
   const { alerts, fetchAlerts } = useAlertStore();
   const { account: pointsAccount, fetchAccount: fetchPoints } = usePointsStore();
 
   const [unread, setUnread] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
-
-  // 修改密码弹窗
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [oldPassword, setOldPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
 
   useEffect(() => {
     initialize();
@@ -55,51 +49,24 @@ export default function ProfileScreen() {
     }
   }, [children]);
 
-  // 修改密码
-  const handleChangePassword = async () => {
-    if (!oldPassword) {
-      dialog.show('提示', '请输入原密码');
-      return;
-    }
-    if (!newPassword || newPassword.length < 6) {
-      dialog.show('提示', '新密码至少6个字符');
-      return;
-    }
-    if (newPassword !== confirmNewPassword) {
-      dialog.show('提示', '两次密码输入不一致');
-      return;
-    }
-
-    const success = await changePassword(oldPassword, newPassword);
-    if (success) {
-      setShowPasswordModal(false);
-      setOldPassword('');
-      setNewPassword('');
-      setConfirmNewPassword('');
-      dialog.show('成功', '密码已修改');
-    } else {
-      dialog.show('修改失败', '请检查原密码是否正确');
-    }
-  };
-
   // 退出登录
   const handleLogout = () => {
     setShowSettings(false);
-    dialog.confirm('退出登录', '确定要退出当前账号吗？', async () => {
-      await logout();
-      router.replace('/Login');
-    });
+        alert.confirm('退出登录', '确定要退出当前账号吗？', async () => {
+          await logout();
+          router.replace('/Login');
+        });
   };
 
   // 注销账号
   const handleDeactivate = () => {
     setShowSettings(false);
-    dialog.confirm('注销账号', '注销后将删除您的所有数据，且无法恢复。确定要注销吗？', async () => {
-      const ok = await deactivateAccount();
-      if (ok) {
-        router.replace('/Login');
-      }
-    });
+        alert.confirm('注销账号', '注销后将删除您的所有数据，且无法恢复。确定要注销吗？', async () => {
+          const ok = await deactivateAccount();
+          if (ok) {
+            router.replace('/Login');
+          }
+        });
   };
 
   // 设置菜单
@@ -109,21 +76,52 @@ export default function ProfileScreen() {
       title: '修改密码',
       onPress: () => {
         setShowSettings(false);
-        setShowPasswordModal(true);
+        router.push('/ChangePassword');
       },
     },
     {
-      icon: '🔄',
-      title: '切换账号',
+      icon: '🔔',
+      title: '通知设置',
       onPress: () => {
         setShowSettings(false);
-        router.push('/AccountSwitch');
+        toastInfo('通知设置功能开发中，敬请期待');
       },
+    },
+    {
+      icon: '📄',
+      title: '用户协议',
+      onPress: () => {
+        setShowSettings(false);
+        alert.confirm('用户协议', '《AiToys 用户服务协议》\n\n服务条款内容...', () => {});
+      },
+    },
+    {
+      icon: '🔒',
+      title: '隐私政策',
+      onPress: () => {
+        setShowSettings(false);
+        alert.confirm('隐私政策', '《AiToys 隐私政策》\n\n我们如何收集和使用您的信息...', () => {});
+      },
+    },
+    {
+      icon: '💡',
+      title: '意见反馈',
+      onPress: () => {
+        setShowSettings(false);
+        router.push('/Feedback');
+      },
+    },
+    {
+      icon: '📱',
+      title: '版本号',
+      subtitle: 'v1.0.0',
+      onPress: () => {},
     },
     {
       icon: '🚪',
       title: '退出登录',
       onPress: handleLogout,
+      danger: true,
     },
     {
       icon: '🗑️',
@@ -173,6 +171,34 @@ export default function ProfileScreen() {
       badge: unread,
     },
   ];
+
+  // 渲染"预警通知"菜单项：当有未读时，在标题下方嵌入统一 AlertBanner（inline 变体），
+  // 这样无论首页还是我的页面，预警内容来源完全一致
+  const renderMenuItem = (item: typeof menuItems[number], index: number) => {
+    const isAlertItem = item.route === '/alerts';
+    return (
+      <View key={index}>
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => router.push(item.route as any)}
+        >
+          <Text style={styles.menuIcon}>{item.icon}</Text>
+          <View style={styles.menuContent}>
+            <Text style={styles.menuTitle}>{item.title}</Text>
+            <Text style={styles.menuSubTitle}>{item.subTitle}</Text>
+          </View>
+          {item.badge && item.badge > 0 ? (
+            <View style={styles.menuBadge}>
+              <Text style={styles.menuBadgeText}>{item.badge > 99 ? '99+' : item.badge}</Text>
+            </View>
+          ) : (
+            <Text style={styles.menuArrow}>›</Text>
+          )}
+        </TouchableOpacity>
+        {isAlertItem ? <AlertBanner variant="inline" /> : null}
+      </View>
+    );
+  };
 
   if (!isLoggedIn) {
     return (
@@ -229,26 +255,7 @@ export default function ProfileScreen() {
 
         {/* 菜单列表 */}
         <View style={styles.menuList}>
-          {menuItems.map((item, index) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.menuItem}
-              onPress={() => router.push(item.route as any)}
-            >
-              <Text style={styles.menuIcon}>{item.icon}</Text>
-              <View style={styles.menuContent}>
-                <Text style={styles.menuTitle}>{item.title}</Text>
-                <Text style={styles.menuSubTitle}>{item.subTitle}</Text>
-              </View>
-              {item.badge && item.badge > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{item.badge > 99 ? '99+' : item.badge}</Text>
-                </View>
-              ) : (
-                <Text style={styles.menuArrow}>›</Text>
-              )}
-            </TouchableOpacity>
-          ))}
+          {menuItems.map((item, index) => renderMenuItem(item, index))}
 
           {/* 分隔 */}
           <View style={styles.menuDivider} />
@@ -286,16 +293,26 @@ export default function ProfileScreen() {
           <View style={styles.settingsSheet}>
             <View style={styles.settingsHandle} />
             <Text style={styles.settingsTitle}>设置</Text>
-            {settingsMenuItems.map((item, index) => (
+            {settingsMenuItems.map((item) => (
               <TouchableOpacity
-                key={index}
+                key={item.title}
                 style={styles.settingsItem}
                 onPress={item.onPress}
               >
                 <Text style={styles.settingsIcon}>{item.icon}</Text>
-                <Text style={[styles.settingsText, item.danger && styles.dangerText]}>
-                  {item.title}
-                </Text>
+                <View style={styles.settingsItemContent}>
+                  <Text
+                    style={[styles.settingsText, item.danger && styles.dangerText]}
+                  >
+                    {item.title}
+                  </Text>
+                  {item.subtitle ? (
+                    <Text style={styles.settingsSubtitle}>{item.subtitle}</Text>
+                  ) : null}
+                </View>
+                {!item.subtitle && (
+                  <Text style={styles.settingsArrow}>›</Text>
+                )}
               </TouchableOpacity>
             ))}
             <TouchableOpacity
@@ -308,66 +325,6 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </Modal>
 
-      {/* 修改密码弹窗 */}
-      <Modal
-        visible={showPasswordModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPasswordModal(false)}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
-          <TouchableOpacity
-            style={styles.modalBackground}
-            activeOpacity={1}
-            onPress={() => setShowPasswordModal(false)}
-          />
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>修改密码</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="请输入原密码"
-              placeholderTextColor="#999"
-              value={oldPassword}
-              onChangeText={setOldPassword}
-              secureTextEntry
-              autoFocus
-            />
-            <TextInput
-              style={styles.modalInput}
-              placeholder="请输入新密码（至少6位）"
-              placeholderTextColor="#999"
-              value={newPassword}
-              onChangeText={setNewPassword}
-              secureTextEntry
-            />
-            <TextInput
-              style={styles.modalInput}
-              placeholder="请再次输入新密码"
-              placeholderTextColor="#999"
-              value={confirmNewPassword}
-              onChangeText={setConfirmNewPassword}
-              secureTextEntry
-            />
-            <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.modalCancelButton}
-                onPress={() => setShowPasswordModal(false)}
-              >
-                <Text style={styles.modalCancelText}>取消</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalConfirmButton}
-                onPress={handleChangePassword}
-              >
-                <Text style={styles.modalConfirmText}>确认</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
     </View>
   );
 }
@@ -375,89 +332,97 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: palette.bg.page,
   },
   scrollContent: {
-    padding: 12,
+    padding: spacing.md,
+    paddingBottom: 80,
   },
   notLoggedCard: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 32,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    padding: spacing.xl,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: spacing.md,
+    ...shadow.medium,
   },
   notLoggedEmoji: {
-    fontSize: 48,
-    marginBottom: 16,
+    fontSize: 56,
+    marginBottom: spacing.md,
   },
   notLoggedTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: spacing.xs,
   },
   notLoggedDesc: {
-    fontSize: 14,
-    color: '#999',
-    marginBottom: 24,
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    marginBottom: spacing.lg,
     textAlign: 'center',
   },
   loginButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 24,
+    backgroundColor: palette.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.pill,
   },
   loginButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
+    color: palette.text.inverse,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
   },
+
+  // 用户卡片
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    ...shadow.light,
   },
   avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#F0F0F0',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: palette.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 14,
+    marginRight: spacing.md,
   },
   avatarText: {
-    fontSize: 26,
+    fontSize: 28,
   },
   userInfo: {
     flex: 1,
   },
   userName: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+    marginBottom: spacing.xxs,
   },
   userMeta: {
-    fontSize: 13,
-    color: '#999',
+    fontSize: fontSize.sm,
+    color: palette.text.tertiary,
   },
   menuArrow: {
-    fontSize: 20,
-    color: '#CCC',
+    fontSize: 22,
+    color: palette.text.tertiary,
+    fontWeight: '300',
   },
-  // 数据统计卡片
+
+  // 统计卡片
   statsCard: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    ...shadow.light,
   },
   statItem: {
     flex: 1,
@@ -465,195 +430,148 @@ const styles = StyleSheet.create({
   },
   statDivider: {
     width: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: palette.border.light,
+    alignSelf: 'stretch',
   },
   statValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 4,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+    marginBottom: spacing.xxs,
   },
   statLabel: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: fontSize.sm,
+    color: palette.text.tertiary,
   },
+
+  // 菜单列表
   menuList: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
     overflow: 'hidden',
+    ...shadow.light,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F5',
+    padding: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.border.light,
   },
   menuIcon: {
     fontSize: 22,
-    marginRight: 12,
+    marginRight: spacing.sm,
   },
   menuContent: {
     flex: 1,
   },
   menuTitle: {
-    fontSize: 15,
-    color: '#333',
-    fontWeight: '500',
+    fontSize: fontSize.md,
+    color: palette.text.primary,
+    fontWeight: fontWeight.medium,
   },
   menuSubTitle: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: fontSize.sm,
+    color: palette.text.tertiary,
     marginTop: 2,
   },
   menuDivider: {
-    height: 8,
-    backgroundColor: '#F5F5F5',
+    height: spacing.xs,
+    backgroundColor: palette.bg.subtle,
   },
-  badge: {
-    backgroundColor: '#FF3B30',
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
+  menuBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: palette.danger,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
+    marginLeft: spacing.xs,
   },
-  badgeText: {
-    color: '#fff',
-    fontSize: 11,
-    fontWeight: '700',
+  menuBadgeText: {
+    color: palette.text.inverse,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
   },
   version: {
     textAlign: 'center',
-    fontSize: 12,
-    color: '#CCC',
-    marginTop: 24,
-    marginBottom: 20,
+    fontSize: fontSize.sm,
+    color: palette.text.tertiary,
+    marginTop: spacing.xl,
+    marginBottom: 80,
   },
-  // 设置弹窗样式
+
+  // 设置弹窗
   settingsOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
     justifyContent: 'flex-end',
   },
   settingsSheet: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 16,
-    paddingBottom: 34,
+    backgroundColor: palette.bg.card,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: spacing.md,
+    paddingBottom: spacing.xl,
   },
   settingsHandle: {
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E5E5E5',
+    backgroundColor: palette.border.default,
     alignSelf: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.md,
   },
   settingsTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#333',
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.md,
   },
   settingsItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F5',
+    paddingVertical: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.border.light,
+  },
+  settingsItemContent: {
+    flex: 1,
   },
   settingsIcon: {
     fontSize: 22,
-    marginRight: 12,
+    marginRight: spacing.sm,
   },
   settingsText: {
-    fontSize: 16,
-    color: '#333',
+    fontSize: fontSize.md,
+    color: palette.text.primary,
+    fontWeight: fontWeight.medium,
+  },
+  settingsSubtitle: {
+    fontSize: fontSize.sm,
+    color: palette.text.tertiary,
+    marginTop: 2,
+  },
+  settingsArrow: {
+    fontSize: 18,
+    color: palette.text.tertiary,
+    fontWeight: '300',
   },
   dangerText: {
-    color: '#FF3B30',
+    color: palette.danger,
   },
   settingsCancelBtn: {
-    marginTop: 16,
-    paddingVertical: 16,
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
+    marginTop: spacing.sm,
+    paddingVertical: spacing.md,
+    backgroundColor: palette.bg.subtle,
+    borderRadius: radius.card,
     alignItems: 'center',
   },
   settingsCancelText: {
-    fontSize: 16,
-    color: '#666',
-    fontWeight: '600',
-  },
-  // 修改密码弹窗样式
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalBackground: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  modalContent: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 20,
-    width: '85%',
-    maxWidth: 340,
-    zIndex: 1,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#333',
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  modalInput: {
-    backgroundColor: '#F5F5F5',
-    borderRadius: 8,
-    padding: 14,
-    fontSize: 15,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    marginTop: 8,
-  },
-  modalCancelButton: {
-    flex: 1,
-    padding: 14,
-    alignItems: 'center',
-    borderRadius: 8,
-    backgroundColor: '#F5F5F5',
-    marginRight: 8,
-  },
-  modalCancelText: {
-    fontSize: 15,
-    color: '#666',
-  },
-  modalConfirmButton: {
-    flex: 1,
-    padding: 14,
-    alignItems: 'center',
-    borderRadius: 8,
-    backgroundColor: '#007AFF',
-    marginLeft: 8,
-  },
-  modalConfirmText: {
-    fontSize: 15,
-    color: '#fff',
-    fontWeight: '600',
+    fontSize: fontSize.md,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.semibold,
   },
 });

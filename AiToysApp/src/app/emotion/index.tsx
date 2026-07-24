@@ -20,6 +20,7 @@ import {
   emotionStore,
   type EmotionTag,
 } from '@/api/emotion';
+import { toast } from '@/store/useToastStore';
 
 export default function EmotionRecordPage() {
   const router = useRouter();
@@ -43,11 +44,19 @@ export default function EmotionRecordPage() {
         selectedEmotion,
         note.trim() || undefined,
       );
+      // 保存成功：在页面里给出明确反馈，再返回上一页
+      const emotionLabel = EMOTION_META[selectedEmotion]?.label ?? '情绪';
+      toast.success('记录成功', `已记录「${emotionLabel}」`);
       router.back();
     } catch {
       setSaving(false);
+      toast.error('保存失败', '请稍后再试');
     }
   }, [selectedEmotion, note, currentChild, router]);
+
+  const goHistory = useCallback(() => {
+    router.push('/emotion/history');
+  }, [router]);
 
   return (
     <View style={styles.container}>
@@ -56,7 +65,9 @@ export default function EmotionRecordPage() {
           <Text style={styles.backBtnText}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>情绪记录</Text>
-        <View style={styles.headerRight} />
+        <TouchableOpacity style={styles.headerHistoryBtn} onPress={goHistory}>
+          <Text style={styles.headerHistoryText}>历史</Text>
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -146,7 +157,15 @@ const styles = StyleSheet.create({
   },
   backBtnText: { fontSize: 28, color: '#0F172A', fontWeight: '300', marginTop: -2 },
   headerTitle: { fontSize: 17, fontWeight: '600', color: '#0F172A' },
-  headerRight: { width: 36 },
+  headerHistoryBtn: {
+    minWidth: 36,
+    height: 32,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+  },
+  headerHistoryText: { fontSize: 15, color: '#007AFF', fontWeight: '500' },
   scroll: { padding: 16, paddingBottom: 40 },
   titleSection: { marginBottom: 24, alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '700', color: '#0F172A', marginBottom: 8 },

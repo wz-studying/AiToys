@@ -30,9 +30,10 @@ import {
 import { habitStyles } from '../styles';
 import { EMOTION_META, type EmotionType } from './emotionMeta';
 import { HABIT } from '@/copy/messages';
+import { toast } from '@/store/useToastStore';
 
 export interface EmotionSubmitPayload {
-  emotionType: EmotionType;
+  emotionType?: EmotionType | null;
   eventText?: string;
 }
 
@@ -63,11 +64,20 @@ export const EmotionRecordModal = React.memo(function EmotionRecordModal({
     }
   }, [visible]);
 
+  // 是否可提交：情绪 + 文字至少有一项
+  const trimmedNote = note.trim();
+  const canSubmit = (selected !== null || trimmedNote.length > 0) && !submitting;
+
   const handleSubmit = async () => {
-    if (!selected || submitting) return;
+    if (submitting) return;
+    // 校验：情绪和文字至少一项
+    if (!selected && trimmedNote.length === 0) {
+      toast.warning('请选择情绪或描述一下今天');
+      return;
+    }
     await onSubmit({
       emotionType: selected,
-      eventText: note.trim() || undefined,
+      eventText: trimmedNote || undefined,
     });
   };
 
@@ -144,11 +154,11 @@ export const EmotionRecordModal = React.memo(function EmotionRecordModal({
               <TouchableOpacity
                 style={[
                   habitStyles.modalSubmitBtn,
-                  (!selected || submitting) && habitStyles.modalSubmitBtnDisabled,
+                  !canSubmit && habitStyles.modalSubmitBtnDisabled,
                 ]}
                 onPress={handleSubmit}
                 activeOpacity={0.8}
-                disabled={!selected || submitting}
+                disabled={!canSubmit}
               >
                 {submitting ? (
                   <ActivityIndicator color="#fff" size="small" />

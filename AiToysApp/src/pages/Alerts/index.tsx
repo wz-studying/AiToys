@@ -11,10 +11,22 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
-  Alert as RNAlert,
+  FlatList,
 } from 'react-native';
-import { useChildStore } from '@/store';
+import { useRouter } from 'expo-router';
+import { useChildStore, alert } from '@/store';
 import { alertApi, getAlertTypeLabel, getAlertTypeIcon, getAlertLevelColor } from '@/api/alert';
+import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
+import { PageHeader } from '@/components/ui';
+import { MSG, PAGE_TITLE } from '@/copy/messages';
+import {
+  palette,
+  radius,
+  spacing,
+  fontSize,
+  fontWeight,
+  shadow,
+} from '@/styles/designTokens';
 
 type FilterStatus = 'all' | 'unread' | 'read';
 
@@ -31,6 +43,7 @@ interface AlertItem {
 }
 
 export default function AlertsPage() {
+  const router = useRouter();
   const { currentChild } = useChildStore();
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -95,21 +108,14 @@ export default function AlertsPage() {
 
   // 删除预警
   const handleDelete = (alertId: number) => {
-    RNAlert.alert('删除预警', '确定要删除这条预警吗？', [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '删除',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await alertApi.deleteAlert(alertId);
-            setAlerts((prev) => prev.filter((a) => a.id !== alertId));
-          } catch (error) {
-            console.error('[Alerts] deleteAlert error:', error);
-          }
-        },
-      },
-    ]);
+    alert.confirm('删除预警', '确定要删除这条预警吗？', async () => {
+      try {
+        await alertApi.deleteAlert(alertId);
+        setAlerts((prev) => prev.filter((a) => a.id !== alertId));
+      } catch (error) {
+        console.error('[Alerts] deleteAlert error:', error);
+      }
+    });
   };
 
   // 全部标记已读
@@ -130,20 +136,7 @@ export default function AlertsPage() {
     if (!alert.isRead) {
       handleMarkAsRead(alert.id);
     }
-
-    RNAlert.alert(
-      alert.alertTitle,
-      `${alert.alertContent}\n\n类型：${getAlertTypeLabel(alert.alertType as any)}\n时间：${new Date(alert.createdAt).toLocaleString('zh-CN')}`,
-      [
-        { text: '关闭', style: 'cancel' },
-        !alert.isHandled
-          ? {
-              text: '标记已处理',
-              onPress: () => handleMarkAsHandled(alert.id),
-            }
-          : { text: '已处理', style: 'cancel' },
-      ]
-    );
+    router.push(`/alerts/${alert.id}` as any);
   };
 
   // 筛选后的预警
@@ -217,10 +210,12 @@ export default function AlertsPage() {
 
         {/* 预警列表 */}
         {filteredAlerts.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>🔔</Text>
-            <Text style={styles.emptyText}>暂无预警通知</Text>
-            <Text style={styles.emptySubtext}>孩子的状态一切正常</Text>
+          <View style={styles.emptyWrap}>
+            <ScenarioEmpty
+              icon="🔔"
+              title="暂无预警通知"
+              description="孩子的状态一切正常"
+            />
           </View>
         ) : (
           filteredAlerts.map((alert) => (
@@ -268,60 +263,74 @@ export default function AlertsPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: palette.bg.page,
   },
-  scrollContent: {
-    padding: 12,
-    paddingBottom: 24,
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  markAllBtn: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  markAllText: {
+    fontSize: fontSize.sm,
+    color: palette.primary,
+    fontWeight: fontWeight.medium,
   },
   filterBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.sm,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    padding: spacing.xs,
+    paddingHorizontal: spacing.sm,
   },
   filterGroup: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 4,
+    backgroundColor: palette.bg.subtle,
+    borderRadius: radius.card,
+    padding: 2,
   },
   filterBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.button,
   },
   filterBtnActive: {
-    backgroundColor: '#007AFF',
+    backgroundColor: palette.primary,
   },
   filterBtnText: {
-    fontSize: 13,
-    color: '#666',
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
   },
   filterBtnTextActive: {
-    color: '#fff',
-    fontWeight: '600',
+    color: palette.text.inverse,
+    fontWeight: fontWeight.semibold,
   },
-  markAllText: {
-    fontSize: 13,
-    color: '#007AFF',
-    fontWeight: '500',
+  scrollContent: {
+    padding: spacing.md,
+    paddingBottom: 80,
   },
   alertCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    ...shadow.light,
   },
   alertCardUnread: {
     borderLeftWidth: 3,
-    borderLeftColor: '#FF9500',
+    borderLeftColor: palette.warning,
   },
   alertHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: spacing.xs,
   },
   alertTypeRow: {
     flexDirection: 'row',
@@ -332,40 +341,40 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   alertType: {
-    fontSize: 12,
-    color: '#666',
-    marginRight: 8,
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    marginRight: spacing.sm,
   },
   alertLevelBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: radius.small,
   },
   alertLevelText: {
-    fontSize: 10,
-    color: '#fff',
-    fontWeight: '600',
+    fontSize: fontSize.xs,
+    color: palette.text.inverse,
+    fontWeight: fontWeight.bold,
   },
   unreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#FF3B30',
+    backgroundColor: palette.danger,
   },
   alertTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 6,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: spacing.xxs,
   },
   alertTitleUnread: {
-    fontWeight: '700',
+    fontWeight: fontWeight.bold,
   },
   alertContent: {
-    fontSize: 13,
-    color: '#666',
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
     lineHeight: 20,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   alertFooter: {
     flexDirection: 'row',
@@ -373,30 +382,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   alertTime: {
-    fontSize: 12,
-    color: '#999',
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
   },
   handledTag: {
-    fontSize: 11,
-    color: '#34C759',
-    fontWeight: '600',
+    fontSize: fontSize.xs,
+    color: palette.success,
+    fontWeight: fontWeight.semibold,
   },
-  emptyState: {
+  emptyWrap: {
     alignItems: 'center',
-    paddingVertical: 60,
+    paddingTop: spacing.huge * 2,
   },
   emptyIcon: {
     fontSize: 56,
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   emptyText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: spacing.xxs,
   },
   emptySubtext: {
-    fontSize: 14,
-    color: '#999',
+    fontSize: fontSize.sm,
+    color: palette.text.tertiary,
   },
 });

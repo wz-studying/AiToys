@@ -32,6 +32,7 @@ import {
 } from '@/components/common/CheckinCelebration';
 import { HABIT, EMPTY, MSG } from '@/copy/messages';
 import { toast } from '@/store/useToastStore';
+import { useChildStore, usePointsStore, useAlertStore } from '@/store';
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
@@ -49,6 +50,9 @@ export interface TodayTabProps {
 
 export function TodayTab({ childId }: TodayTabProps) {
   const router = useRouter();
+  const { currentChild } = useChildStore();
+  const { addPoints, addLocalTransaction } = usePointsStore();
+  const { markHabitAlertsResolved } = useAlertStore();
   const { data, loading, refreshing, refresh, submitCheckin } = useTodayCheckin(childId);
   const [submittingId, setSubmittingId] = useState<number | null>(null);
   const {
@@ -70,19 +74,38 @@ export function TodayTab({ childId }: TodayTabProps) {
       setSubmittingId(taskId);
       try {
         await submitCheckin(taskId);
-        // 触发激励动画
+        // 触发激励动画（加分弹窗）
         show({
           phrase: encouragement ?? '太棒了，今天又完成一项任务',
           points: rewardPoints,
         });
         toast.checkin(MSG.CheckinSuccess(rewardPoints), rewardPoints);
+        // 同步积分到 store，积分页能立即看到分数变化
+        const targetChildId = childId ?? currentChild?.id ?? null;
+        if (targetChildId) {
+          void addPoints(
+            targetChildId,
+            rewardPoints,
+            `完成任务：${taskName}`,
+          );
+          // 把这条加分记录同步到积分页明细（顶部立即可见）
+          addLocalTransaction({
+            childId: targetChildId,
+            amount: rewardPoints,
+            type: 'TASK_REWARD',
+            remark: `完成任务：${taskName}`,
+          });
+          // 习惯类预警（习惯缺失 / 坐姿）自动标记为已读 + 已处理
+          // 这样返回预警列表/首页时，banner / 角标会同步减少
+          void markHabitAlertsResolved();
+        }
       } catch {
         toast.error(MSG.CheckinFailed);
       } finally {
         setSubmittingId(null);
       }
     },
-    [submittingId, submitCheckin, show],
+    [submittingId, submitCheckin, show, childId, currentChild?.id, addPoints, addLocalTransaction, markHabitAlertsResolved],
   );
 
   // ===== Loading =====

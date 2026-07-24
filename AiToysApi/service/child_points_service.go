@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
@@ -94,9 +95,99 @@ func (s *ChildPointsService) UsePoints(ctx context.Context, req *PointsUseReq) e
 	return s.transRepo.Create(ctx, trans)
 }
 
-// GetTransactions 获取积分变动记录
+// GetTransactions 获取积分变动记录（简单版本）
 func (s *ChildPointsService) GetTransactions(ctx context.Context, childID int64, limit int) ([]*entity.PointsTransactionDOEntity, error) {
 	return s.transRepo.GetByChildID(ctx, childID, limit)
+}
+
+// GetTransactionsPage 分页查询积分流水
+func (s *ChildPointsService) GetTransactionsPage(ctx context.Context, childID int64, page, pageSize int, transType string) ([]*entity.PointsTransactionDOEntity, int64, error) {
+	query := &repository.PointsTransactionListQuery{
+		ChildID: &childID,
+		Offset:  (page - 1) * pageSize,
+		Limit:   pageSize,
+	}
+	if transType != "" {
+		query.Type = transType
+	}
+	return s.transRepo.List(ctx, query)
+}
+
+// GetTrend 获取近 N 天积分趋势
+func (s *ChildPointsService) GetTrend(ctx context.Context, childID int64, days int) ([]PointsTrendPoint, error) {
+	// 获取所有流水记录
+	records, err := s.transRepo.GetByChildID(ctx, childID, 0) // limit=0 取全部
+	if err != nil {
+		return nil, err
+	}
+
+	// 按日期聚合收入积分
+	now := time.Now()
+	trendMap := make(map[string]int)
+	for i := days - 1; i >= 0; i-- {
+		d := now.AddDate(0, 0, -i)
+		key := d.Format("2006-01-02")
+		trendMap[key] = 0
+	}
+
+	for _, r := range records {
+		if r.Amount <= 0 {
+			continue
+		}
+		key := r.CreatedAt.Format("2006-01-02")
+		if _, ok := trendMap[key]; ok {
+			trendMap[key] += r.Amount
+		}
+	}
+
+	trend := make([]PointsTrendPoint, 0, days)
+	for i := days - 1; i >= 0; i-- {
+		d := now.AddDate(0, 0, -i)
+		key := d.Format("2006-01-02")
+		trend = append(trend, PointsTrendPoint{
+			Date:   key,
+			Points: trendMap[key],
+		})
+	}
+
+	return trend, nil
+}
+
+// PointsTrendPoint 积分趋势数据点
+type PointsTrendPoint struct {
+	Date   string `json:"date"`
+	Points int    `json:"points"`
+}
+
+// Redeem 兑换商品
+func (s *ChildPointsService) Redeem(ctx context.Context, childID int64, cost int, remark string) (int, error) {
+	if cost <= 0 {
+		return 0, errors.New("兑换积分必须大于0")
+	}
+
+	points, err := s.pointsRepo.GetByChildID(ctx, childID)
+	if err != nil {
+		return 0, errors.New("积分账户不存在")
+	}
+
+	available := points.TotalPoints - points.UsedPoints
+	if available < cost {
+		return 0, errors.New("可用积分不足")
+	}
+
+	if err := s.pointsRepo.UsePoints(ctx, childID, cost, nil); err != nil {
+		return 0, err
+	}
+
+	trans := &entity.PointsTransactionDOEntity{
+		ChildID: childID,
+		Amount:  -cost,
+		Type:    entity.PointsTypeRedeem,
+		Remark:  &remark,
+	}
+	_ = s.transRepo.Create(ctx, trans)
+
+	return available - cost, nil
 }
 
 // PointsAddReq 增加积分请求

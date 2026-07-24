@@ -18,12 +18,16 @@ import type { ChatSession } from '../api';
 interface Props {
   session: ChatSession;
   onPress: () => void;
+  /** 长按重命名（可选，未传则不触发） */
+  onLongPress?: () => void;
 }
 
 export const SessionCard = React.memo(function SessionCard({
   session,
   onPress,
+  onLongPress,
 }: Props) {
+  const isUntitled = !session.title;
   const title = session.title || '未命名对话';
   const time = formatSessionTime(session.createdAt);
 
@@ -31,12 +35,23 @@ export const SessionCard = React.memo(function SessionCard({
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={400}
       style={sessionCardStyles.card}
     >
       <View style={sessionCardStyles.titleRow}>
-        <Text style={sessionCardStyles.title} numberOfLines={1}>
+        <Text
+          style={[
+            sessionCardStyles.title,
+            isUntitled && sessionCardStyles.titleUntitled,
+          ]}
+          numberOfLines={1}
+        >
           {title}
         </Text>
+        {isUntitled ? (
+          <Text style={sessionCardStyles.renameHint}>长按重命名</Text>
+        ) : null}
         <Text style={sessionCardStyles.arrow}>›</Text>
       </View>
       <View style={sessionCardStyles.metaRow}>

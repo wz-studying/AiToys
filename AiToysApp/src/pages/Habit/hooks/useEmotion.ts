@@ -56,7 +56,7 @@ export interface UseEmotionResult {
   refreshing: boolean;
   error: boolean;
   refresh: () => Promise<void>;
-  submit: (params: { emotionType: EmotionType; eventText?: string }) => Promise<EmotionRecord | null>;
+  submit: (params: { emotionType?: EmotionType | null; eventText?: string }) => Promise<EmotionRecord | null>;
 }
 
 export function useEmotion(childId?: number | null): UseEmotionResult {
@@ -137,14 +137,16 @@ export function useEmotion(childId?: number | null): UseEmotionResult {
       emotionType,
       eventText,
     }: {
-      emotionType: EmotionType;
+      emotionType?: EmotionType | null;
       eventText?: string;
     }): Promise<EmotionRecord | null> => {
       if (!childId) return null;
+      // 未选情绪时默认以"平静"记录（保持既有数据契约 / 表字段非空）
+      const finalEmotionType: EmotionType = emotionType ?? 'calm';
       // 1) 调远端 / mock
       const record = await emotionApi.record({
         childId,
-        emotionType,
+        emotionType: finalEmotionType,
         eventText,
       });
       // 2) 写入本地缓存

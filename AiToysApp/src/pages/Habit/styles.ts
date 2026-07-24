@@ -43,6 +43,22 @@ export const habitStyles = StyleSheet.create({
     backgroundColor: palette.bg.page,
   },
 
+  /* 顶部 ➕ 按钮（自定义任务） */
+  addBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: palette.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addBtnText: {
+    color: '#fff',
+    fontSize: 22,
+    lineHeight: 24,
+    fontWeight: '300',
+  },
+
   /* ===== 顶部 Tabs ===== */
   tabBar: {
     flexDirection: 'row',
@@ -442,6 +458,9 @@ export const habitStyles = StyleSheet.create({
     marginHorizontal: spacing.md,
     marginBottom: 1,
   },
+  historyItemToday: {
+    backgroundColor: '#FFF6E5',
+  },
   historyItemFirst: {
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
@@ -472,11 +491,29 @@ export const habitStyles = StyleSheet.create({
     fontSize: fontSize.xs,
     color: palette.text.tertiary,
   },
+  historyChevron: {
+    fontSize: 18,
+    color: palette.text.tertiary,
+    marginLeft: 6,
+    lineHeight: 18,
+  },
   historyNote: {
     fontSize: fontSize.sm,
     color: palette.text.secondary,
     marginTop: 4,
     lineHeight: 18,
+  },
+  historyTodayBadge: {
+    marginLeft: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    backgroundColor: '#FFB74D',
+  },
+  historyTodayBadgeText: {
+    fontSize: 10,
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
 
   /* ===== Modal ===== */
@@ -651,6 +688,19 @@ export const habitStyles = StyleSheet.create({
     backgroundColor: palette.brandLight,
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
+  },
+  // 从预警页跳转时显示的底部提示条
+  fromAlertHint: {
+    backgroundColor: palette.brandLight,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: palette.border.light,
+  },
+  fromAlertHintText: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    textAlign: 'center',
   },
 });
 

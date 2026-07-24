@@ -4,10 +4,12 @@
  * 单条情绪历史记录
  * - 大号 Emoji + 情绪名称 + 日期
  * - 事件描述（可选）
+ * - 点击→跳转该日详情页（未传 onPress 时默认跳 /habit/day/:date）
  */
 
-import React from 'react';
-import { View, Text } from 'react-native';
+import React, { useCallback } from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 import { habitStyles } from '../styles';
 import type { EmotionRecord, EmotionType } from '@/api/habitApi';
 import { EMOTION_META } from './emotionMeta';
@@ -18,6 +20,10 @@ interface Props {
   isFirst?: boolean;
   /** 是否是末条（底圆角） */
   isLast?: boolean;
+  /** 是否是今日记录（显示"今天"小标签） */
+  isToday?: boolean;
+  /** 自定义点击事件；不传时默认跳转 /habit/day/:date */
+  onPress?: (item: EmotionRecord) => void;
 }
 
 function formatRecordDate(iso: string): string {
@@ -40,25 +46,64 @@ function formatRecordDate(iso: string): string {
   }
 }
 
+/** 把 ISO 时间转成 YYYY-MM-DD 给详情页用 */
+export function emotionDateKey(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+    const pad = (n: number) => `${n}`.padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
 export const EmotionHistoryItem = React.memo(function EmotionHistoryItem({
   item,
   isFirst,
   isLast,
+  isToday,
+  onPress,
 }: Props) {
+  const router = useRouter();
   const meta = EMOTION_META[item.emotionType as EmotionType];
+
+  const handlePress = useCallback(() => {
+    if (onPress) {
+      onPress(item);
+      return;
+    }
+    // 默认行为：跳转到当天详情页（包含任务 + 情绪 + 文字记录）
+    const date = emotionDateKey(item.recordedAt);
+    router.push(`/habit/day/${date}` as any);
+  }, [onPress, item, router]);
+
   return (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.7}
+      onPress={handlePress}
       style={[
         habitStyles.historyItem,
         isFirst && habitStyles.historyItemFirst,
         isLast && habitStyles.historyItemLast,
+        isToday && habitStyles.historyItemToday,
       ]}
     >
       <Text style={habitStyles.historyEmoji}>{meta?.emoji ?? '😐'}</Text>
       <View style={habitStyles.historyInfo}>
         <View style={habitStyles.historyTopRow}>
-          <Text style={habitStyles.historyLabel}>{meta?.label ?? '未知'}</Text>
-          <Text style={habitStyles.historyDate}>{formatRecordDate(item.recordedAt)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={habitStyles.historyLabel}>{meta?.label ?? '未知'}</Text>
+            {isToday ? (
+              <View style={habitStyles.historyTodayBadge}>
+                <Text style={habitStyles.historyTodayBadgeText}>今天</Text>
+              </View>
+            ) : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={habitStyles.historyDate}>{formatRecordDate(item.recordedAt)}</Text>
+            <Text style={habitStyles.historyChevron}>›</Text>
+          </View>
         </View>
         {!!item.eventText && (
           <Text style={habitStyles.historyNote} numberOfLines={2}>
@@ -66,6 +111,6 @@ export const EmotionHistoryItem = React.memo(function EmotionHistoryItem({
           </Text>
         )}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 });

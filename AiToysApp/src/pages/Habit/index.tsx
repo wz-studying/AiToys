@@ -25,6 +25,7 @@ import {
   TouchableOpacity,
   StatusBar,
 } from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { PageHeader } from '@/components/ui';
 import { useChildStore } from '@/store';
 import { habitStyles } from './styles';
@@ -46,6 +47,22 @@ export default function HabitMainPage() {
   const [tab, setTab] = useState<TabKey>('today');
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
+  const router = useRouter();
+  const { fromAlertId } = useLocalSearchParams<{ fromAlertId?: string }>();
+
+  // 只有从预警页跳转过来时才显示返回按钮 → 点击返回预警页
+  const fromAlert = !!fromAlertId;
+  const handleBack = useCallback(() => {
+    if (fromAlertId) {
+      router.replace(`/alerts/${fromAlertId}` as any);
+      return;
+    }
+    if (router.canGoBack?.()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/habits' as any);
+    }
+  }, [fromAlertId, router]);
 
   const renderTab = useCallback(() => {
     switch (tab) {
@@ -64,8 +81,21 @@ export default function HabitMainPage() {
     <SafeAreaView style={habitStyles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={palette.bg.card} />
 
-      {/* 顶部标题 */}
-      <PageHeader title={HABIT.Title} />
+      {/* 顶部标题：从预警页跳转时显示返回按钮 */}
+      <PageHeader
+        title={HABIT.Title}
+        onBack={handleBack}
+        rightSlot={
+          <TouchableOpacity
+            onPress={() => router.push('/habit/task/create' as any)}
+            style={habitStyles.addBtn}
+            hitSlop={10}
+            accessibilityLabel="添加自定义任务"
+          >
+            <Text style={habitStyles.addBtnText}>＋</Text>
+          </TouchableOpacity>
+        }
+      />
 
       {/* Tab 切换 */}
       <View style={habitStyles.tabBar}>
@@ -94,6 +124,15 @@ export default function HabitMainPage() {
 
       {/* 当前 Tab 内容 */}
       <View style={{ flex: 1 }}>{renderTab()}</View>
+
+      {/* 来自预警页的小提示（仅在 fromAlert 时显示） */}
+      {fromAlert ? (
+        <View style={habitStyles.fromAlertHint}>
+          <Text style={habitStyles.fromAlertHintText}>
+            ⚠️ 您从预警消息跳转而来，完成任务后即可消除这条预警
+          </Text>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

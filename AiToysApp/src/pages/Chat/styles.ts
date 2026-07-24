@@ -128,6 +128,16 @@ export const sessionCardStyles = StyleSheet.create({
     fontWeight: fontWeight.semibold,
     color: palette.text.primary,
   },
+  titleUntitled: {
+    color: palette.text.tertiary ?? '#9AA3B2',
+    fontStyle: 'italic',
+    fontWeight: fontWeight.normal,
+  },
+  renameHint: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary ?? '#9AA3B2',
+    marginHorizontal: spacing.xs,
+  },
   arrow: {
     fontSize: fontSize.lg,
     color: palette.text.tertiary,
@@ -183,6 +193,24 @@ export const detailStyles = StyleSheet.create({
     fontWeight: fontWeight.semibold,
     color: palette.text.primary,
     marginHorizontal: spacing.xs,
+  },
+  titleWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  titleUntitled: {
+    color: palette.text.tertiary ?? '#9AA3B2',
+    fontStyle: 'italic',
+  },
+  titleEditIcon: {
+    fontSize: 12,
+    marginLeft: 4,
+    opacity: 0.6,
   },
   playAllBtn: {
     width: 40,

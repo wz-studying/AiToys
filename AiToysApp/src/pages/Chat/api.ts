@@ -265,13 +265,14 @@ export const chatApi = {
     page?: number;
     size?: number;
   }): Promise<SessionListResponse> {
-    const page = (params.page ?? 1) - 1; // 后端 1-based；前端 page 0-based
+    const pageOneBased = params.page ?? 1;
+    const page = pageOneBased - 1; // 0-based, 传给 buildMockSessions 用于切片
     const size = params.size ?? PAGE_SIZE;
 
     try {
       const data = await sessionApi.getSessionsPaged({
         childId: params.childId,
-        page: params.page ?? 1,
+        page: pageOneBased,
         size,
         date: params.date,
       });
@@ -353,6 +354,26 @@ export const chatApi = {
     } catch {
       return buildMockStats(childId);
     }
+  },
+
+  /**
+   * 重命名会话
+   * - 调用 sessionApi.updateSession({ title })
+   * - 后端未实现 / 任意错误 → 仍返回新标题，前端自行使用
+   *
+   * @returns 重命名后的最终标题（已 trim）
+   */
+  async renameSession(params: {
+    sessionId: string;
+    title: string;
+  }): Promise<string> {
+    const newTitle = (params.title ?? '').trim();
+    try {
+      await sessionApi.updateSession(params.sessionId, { title: newTitle });
+    } catch {
+      // 后端未实现时静默失败，前端仍按用户输入更新本地
+    }
+    return newTitle;
   },
 
   /** 解析音频 URL（相对/绝对/ID）*/

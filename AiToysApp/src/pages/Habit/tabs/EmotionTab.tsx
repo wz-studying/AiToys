@@ -38,8 +38,13 @@ export function EmotionTab({ childId }: EmotionTabProps) {
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = useCallback(
-    async (payload: { emotionType: EmotionType; eventText?: string }) => {
+    async (payload: { emotionType?: EmotionType | null; eventText?: string }) => {
       if (!childId) return;
+      // 防护：两者均为空时不让提交（理论上 Modal 已校验，这里兜底）
+      if (!payload.emotionType && !payload.eventText?.trim()) {
+        toast.warning('请选择情绪或描述一下今天');
+        return;
+      }
       setSubmitting(true);
       try {
         await submit(payload);
@@ -99,13 +104,15 @@ export function EmotionTab({ childId }: EmotionTabProps) {
           />
         ) : (
           history
-            .filter((r) => !today || r.id !== today.id)
+            // 注意：今天这条记录也保留在历史列表中（用户期望能看到完整叙述）
+            // 顶部 EmotionCard 单独作为"今日"高亮卡，与历史不冲突
             .map((item, idx, arr) => (
               <EmotionHistoryItem
                 key={String(item.id)}
                 item={item}
                 isFirst={idx === 0}
                 isLast={idx === arr.length - 1}
+                isToday={today?.id === item.id}
               />
             ))
         )}

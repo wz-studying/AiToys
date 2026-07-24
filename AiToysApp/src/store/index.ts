@@ -11,3 +11,4 @@ export { usePointsStore } from './usePointsStore';
 export { usePostureStore } from './usePostureStore';
 export { useAlertStore } from './useAlertStore';
 export { useDialogStore, alert } from './useDialogStore';
+export { toast } from './useToastStore';

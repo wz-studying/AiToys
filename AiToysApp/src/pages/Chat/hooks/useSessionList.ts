@@ -25,6 +25,13 @@ export interface UseSessionListResult {
   refresh: () => Promise<void>;
   setDate: (date: string | null) => void;
   selectedDate: string | null;
+  /**
+   * 局部更新列表中某条会话（如重命名后即时刷新标题）
+   */
+  updateSession: (
+    sessionId: string,
+    patch: Partial<ChatSession>,
+  ) => void;
 }
 
 export function useSessionList(
@@ -115,6 +122,15 @@ export function useSessionList(
     setSelectedDate(date);
   }, []);
 
+  const updateSession = useCallback(
+    (sessionId: string, patch: Partial<ChatSession>) => {
+      setList((prev) =>
+        prev.map((s) => (s.id === sessionId ? { ...s, ...patch } : s)),
+      );
+    },
+    [],
+  );
+
   return {
     list,
     total,
@@ -128,5 +144,6 @@ export function useSessionList(
     refresh,
     setDate,
     selectedDate,
+    updateSession,
   };
 }

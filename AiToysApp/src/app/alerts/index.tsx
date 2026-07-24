@@ -1,9 +1,10 @@
 /**
  * 预警通知列表页
  * 显示所有预警记录，支持筛选、下拉刷新、分页
+ * 数据源：useAlertStore（与首页中部横幅 / 我的页面 / 详情页 / 响应式角标统一）
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,84 +15,26 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useChildStore } from '@/store';
-import { alertApi, type AlertListItem, type AlertLevel } from '@/api/alert';
-import { getAlertTypeLabel, getAlertTypeIcon, getAlertLevelColor } from '@/api/alert';
+import { useFocusEffect } from 'expo-router';
+import { useChildStore, useAlertStore } from '@/store';
+import type { AlertListItem, AlertLevel } from '@/api/alert';
+import {
+  getAlertTypeLabel,
+  getAlertTypeIcon,
+  getAlertLevelColor,
+} from '@/api/alert';
 import { SkeletonCard } from '@/components/common/Skeleton';
 
 const FILTER_TABS = [
   { key: 'all', label: '全部' },
   { key: 'unread', label: '未读' },
   { key: 'read', label: '已读' },
-];
+] as const;
 
-const mockAlerts: AlertListItem[] = [
-  {
-    id: 1,
-    childId: 1,
-    deviceId: 1,
-    childName: '小明',
-    alertType: 'POSTURE_WARNING',
-    alertLevel: 2,
-    alertTitle: '不良姿态提醒',
-    alertContent: '检测到孩子弯腰驼背，已持续2分钟',
-    isRead: false,
-    isHandled: false,
-    createdAt: '2026-07-23T15:30:00',
-  },
-  {
-    id: 2,
-    childId: 1,
-    deviceId: 1,
-    childName: '小明',
-    alertType: 'LONG_SESSION',
-    alertLevel: 1,
-    alertTitle: '使用超时提醒',
-    alertContent: '已连续使用设备超过30分钟，建议休息一下',
-    isRead: false,
-    isHandled: false,
-    createdAt: '2026-07-23T14:20:00',
-  },
-  {
-    id: 3,
-    childId: 1,
-    deviceId: 1,
-    childName: '小明',
-    alertType: 'HABIT_MISSING',
-    alertLevel: 2,
-    alertTitle: '习惯打卡提醒',
-    alertContent: '今日「睡前阅读」习惯还未完成，记得打卡哦',
-    isRead: true,
-    isHandled: false,
-    createdAt: '2026-07-22T20:00:00',
-  },
-  {
-    id: 4,
-    childId: 1,
-    deviceId: 1,
-    childName: '小明',
-    alertType: 'DEVICE_OFFLINE',
-    alertLevel: 1,
-    alertTitle: '设备离线通知',
-    alertContent: '小玩偶已断开连接，请检查设备电量或网络',
-    isRead: true,
-    isHandled: true,
-    createdAt: '2026-07-22T10:15:00',
-  },
-  {
-    id: 5,
-    childId: 1,
-    deviceId: 1,
-    childName: '小明',
-    alertType: 'EMOTIONAL_CHANGE',
-    alertLevel: 2,
-    alertTitle: '情绪变化提醒',
-    alertContent: '连续3天情绪低落，建议多关注孩子心理状态',
-    isRead: false,
-    isHandled: false,
-    createdAt: '2026-07-21T18:30:00',
-  },
-];
+type FilterKey = (typeof FILTER_TABS)[number]['key'];
+
+/** 可触发「去完成」按钮的预警类型（与今日打卡直接相关的） */
+const HABIT_RELATED_TYPES = new Set(['HABIT_MISSING', 'POSTURE_WARNING']);
 
 function formatTime(dateStr: string): string {
   const date = new Date(dateStr);
@@ -108,13 +51,24 @@ function formatTime(dateStr: string): string {
   return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
 }
 
+function getAlertLevelLabel(level: AlertLevel): string {
+  switch (level) {
+    case 1: return '提示';
+    case 2: return '警告';
+    case 3: return '严重';
+    default: return '未知';
+  }
+}
+
 interface AlertItemProps {
   item: AlertListItem;
   onPress: () => void;
+  onComplete: () => void;
 }
 
-function AlertItem({ item, onPress }: AlertItemProps) {
+function AlertItem({ item, onPress, onComplete }: AlertItemProps) {
   const levelColor = getAlertLevelColor(item.alertLevel as AlertLevel);
+  const canComplete = HABIT_RELATED_TYPES.has(item.alertType) && !item.isHandled;
 
   return (
     <TouchableOpacity style={styles.alertItem} onPress={onPress} activeOpacity={0.7}>
@@ -138,6 +92,20 @@ function AlertItem({ item, onPress }: AlertItemProps) {
           <Text style={styles.alertTime}>{formatTime(item.createdAt)}</Text>
           <Text style={styles.alertType}>{getAlertTypeLabel(item.alertType)}</Text>
         </View>
+        {canComplete ? (
+          <TouchableOpacity
+            style={styles.completeBtn}
+            onPress={onComplete}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.completeBtnText}>去完成</Text>
+            <Text style={styles.completeBtnArrow}>›</Text>
+          </TouchableOpacity>
+        ) : item.isHandled ? (
+          <View style={styles.handledBadge}>
+            <Text style={styles.handledBadgeText}>✓ 已处理</Text>
+          </View>
+        ) : null}
       </View>
     </TouchableOpacity>
   );
@@ -146,71 +114,61 @@ function AlertItem({ item, onPress }: AlertItemProps) {
 export default function AlertsPage() {
   const router = useRouter();
   const { currentChild } = useChildStore();
+  const alerts = useAlertStore((s) => s.alerts);
+  const isLoading = useAlertStore((s) => s.isLoading);
+  const fetchAlerts = useAlertStore((s) => s.fetchAlerts);
 
-  const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
-  const [alerts, setAlerts] = useState<AlertListItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<FilterKey>('all');
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
 
-  const fetchAlerts = useCallback(async (isRefresh = false) => {
+  // 进入页面时拉一次；返回时也会触发（让最新状态同步）
+  useFocusEffect(
+    useCallback(() => {
+      if (currentChild) {
+        void fetchAlerts(currentChild.id);
+      }
+    }, [currentChild, fetchAlerts]),
+  );
+
+  const onRefresh = useCallback(async () => {
     if (!currentChild) return;
-
-    try {
-      const params: any = { childId: currentChild.id };
-      if (filter === 'unread') params.isRead = false;
-      if (filter === 'read') params.isRead = true;
-
-      const res: any = await alertApi.getAlerts(params);
-      const list: AlertListItem[] = res?.data?.list || res?.list || [];
-
-      if (isRefresh) {
-        setAlerts(list);
-      } else {
-        setAlerts(isRefresh ? list : [...alerts, ...list]);
-      }
-      setHasMore(list.length >= 10);
-    } catch (e) {
-      console.warn('[Alerts] fetch error, using mock data', e);
-      let filtered = [...mockAlerts];
-      if (filter === 'unread') filtered = filtered.filter(a => !a.isRead);
-      if (filter === 'read') filtered = filtered.filter(a => a.isRead);
-
-      if (isRefresh) {
-        setAlerts(filtered);
-      } else {
-        setAlerts(filtered);
-      }
-      setHasMore(false);
-    }
-  }, [currentChild, filter]);
-
-  useEffect(() => {
-    setLoading(true);
-    setPage(1);
-    fetchAlerts(true).finally(() => setLoading(false));
-  }, [filter]);
-
-  const onRefresh = useCallback(() => {
     setRefreshing(true);
-    setPage(1);
-    fetchAlerts(true).finally(() => setRefreshing(false));
-  }, [fetchAlerts]);
+    try {
+      await fetchAlerts(currentChild.id);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [currentChild, fetchAlerts]);
 
-  const onEndReached = useCallback(() => {
-    if (!hasMore || loading) return;
-    setPage(p => p + 1);
-    fetchAlerts(false);
-  }, [hasMore, loading, fetchAlerts]);
+  const filtered = useMemo(() => {
+    if (filter === 'unread') return alerts.filter((a) => !a.isRead);
+    if (filter === 'read') return alerts.filter((a) => a.isRead);
+    return alerts;
+  }, [alerts, filter]);
 
   const handleAlertPress = useCallback((alert: AlertListItem) => {
-    router.push(`/alerts/${alert.id}`);
+    router.push(`/alerts/${alert.id}` as any);
   }, [router]);
 
-  const renderItem = useCallback(({ item }: { item: AlertListItem }) => (
-    <AlertItem item={item} onPress={() => handleAlertPress(item)} />
-  ), [handleAlertPress]);
+  const handleComplete = useCallback((alert: AlertListItem) => {
+    // 今日打卡页：默认 tab 是 today，可直接进入打卡
+    // 记录来源预警 id，便于打卡页完成任务后反向处理
+    router.push({
+      pathname: '/habit',
+      params: { fromAlertId: String(alert.id) },
+    } as any);
+  }, [router]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: AlertListItem }) => (
+      <AlertItem
+        item={item}
+        onPress={() => handleAlertPress(item)}
+        onComplete={() => handleComplete(item)}
+      />
+    ),
+    [handleAlertPress, handleComplete],
+  );
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
@@ -225,16 +183,6 @@ export default function AlertsPage() {
     </View>
   );
 
-  const renderFooter = () => {
-    if (!hasMore || alerts.length === 0) return null;
-    return (
-      <View style={styles.footer}>
-        <ActivityIndicator size="small" color="#9AA3B2" />
-        <Text style={styles.footerText}>加载中...</Text>
-      </View>
-    );
-  };
-
   return (
     <View style={styles.container}>
       {/* 顶部导航栏 */}
@@ -248,11 +196,11 @@ export default function AlertsPage() {
 
       {/* 筛选标签 */}
       <View style={styles.filterBar}>
-        {FILTER_TABS.map(tab => (
+        {FILTER_TABS.map((tab) => (
           <TouchableOpacity
             key={tab.key}
             style={[styles.filterTab, filter === tab.key && styles.filterTabActive]}
-            onPress={() => setFilter(tab.key as any)}
+            onPress={() => setFilter(tab.key)}
           >
             <Text style={[styles.filterTabText, filter === tab.key && styles.filterTabTextActive]}>
               {tab.label}
@@ -262,23 +210,20 @@ export default function AlertsPage() {
       </View>
 
       {/* 预警列表 */}
-      {loading ? (
+      {isLoading && alerts.length === 0 ? (
         <View style={styles.loadingContainer}>
           <SkeletonCard count={4} />
         </View>
       ) : (
         <FlatList
-          data={alerts}
+          data={filtered}
           renderItem={renderItem}
-          keyExtractor={item => String(item.id)}
+          keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
-          onEndReached={onEndReached}
-          onEndReachedThreshold={0.3}
           ListEmptyComponent={renderEmpty}
-          ListFooterComponent={renderFooter}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -424,6 +369,41 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 4,
   },
+  // 去完成按钮
+  completeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FF9500',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginTop: 10,
+  },
+  completeBtnText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  completeBtnArrow: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '300',
+    marginLeft: 4,
+  },
+  handledBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#E8F5E9',
+  },
+  handledBadgeText: {
+    color: '#2E7D32',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   emptyContainer: {
     alignItems: 'center',
     paddingVertical: 60,
@@ -446,24 +426,4 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
   },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-  },
-  footerText: {
-    fontSize: 14,
-    color: '#9AA3B2',
-    marginLeft: 8,
-  },
 });
-
-function getAlertLevelLabel(level: AlertLevel): string {
-  switch (level) {
-    case 1: return '提示';
-    case 2: return '警告';
-    case 3: return '严重';
-    default: return '未知';
-  }
-}

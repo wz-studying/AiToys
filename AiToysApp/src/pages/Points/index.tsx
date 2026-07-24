@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
-import { Button } from '@/components/ui';
+import { Button, PageHeader } from '@/components/ui';
 import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
 import { SkeletonList } from '@/components/common/Skeleton';
 import { commonStyles } from './styles';
@@ -82,11 +82,10 @@ export default function PointsScreen() {
   if (loading && list.length === 0 && !overview) {
     return (
       <SafeAreaView style={commonStyles.container}>
-        <View style={commonStyles.header}>
-          <Text style={commonStyles.headerTitle}>
-            {PAGE_TITLE.Points ?? '我的积分'}
-          </Text>
-        </View>
+        <PageHeader
+          title={PAGE_TITLE.Points ?? '我的积分'}
+          onBack={() => router.back()}
+        />
         <View style={{ padding: 16 }}>
           <SkeletonList rows={6} rowHeight={64} />
         </View>
@@ -100,6 +99,15 @@ export default function PointsScreen() {
 
   return (
     <SafeAreaView style={commonStyles.container}>
+      <PageHeader
+        title={PAGE_TITLE.Points ?? '我的积分'}
+        onBack={() => router.back()}
+        rightSlot={
+          <Text style={{ ...commonStyles.headerRight, color: '#fff' }}>
+            ⭐ {availablePoints} 可用
+          </Text>
+        }
+      />
       <FlatList
         data={list}
         keyExtractor={(item) => item.id}
@@ -115,16 +123,6 @@ export default function PointsScreen() {
         onEndReached={loadMore}
         ListHeaderComponent={
           <View>
-            {/* 顶部导航 */}
-            <View style={commonStyles.header}>
-              <Text style={commonStyles.headerTitle}>
-                {PAGE_TITLE.Points ?? '我的积分'}
-              </Text>
-              <Text style={commonStyles.headerRight}>
-                ⭐ {availablePoints} 可用
-              </Text>
-            </View>
-
             {/* 总览大卡 */}
             <OverviewCard
               totalPoints={totalPoints}

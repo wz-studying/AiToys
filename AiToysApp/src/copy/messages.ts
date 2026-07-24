@@ -45,6 +45,11 @@ export const MSG = {
   DeviceUnbindFailed: '解绑失败，请稍后重试',
   DeviceFAQTitle: '设备常见问题',
   DeviceFAQContent: '1. 设备无法连接？\n请检查设备电量与网络。\n\n2. 如何重置设备？\n长按底部按钮 5 秒。',
+  DeviceRenameTitle: '重命名设备',
+  DeviceRenamePlaceholder: '请输入新的设备名称',
+  DeviceRenameSuccess: '设备已重命名为「{name}」',
+  DeviceRenameFailed: '重命名失败，请稍后重试',
+  DeviceRenameNameRequired: '设备名称不能为空',
 
   ShareNotSupported: '当前平台不支持系统分享，已复制文字到剪贴板（开发中）',
   DayDetailDev: '该日打卡详情开发中',
@@ -143,6 +148,7 @@ export const BTN = {
   CollectMedal: '领取勋章',
   RecordEmotion: '记录情绪',
   ShareReport: '分享周报',
+  Rename: '重命名',
 };
 
 /* ── 空状态 / 引导文案（同步任务4）────────── */
@@ -235,6 +241,22 @@ export const HABIT = {
   NoTasksDesc: '去创建任务，帮孩子养成好习惯',
   NoTasksAction: '去添加任务',
   EmptyProgress: '今天还没有任务哦',
+
+  /* 创建任务 */
+  CreateTaskTitle: '创建自定义任务',
+  CreateTaskNameLabel: '任务名称',
+  CreateTaskNamePlaceholder: '例如：刷牙、整理玩具',
+  CreateTaskDescLabel: '任务描述（选填）',
+  CreateTaskDescPlaceholder: '补充说明或鼓励语',
+  CreateTaskRewardLabel: '完成奖励',
+  CreateTaskRewardHint: '完成 1 次可获得的积分',
+  CreateTaskRewardPlaceholder: '请输入积分',
+  CreateTaskNameRequired: '请输入任务名称',
+  CreateTaskRewardInvalid: '积分应为 1-100 的整数',
+  CreateTaskSuccess: '任务创建成功 ✅',
+  CreateTaskFailed: '创建失败，请稍后重试',
+  CreateTaskAdd: '添加任务',
+  CreateTaskPointsUnit: '分',
 
   /* 日历 */
   PrevMonth: '上个月',

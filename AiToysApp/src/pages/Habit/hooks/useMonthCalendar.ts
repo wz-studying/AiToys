@@ -45,7 +45,9 @@ export function useMonthCalendar(childId?: number | null): UseMonthCalendarResul
         setData(result);
         setError(false);
       } catch {
-        setError(true);
+        // 404 等异常：仍用 mock 月历兜底，保证日历 Tab 一定有可视化内容
+        setData(habitApi.getMonthCalendarMock(y, m, childId ?? undefined));
+        setError(false);
       }
     },
     [childId],

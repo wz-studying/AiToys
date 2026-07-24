@@ -27,6 +27,17 @@ export interface UseMessagesResult {
   hasMore: boolean;
   loadEarlier: () => Promise<void>;
   refresh: () => Promise<void>;
+  /**
+   * 局部更新会话（如重命名后即时刷新标题）
+   * 使用浅合并：未传入的字段保留原值
+   */
+  setSession: (
+    updater:
+      | Partial<MessageListResponse['session']>
+      | ((
+          prev: MessageListResponse['session'] | null,
+        ) => MessageListResponse['session'] | null),
+  ) => void;
 }
 
 export function useMessages(
@@ -119,5 +130,16 @@ export function useMessages(
     hasMore,
     loadEarlier,
     refresh,
+    setSession: (updater) => {
+      setSession((prev) => {
+        if (typeof updater === 'function') {
+          return (updater as (
+            p: MessageListResponse['session'] | null,
+          ) => MessageListResponse['session'] | null)(prev);
+        }
+        if (!prev) return prev;
+        return { ...prev, ...updater };
+      });
+    },
   };
 }

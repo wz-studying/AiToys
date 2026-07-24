@@ -11,11 +11,21 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  Switch,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Loading } from '@/components/common';
+import { Button, PageLoading } from '@/components/common';
 import { useChildStore, alert } from '@/store';
 import type { CreateChildRequest } from '@/api/child';
+import {
+  palette,
+  radius,
+  spacing,
+  fontSize,
+  fontWeight,
+} from '@/styles/designTokens';
 
 const MAX_BIRTH_DATE = () => {
   const d = new Date();
@@ -39,6 +49,8 @@ export default function CreateChildPage() {
     birthDate: '',
     personality: '',
   });
+  const [wakeWord, setWakeWord] = useState('小伴小伴');
+  const [alertEnabled, setAlertEnabled] = useState(true);
 
   const handleGenderSelect = (gender: 1 | 2 | 3) => {
     setFormData((prev) => ({ ...prev, gender }));
@@ -188,10 +200,44 @@ export default function CreateChildPage() {
           </Text>
         </View>
 
+        {/* 唤醒词 */}
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>唤醒词</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="设备唤醒词，如：小伴小伴"
+            placeholderTextColor={palette.text.tertiary}
+            value={wakeWord}
+            onChangeText={setWakeWord}
+            maxLength={20}
+          />
+          <Text style={styles.hint}>孩子通过喊出唤醒词来激活AI玩具对话</Text>
+        </View>
+
+        {/* 情绪预警推送 */}
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>情绪预警推送</Text>
+          <View style={styles.switchRow}>
+            <View style={styles.switchInfo}>
+              <Text style={styles.switchTitle}>开启预警通知</Text>
+              <Text style={styles.hint}>当孩子情绪波动时推送提醒</Text>
+            </View>
+            <Switch
+              value={alertEnabled}
+              onValueChange={setAlertEnabled}
+              trackColor={{ false: palette.border.default, true: palette.primaryLight }}
+              thumbColor={alertEnabled ? palette.primary : palette.gray[400]}
+            />
+          </View>
+        </View>
+
         {/* 提交按钮 */}
         <View style={styles.buttonContainer}>
           <Button
-            title="创建档案"
+            title="保存宝贝信息"
+            variant="brand"
+            size="lg"
+            block
             onPress={handleSubmit}
             loading={isLoading}
             disabled={!formData.childName.trim()}
@@ -199,7 +245,7 @@ export default function CreateChildPage() {
         </View>
       </ScrollView>
 
-      {isLoading && <Loading />}
+      {isLoading && <PageLoading visible={isLoading} text="保存中..." />}
     </SafeAreaView>
   );
 }
@@ -207,106 +253,130 @@ export default function CreateChildPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: palette.bg.page,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E8E8E8',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: palette.bg.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.border.default,
   },
   backButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     justifyContent: 'center',
     alignItems: 'center',
   },
   backText: {
     fontSize: 28,
-    color: '#007AFF',
+    color: palette.primary,
     fontWeight: '300',
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#333',
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
   },
   placeholder: {
-    width: 36,
+    width: 40,
   },
   scrollContent: {
-    padding: 16,
+    padding: spacing.md,
+    paddingBottom: spacing.huge,
   },
   formGroup: {
-    marginBottom: 20,
+    marginBottom: spacing.lg,
   },
   label: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: spacing.sm,
   },
   required: {
-    color: '#FF3B30',
-  },
-  input: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 14,
-    fontSize: 15,
-    color: '#333',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  textArea: {
-    height: 80,
-    paddingTop: 12,
-  },
-  hint: {
-    fontSize: 12,
-    color: '#999',
-    marginTop: 6,
+    color: palette.danger,
   },
   optionalHint: {
-    fontSize: 12,
-    color: '#999',
-    fontWeight: '400',
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    fontWeight: fontWeight.regular,
+  },
+  input: {
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.button,
+    padding: spacing.md,
+    fontSize: fontSize.md,
+    color: palette.text.primary,
+    borderWidth: 1,
+    borderColor: palette.border.default,
+  },
+  textArea: {
+    height: 88,
+    paddingTop: spacing.sm,
+  },
+  hint: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    marginTop: spacing.xs,
+    lineHeight: 16,
   },
   genderContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
   },
   genderOption: {
     flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 12,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 4,
-    borderWidth: 2,
-    borderColor: '#E0E0E0',
+    justifyContent: 'center',
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.button,
+    padding: spacing.sm,
+    marginRight: spacing.sm,
+    borderWidth: 1,
+    borderColor: palette.border.default,
   },
   genderOptionSelected: {
-    borderColor: '#007AFF',
-    backgroundColor: '#F0F7FF',
+    borderColor: palette.primary,
+    backgroundColor: palette.primaryLight,
   },
   genderIcon: {
-    fontSize: 28,
-    marginBottom: 6,
+    fontSize: 20,
+    marginRight: spacing.xs,
   },
   genderText: {
-    fontSize: 13,
-    color: '#666',
-    fontWeight: '500',
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
   },
   genderTextSelected: {
-    color: '#007AFF',
+    color: palette.primary,
+    fontWeight: fontWeight.bold,
   },
   buttonContainer: {
-    marginTop: 12,
+    marginTop: spacing.md,
   },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.button,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: palette.border.default,
+  },
+  switchInfo: {
+    flex: 1,
+    marginRight: spacing.md,
+  },
+  switchTitle: {
+    fontSize: fontSize.md,
+    color: palette.text.primary,
+    fontWeight: fontWeight.medium,
+    marginBottom: spacing.xxs,
+  },
+});
 });

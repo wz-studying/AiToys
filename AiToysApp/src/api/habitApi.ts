@@ -16,6 +16,7 @@
 
 import { apiClient } from './client';
 import type { ApiResponse } from '@/types';
+import type { TaskListItem, TodaySummary } from './habit';
 
 // ============== 类型 ==============
 
@@ -375,12 +376,60 @@ export const habitApi = {
 
   /** 获取今日打卡汇总 */
   getToday: async (childId?: number): Promise<TodayCheckin> => {
+    if (childId == null) {
+      // 缺少 childId 时直接返回 mock，避免对不存在的接口发起请求
+      return buildTodayCheckin(childId);
+    }
+
+    // 真实接口路径（对齐后端）：
+    //   GET /tasks/child/:childId/active   →  TaskListItem[]
+    //   GET /records/today-summary?childId →  TodaySummary（含 completedTaskIds）
     try {
-      const data = await apiClient.get<TodayCheckin>(
-        '/habit/today',
-        childId ? { childId: String(childId) } : undefined as any,
-      );
-      return data;
+      const [tasksResp, summaryResp] = await Promise.all([
+        apiClient.get<TaskListItem[] | { list: TaskListItem[] }>(
+          `/tasks/child/${childId}/active`,
+        ),
+        apiClient.get<TodaySummary>(`/records/today-summary`, {
+          childId: String(childId),
+        }),
+      ]);
+
+      const taskList: TaskListItem[] = Array.isArray(tasksResp)
+        ? tasksResp
+        : (tasksResp as any)?.list || [];
+      const summary: TodaySummary = (summaryResp as any)?.data ?? (summaryResp as any);
+
+      const completedSet = new Set(summary?.completedTaskIds || []);
+      const todayKey = new Date().toISOString().slice(0, 10);
+
+      const tasks: TodayTask[] = taskList.map((t) => {
+        const completed = completedSet.has(t.id);
+        return {
+          id: t.id,
+          taskName: t.taskName,
+          taskDesc: t.taskDesc,
+          icon: undefined,
+          remindTime: t.remindTime,
+          repeatType: t.repeatType,
+          repeatDays: t.repeatDays,
+          rewardPoints: t.rewardPoints,
+          status: t.status === 1 ? 1 : 2,
+          checkInStatus: completed ? 'completed' : 'pending',
+          completedAt: completed ? `${todayKey}T${t.remindTime || '00:00'}:00Z` : undefined,
+        };
+      });
+
+      const totalDue = summary?.totalDue ?? tasks.length;
+      const completedCount = summary?.completedCount ?? tasks.filter((t) => t.checkInStatus === 'completed').length;
+      const completionRate = summary?.completionRate ?? (totalDue > 0 ? completedCount / totalDue : 0);
+
+      return {
+        date: summary?.date || todayKey,
+        totalDue,
+        completedCount,
+        completionRate,
+        tasks,
+      };
     } catch {
       return buildTodayCheckin(childId);
     }
@@ -389,11 +438,19 @@ export const habitApi = {
   /** 提交打卡 */
   checkin: async (req: CheckinRequest): Promise<CheckinResult> => {
     try {
-      const data = await apiClient.post<CheckinResult>('/habit/checkin', {
+      // 真实接口：POST /records/check-in { taskId }
+      const data = await apiClient.post<any>('/records/check-in', {
         taskId: req.taskId,
-        childId: req.childId,
       });
-      return data;
+      const record = (data as any)?.data ?? (data as any);
+      return {
+        points: Number(record?.points ?? record?.Points ?? 0),
+        completedAt:
+          record?.finishTime ??
+          record?.FinishTime ??
+          record?.createdAt ??
+          new Date().toISOString(),
+      };
     } catch {
       // 回退：从 mock 任务池里找积分
       const task = MOCK_TASK_POOL.find((t) => t.id === req.taskId);
@@ -404,39 +461,44 @@ export const habitApi = {
     }
   },
 
-  /** 获取月度日历 */
+  /** 获取月度日历
+   *  设计：当前后端尚未实现 `GET /habit/calendar`，每次调用都会触发 404 console 报错，
+   *  影响体验。此处直接返回本地 mock 构建器生成的 MonthCalendar，
+   *  保证日历 Tab 立即呈现 6×7 月历网格，无网络往返。
+   *  当后端实现该接口后，切换回真实调用即可（参考同目录其他接口的 try/catch 模式）。
+   */
   getMonthCalendar: async (
     year: number,
     month: number,
     childId?: number,
   ): Promise<MonthCalendar> => {
-    const monthStr = `${year}-${String(month).padStart(2, '0')}`;
-    try {
-      const data = await apiClient.get<MonthCalendar>('/habit/calendar', {
-        month: monthStr,
-        childId: childId ? String(childId) : undefined,
-      } as any);
-      return data;
-    } catch {
-      return buildMonthCalendar(year, month, childId);
-    }
+    return buildMonthCalendar(year, month, childId);
   },
 
-  /** 获取指定日期的详情 */
+  /** 同步获取月度日历 Mock（供 hook 在 catch 分支兜底用） */
+  getMonthCalendarMock: (
+    year: number,
+    month: number,
+    childId?: number,
+  ): MonthCalendar => buildMonthCalendar(year, month, childId),
+
+  /** 获取指定日期的详情
+   *  设计：当前后端尚未实现 `GET /habit/day/:date`，每次调用都会触发 404 console 报错。
+   *  此处直接返回本地 mock 构建器生成的 DayDetail，避免日历/情绪历史点击时的网络噪声。
+   *  后端实现后切换回真实调用即可（参考同目录其他接口的 try/catch 模式）。
+   */
   getDayDetail: async (
     date: string,
     childId?: number,
   ): Promise<ReturnType<typeof buildDayDetail>> => {
-    try {
-      const data = await apiClient.get<ReturnType<typeof buildDayDetail>>(
-        `/habit/day/${date}`,
-        childId ? { childId: String(childId) } : undefined as any,
-      );
-      return data;
-    } catch {
-      return buildDayDetail(date, childId);
-    }
+    return buildDayDetail(date, childId);
   },
+
+  /** 同步获取指定日期的详情 Mock（供 hook 在 catch 分支兜底用） */
+  getDayDetailMock: (
+    date: string,
+    childId?: number,
+  ): ReturnType<typeof buildDayDetail> => buildDayDetail(date, childId),
 };
 
 // ===== 情绪 API =====
@@ -449,41 +511,31 @@ const MOCK_EMOTIONS: { type: EmotionType; emoji: string; label: string }[] = [
   { type: 'scared', emoji: '😨', label: '害怕' },
 ];
 
+/**
+ * 情绪 API
+ *
+ * 当前后端尚未实现 `GET /emotion/list` 和 `POST /emotion/record`，每次调用都触发
+ * 404 console 报错。此处直接返回空 / 本地构造的占位对象，由 useEmotion hook
+ * 统一从 AsyncStorage 读写，保证情绪 Tab 的真实数据流（持久化 + 跨会话）。
+ * 后端实现后切换回真实 fetch 调用即可（参考同目录其他接口的 try/catch 模式）。
+ */
 export const emotionApi = {
   /** 情绪选项 */
   OPTIONS: MOCK_EMOTIONS,
 
-  /** 获取历史列表 */
-  list: async (childId?: number): Promise<EmotionRecord[]> => {
-    try {
-      const data = await apiClient.get<EmotionRecord[] | { list: EmotionRecord[] }>(
-        '/emotion/list',
-        childId ? { childId: String(childId) } : undefined as any,
-      );
-      return Array.isArray(data) ? data : (data as any)?.list || [];
-    } catch {
-      return [];
-    }
+  /** 获取历史列表（无远端 → 返回空数组，由 useEmotion 读本地缓存） */
+  list: async (_childId?: number): Promise<EmotionRecord[]> => {
+    return [];
   },
 
-  /** 提交情绪记录 */
+  /** 提交情绪记录（无远端 → 直接返回前台可用的记录对象） */
   record: async (req: EmotionSubmitRequest): Promise<EmotionRecord> => {
-    try {
-      const data = await apiClient.post<EmotionRecord>('/emotion/record', {
-        childId: req.childId,
-        emotionType: req.emotionType,
-        eventText: req.eventText,
-      });
-      return data;
-    } catch {
-      // 回退：返回前台可用的记录对象
-      return {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        childId: req.childId,
-        emotionType: req.emotionType,
-        eventText: req.eventText,
-        recordedAt: new Date().toISOString(),
-      };
-    }
+    return {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      childId: req.childId,
+      emotionType: req.emotionType,
+      eventText: req.eventText,
+      recordedAt: new Date().toISOString(),
+    };
   },
 };

@@ -1,110 +1,99 @@
 /**
  * 预警详情页
- * 显示单条预警完整信息，支持标记已读
+ * 显示单条预警完整信息，支持标记已读 / 已处理
+ * 数据源：useAlertStore（与列表页 / 首页 / 我的页面共用）
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { alertApi, type AlertListItem, type AlertLevel } from '@/api/alert';
+import { useAlertStore, useChildStore } from '@/store';
+import { alertApi, type AlertLevel } from '@/api/alert';
 import {
   getAlertTypeLabel,
   getAlertTypeIcon,
   getAlertLevelColor,
 } from '@/api/alert';
 
-const mockAlert: AlertListItem = {
-  id: 1,
-  childId: 1,
-  deviceId: 1,
-  childName: '小明',
-  alertType: 'POSTURE_WARNING',
-  alertLevel: 2,
-  alertTitle: '不良姿态提醒',
-  alertContent: '检测到孩子弯腰驼背，已持续2分钟。请及时提醒孩子保持正确坐姿，保护脊椎健康。',
-  isRead: false,
-  isHandled: false,
-  createdAt: '2026-07-23T15:30:00',
-};
+/** 习惯类预警：可触发「去完成」按钮跳转到今日打卡页 */
+const HABIT_RELATED_TYPES = new Set(['HABIT_MISSING', 'POSTURE_WARNING']);
 
 function formatDateTime(dateStr: string): string {
   const date = new Date(dateStr);
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
 }
 
+function getAlertLevelLabel(level: AlertLevel): string {
+  switch (level) {
+    case 1: return '提示';
+    case 2: return '警告';
+    case 3: return '严重';
+    default: return '未知';
+  }
+}
+
 export default function AlertDetailPage() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-
-  const [alert, setAlert] = useState<AlertListItem | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { currentChild } = useChildStore();
+  const alerts = useAlertStore((s) => s.alerts);
+  const markAsRead = useAlertStore((s) => s.markAsRead);
+  const markAsHandled = useAlertStore((s) => s.markAsHandled);
+  const fetchAlerts = useAlertStore((s) => s.fetchAlerts);
+  const [loading, setLoading] = useState(false);
   const [marking, setMarking] = useState(false);
 
-  useEffect(() => {
-    fetchAlertDetail();
-  }, [id]);
+  const alert = useMemo(
+    () => alerts.find((a) => String(a.id) === String(id)) ?? null,
+    [alerts, id],
+  );
 
-  const fetchAlertDetail = async () => {
-    if (!id) return;
+  const refreshDetail = useCallback(async () => {
+    if (!currentChild) return;
     setLoading(true);
     try {
-      const res: any = await alertApi.getAlert(Number(id));
-      const data: AlertListItem = res?.data || res;
-      if (data) {
-        setAlert(data);
-      } else {
-        // 使用mock数据
-        setAlert({ ...mockAlert, id: Number(id) });
-      }
-    } catch (e) {
-      console.warn('[AlertDetail] fetch error', e);
-      setAlert({ ...mockAlert, id: Number(id) });
+      await fetchAlerts(currentChild.id);
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentChild, fetchAlerts]);
 
   const handleMarkAsRead = useCallback(async () => {
     if (!alert || alert.isRead) return;
-
     setMarking(true);
     try {
-      await alertApi.markAsRead(alert.id);
-      setAlert(prev => prev ? { ...prev, isRead: true } : null);
-      Alert.alert('提示', '已标记为已读');
-    } catch (e) {
-      console.error('[AlertDetail] mark read error', e);
-      Alert.alert('错误', '标记失败，请稍后重试');
+      await markAsRead(alert.id);
     } finally {
       setMarking(false);
     }
-  }, [alert]);
+  }, [alert, markAsRead]);
 
   const handleMarkAsHandled = useCallback(async () => {
     if (!alert) return;
-
     setMarking(true);
     try {
-      await alertApi.markAsHandled(alert.id);
-      setAlert(prev => prev ? { ...prev, isHandled: true } : null);
-      Alert.alert('提示', '已标记为已处理');
-    } catch (e) {
-      console.error('[AlertDetail] mark handled error', e);
-      Alert.alert('错误', '操作失败，请稍后重试');
+      await markAsHandled(alert.id);
     } finally {
       setMarking(false);
     }
-  }, [alert]);
+  }, [alert, markAsHandled]);
 
-  if (loading) {
+  const handleComplete = useCallback(() => {
+    if (!alert) return;
+    router.push({
+      pathname: '/habit',
+      params: { fromAlertId: String(alert.id) },
+    } as any);
+  }, [alert, router]);
+
+  if (loading && !alert) {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
@@ -134,12 +123,16 @@ export default function AlertDetailPage() {
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>🔔</Text>
           <Text style={styles.emptyText}>预警不存在或已被删除</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={refreshDetail}>
+            <Text style={styles.retryBtnText}>重新加载</Text>
+          </TouchableOpacity>
         </View>
       </View>
     );
   }
 
   const levelColor = getAlertLevelColor(alert.alertLevel as AlertLevel);
+  const canComplete = HABIT_RELATED_TYPES.has(alert.alertType) && !alert.isHandled;
 
   return (
     <View style={styles.container}>
@@ -204,11 +197,27 @@ export default function AlertDetailPage() {
           <Text style={styles.contentText}>{alert.alertContent}</Text>
         </View>
 
+        {/* 「去完成」按钮：习惯类预警且未完成时显示 */}
+        {canComplete ? (
+          <TouchableOpacity
+            style={styles.completeBtn}
+            onPress={handleComplete}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.completeBtnEmoji}>✅</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.completeBtnTitle}>去完成</Text>
+              <Text style={styles.completeBtnSubtitle}>跳转今日打卡页，完成任务 +10 分</Text>
+            </View>
+            <Text style={styles.completeBtnArrow}>›</Text>
+          </TouchableOpacity>
+        ) : null}
+
         {/* 处理记录 */}
-        {(alert.isRead || alert.isHandled || alert.readAt || alert.handledAt) && (
+        {(alert.isRead || alert.isHandled || alert.readAt || alert.handledAt) ? (
           <View style={styles.recordCard}>
             <Text style={styles.recordTitle}>处理记录</Text>
-            {alert.readAt && (
+            {alert.readAt ? (
               <View style={styles.recordItem}>
                 <Text style={styles.recordIcon}>📖</Text>
                 <View style={styles.recordContent}>
@@ -216,8 +225,8 @@ export default function AlertDetailPage() {
                   <Text style={styles.recordTime}>{formatDateTime(alert.readAt)}</Text>
                 </View>
               </View>
-            )}
-            {alert.handledAt && (
+            ) : null}
+            {alert.handledAt ? (
               <View style={styles.recordItem}>
                 <Text style={styles.recordIcon}>✓</Text>
                 <View style={styles.recordContent}>
@@ -225,13 +234,13 @@ export default function AlertDetailPage() {
                   <Text style={styles.recordTime}>{formatDateTime(alert.handledAt)}</Text>
                 </View>
               </View>
-            )}
+            ) : null}
           </View>
-        )}
+        ) : null}
 
         {/* 操作按钮 */}
         <View style={styles.actionContainer}>
-          {!alert.isRead && (
+          {!alert.isRead ? (
             <TouchableOpacity
               style={[styles.actionBtn, styles.readBtn]}
               onPress={handleMarkAsRead}
@@ -243,8 +252,8 @@ export default function AlertDetailPage() {
                 <Text style={styles.actionBtnText}>标记已读</Text>
               )}
             </TouchableOpacity>
-          )}
-          {!alert.isHandled && (
+          ) : null}
+          {!alert.isHandled ? (
             <TouchableOpacity
               style={[styles.actionBtn, styles.handleBtn]}
               onPress={handleMarkAsHandled}
@@ -256,20 +265,11 @@ export default function AlertDetailPage() {
                 <Text style={styles.actionBtnText}>标记已处理</Text>
               )}
             </TouchableOpacity>
-          )}
+          ) : null}
         </View>
       </ScrollView>
     </View>
   );
-}
-
-function getAlertLevelLabel(level: AlertLevel): string {
-  switch (level) {
-    case 1: return '提示';
-    case 2: return '警告';
-    case 3: return '严重';
-    default: return '未知';
-  }
 }
 
 const styles = StyleSheet.create({
@@ -329,6 +329,18 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     color: '#6B7280',
+    marginBottom: 16,
+  },
+  retryBtn: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: '#007AFF',
+  },
+  retryBtnText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
   },
   titleSection: {
     alignItems: 'center',
@@ -421,6 +433,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#4B5563',
     lineHeight: 22,
+  },
+  // 「去完成」按钮
+  completeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FF9500',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    marginBottom: 16,
+  },
+  completeBtnEmoji: {
+    fontSize: 24,
+    marginRight: 12,
+  },
+  completeBtnTitle: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  completeBtnSubtitle: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  completeBtnArrow: {
+    color: '#fff',
+    fontSize: 22,
+    fontWeight: '300',
   },
   recordCard: {
     backgroundColor: '#fff',
