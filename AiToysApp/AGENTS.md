@@ -93,3 +93,36 @@ AI返回回复必须满足：
 2. 蓝牙硬件通信报文：上级目录 AiToys.md
 3. 项目整体工程介绍：README.md
 4. 后端接口字段标准：AiToysApi/handler_spec.md
+
+## 十、前端代码变更事故防范（2026-08-01 复盘）
+### 背景
+2026-07-31 夜间开发者让 Cursor 调整 `src/app/(tabs)/index.tsx`（首页顶部抽屉式儿童档案管理），
+Cursor 使用整文件 Write 一次性重写该文件，导致开发者本周累积的多个功能模块被覆盖丢失（与 7/28 备份相比缺失约 800 字节，且与开发者真实改动范围不符）。
+本次未上传 git，因此无法通过 git reflog / commit 找回。
+
+### 给 Cursor / AI 的硬约束（写在 CLAUDE.md 第三章节，本节为业务补充）
+1. 不允许整文件 Write 覆写任何 `.tsx` 页面文件——特别是首页 `index.tsx`。
+2. 单次会话连续 StrReplace 超过 3 次必须暂停确认。
+3. 改前 Read、改后输出 diff，diff 不可省略。
+4. 删除 import、state、ref、callback 前必须先 Read 全文确认无间接引用。
+
+### 给开发者的工作流建议（防止再踩坑）
+1. **任何未经 git 仓管理的代码 = 高风险代码**。强烈建议：
+   - 在 `AiToysApp/` 下 `git init` 一次，每天 commit 一次（哪怕只是 `chore: 今日进度快照`）。
+   - 修改首页这类大文件前，先 `git stash` 或 `cp xxx.tsx xxx.tsx.bak` 留一份本地备份。
+2. 给 Cursor 的提示词必须足够具体：
+   - 错误示例："优化一下首页"——AI 会自由发挥，可能 Write 重写。
+   - 正确示例："首页顶部抽屉 Logo 区，新增一个 '+ 添加儿童' 按钮（保留现有所有逻辑）"。
+3. 提示词里建议永远包含的固定段：
+   ```
+   硬性约束（违反任意一条就停下问）：
+   - 仅允许 StrReplace / Edit 局部修改，禁止整文件 Write
+   - 不要删除任何 import
+   - 改完先输出 diff 给我看
+   ```
+4. 如果 AI 的回应里出现 `Wrote file d:/.../index.tsx`（不是 `Edited`），立刻中止：
+   - 让 AI 撤回 / 用 StrReplace 重新做一遍。
+   - 或者直接关掉 IDE 找备份（Cursor History、AppData\Roaming\Cursor\Backups）。
+
+### 历史教训
+- 2026-08-01：`src/app/(tabs)/index.tsx` 被整文件覆写，本周成果丢失，未上传 git。详见 `docs/INCIDENT-2026-08-01.md`（若开发者后续建立该文档）。
