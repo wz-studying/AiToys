@@ -1,0 +1,340 @@
+/**
+ * 关于页
+ *
+ * 路由: /about
+ *
+ * 展示 App 信息：Logo / 名称 / 版本号 / 团队 / 版权 / 联系方式 / 协议入口
+ */
+
+import React, { useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  StatusBar,
+  Linking,
+  Platform,
+} from 'react-native';
+import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
+import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
+import { ExternalLink } from '@/components/external-link';
+import { PageHeader } from '@/components/ui';
+
+const BG_COLOR = '#F5F7FA';
+const CARD_COLOR = '#FFFFFF';
+
+// 协议地址（与 (tabs)/profile.tsx 中的 PRIVACY_URL/TERMS_URL 保持一致）
+const PRIVACY_URL = 'https://example.com/privacy';
+const TERMS_URL = 'https://example.com/terms';
+
+// 联系信息（生产环境替换为真实数据）
+const COMPANY_NAME = 'AiToys 智能陪伴团队';
+const SUPPORT_EMAIL = 'support@aitoys.example.com';
+const SUPPORT_PHONE = '400-888-1234';
+const WEBSITE_URL = 'https://www.aitoys.example.com';
+const COPYRIGHT_YEAR = new Date().getFullYear();
+
+export default function AboutPage() {
+  const router = useRouter();
+  const appVersion = (Constants?.expoConfig?.version as string) || '2.1.3';
+
+  const handleBack = useCallback(() => {
+    if (router.canGoBack?.()) router.back();
+    else router.replace('/(tabs)/profile' as any);
+  }, [router]);
+
+  const handleEmail = useCallback(() => {
+    Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {});
+  }, []);
+
+  const handlePhone = useCallback(() => {
+    Linking.openURL(`tel:${SUPPORT_PHONE.replace(/[^\d+]/g, '')}`).catch(() => {});
+  }, []);
+
+  const handleWebsite = useCallback(() => {
+    Linking.openURL(WEBSITE_URL).catch(() => {});
+  }, []);
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+
+      {/* 顶部导航 */}
+      <PageHeader title="关于我们" onBack={handleBack} />
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ===== Logo + 名称 + 版本号 ===== */}
+        <View style={styles.hero}>
+          <View style={styles.logo}>
+            <Text style={styles.logoEmoji}>🤖</Text>
+          </View>
+          <Text style={styles.appName}>AI 智能陪伴玩具</Text>
+          <Text style={styles.slogan}>让每个孩子都有专属的 AI 伙伴</Text>
+          <View style={styles.versionBadge}>
+            <Text style={styles.versionBadgeText}>v{appVersion}</Text>
+          </View>
+        </View>
+
+        {/* ===== 团队 / 版权 ===== */}
+        <View style={styles.card}>
+          <InfoRow label="开发团队" value={COMPANY_NAME} />
+          <View style={styles.divider} />
+          <InfoRow
+            label="官方网站"
+            value="www.aitoys.example.com"
+            onPress={handleWebsite}
+          />
+        </View>
+
+        {/* ===== 联系方式 ===== */}
+        <View style={styles.card}>
+          <ContactRow
+            icon="📧"
+            label="邮箱"
+            value={SUPPORT_EMAIL}
+            onPress={handleEmail}
+          />
+          <View style={styles.divider} />
+          <ContactRow
+            icon="📞"
+            label="客服电话"
+            value={SUPPORT_PHONE}
+            onPress={handlePhone}
+          />
+          <View style={styles.divider} />
+          <ContactRow
+            icon="🌐"
+            label="官网"
+            value="www.aitoys.example.com"
+            onPress={handleWebsite}
+          />
+        </View>
+
+        {/* ===== 公司简介 ===== */}
+        <View style={styles.card}>
+          <Text style={styles.aboutTitle}>关于我们</Text>
+          <Text style={styles.aboutText}>
+            我们是一支专注于 AI 陪伴的团队，致力于让每个孩子都能拥有安全、温暖、有趣的智能伙伴。
+            通过语音对话、习惯养成、情绪陪伴等功能，帮助家长更好地陪伴孩子健康成长。
+          </Text>
+          <Text style={styles.aboutText}>
+            核心团队来自一线互联网公司，深耕 AI 大模型与儿童教育多年。
+          </Text>
+        </View>
+
+        {/* ===== 协议入口 ===== */}
+        <View style={styles.footerAgreement}>
+          <ExternalLink href={TERMS_URL as any} style={styles.footerLink}>
+            <Text style={styles.footerLinkText}>用户协议</Text>
+          </ExternalLink>
+          <View style={styles.footerDivider} />
+          <ExternalLink href={PRIVACY_URL as any} style={styles.footerLink}>
+            <Text style={styles.footerLinkText}>隐私协议</Text>
+          </ExternalLink>
+        </View>
+
+        {/* ===== 版权 ===== */}
+        <Text style={styles.copyright}>
+          © {COPYRIGHT_YEAR} {COMPANY_NAME}{'\n'}
+          All rights reserved.
+        </Text>
+
+        <View style={{ height: 32 }} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+// ===== 单行信息 =====
+function InfoRow({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+  const Container: any = onPress ? TouchableOpacity : View;
+  return (
+    <Container style={styles.row} activeOpacity={0.7} onPress={onPress}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={[styles.rowValue, onPress && styles.rowValueLink]} numberOfLines={1}>
+        {value}
+      </Text>
+    </Container>
+  );
+}
+
+// ===== 联系方式行 =====
+function ContactRow({
+  icon,
+  label,
+  value,
+  onPress,
+}: {
+  icon: string;
+  label: string;
+  value: string;
+  onPress?: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={styles.row}
+      activeOpacity={0.7}
+      onPress={onPress}
+      disabled={!onPress}
+    >
+      <Text style={styles.contactIcon}>{icon}</Text>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={[styles.rowValue, styles.rowValueLink]} numberOfLines={1}>
+        {value}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: BG_COLOR },
+  scrollContent: {
+    paddingBottom: spacing.xl,
+  },
+
+  // ===== Hero =====
+  hero: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.md,
+  },
+  logo: {
+    width: 96,
+    height: 96,
+    borderRadius: 24,
+    backgroundColor: '#E8F0FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+    shadowColor: palette.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  logoEmoji: {
+    fontSize: 56,
+  },
+  appName: {
+    fontSize: 22,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+    marginBottom: 6,
+  },
+  slogan: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    marginBottom: spacing.sm,
+  },
+  versionBadge: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: palette.primaryLight,
+  },
+  versionBadgeText: {
+    fontSize: fontSize.xs,
+    color: palette.primary,
+    fontWeight: fontWeight.semibold,
+  },
+
+  // ===== 卡片 =====
+  card: {
+    backgroundColor: CARD_COLOR,
+    borderRadius: radius.largeCard,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+
+  // ===== 行 =====
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    minHeight: 48,
+  },
+  contactIcon: {
+    fontSize: 20,
+    marginRight: spacing.sm,
+  },
+  rowLabel: {
+    fontSize: fontSize.md,
+    color: palette.text.primary,
+    flex: 1,
+  },
+  rowValue: {
+    fontSize: fontSize.md,
+    color: palette.text.secondary,
+    maxWidth: '60%',
+    textAlign: 'right',
+  },
+  rowValueLink: {
+    color: palette.primary,
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: palette.border.light,
+    marginLeft: 0,
+  },
+
+  // ===== 关于我们 =====
+  aboutTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  aboutText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    lineHeight: 22,
+    marginBottom: spacing.sm,
+  },
+
+  // ===== 底部协议入口 =====
+  footerAgreement: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  footerLink: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+  },
+  footerLinkText: {
+    fontSize: fontSize.sm,
+    color: palette.primary,
+  },
+  footerDivider: {
+    width: 1,
+    height: 14,
+    backgroundColor: palette.border.default,
+  },
+
+  // ===== 版权 =====
+  copyright: {
+    fontSize: 12,
+    color: palette.text.tertiary,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+    lineHeight: 18,
+  },
+});
