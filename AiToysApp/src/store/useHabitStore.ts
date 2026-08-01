@@ -34,6 +34,11 @@ interface HabitState {
   setCurrentTask: (task: TaskListItem | null) => void;
   clearError: () => void;
   reset: () => void;
+
+  // 派生
+  getTodayProgress: () => { completed: number; total: number };
+  getMonthlyStats: () => { totalDays: number; completedDays: number };
+  getHabitById: (id: number) => TaskListItem | undefined;
 }
 
 const initialState = {
@@ -210,6 +215,26 @@ export const useHabitStore = create<HabitState>((set, get) => ({
   clearError: () => set({ error: null }),
 
   reset: () => set(initialState),
+
+  // ============ 派生方法 ============
+  getTodayProgress: () => {
+    const { todayTasks } = get();
+    const total = todayTasks.length;
+    const completed = todayTasks.filter(t => t.checkInStatus === 'completed').length;
+    return { completed, total };
+  },
+
+  /** 月统计：当前 tasks 数视为总天数；completedDays 按任务进度粗略估计（按 stay 周期 presence） */
+  getMonthlyStats: () => {
+    const { tasks } = get();
+    const totalDays = tasks.length;
+    const completedDays = tasks.filter(t => t.status === 1).length;
+    return { totalDays, completedDays };
+  },
+
+  getHabitById: (id: number) => {
+    return get().tasks.find(t => t.id === id);
+  },
 }));
 
 /** 根据 repeatRule 过滤今日应完成任务，并合并打卡状态 */

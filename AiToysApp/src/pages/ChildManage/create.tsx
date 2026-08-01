@@ -379,4 +379,3 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxs,
   },
 });
-});

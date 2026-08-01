@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# 备份文件
+*.backup
+*.bak
+
+# AI 自动产物
+ts_files.txt

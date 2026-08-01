@@ -25,6 +25,12 @@ interface DeviceState {
   setCurrentDevice: (device: DeviceDetail | null) => void;
   setScanning: (scanning: boolean) => void;
   clearError: () => void;
+
+  // 派生
+  getPrimaryDevice: () => DeviceListItem | null;
+  getStatusText: () => string;
+  getBatteryLevel: () => number;
+  getBatteryColor: () => string;
 }
 
 export const useDeviceStore = create<DeviceState>((set, get) => ({
@@ -180,4 +186,45 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   setScanning: (scanning) => set({ isScanning: scanning }),
 
   clearError: () => set({ error: null }),
+
+  // ============ 派生方法 ============
+  /** 取当前主设备：优先 currentDevice，否则 devices 第一个 */
+  getPrimaryDevice: () => {
+    const { currentDevice, devices } = get();
+    if (currentDevice) return currentDevice as unknown as DeviceListItem;
+    return devices[0] ?? null;
+  },
+
+  /** 设备状态文案（基于后端字段派生） */
+  getStatusText: () => {
+    const { currentDevice, devices } = get();
+    const dev = currentDevice ?? (devices[0] as unknown as DeviceDetail | undefined);
+    if (!dev) return '还未绑定设备哦';
+    const name = dev.deviceName || '小智机器人';
+    const isOnline = dev.isOnline === 1;
+    const status = dev.status;
+    if (!isOnline || status === 3) return `${name} 暂时离线，等会儿再来聊吧 💤`;
+    if (status === 2) return `${name} 暂时禁用中`;
+    if (status === 4) return `${name} 正在升级 🔧`;
+    if (typeof dev.battery === 'number' && dev.battery <= 20) {
+      return `${name} 有点困了，该充电啦 🔋`;
+    }
+    return `${name} 正在陪孩子，精神饱满 ✨`;
+  },
+
+  /** 当前电量百分比（0-100）；无设备兜底 0 */
+  getBatteryLevel: () => {
+    const { currentDevice, devices } = get();
+    const dev = currentDevice ?? (devices[0] as unknown as DeviceDetail | undefined);
+    if (!dev || typeof dev.battery !== 'number') return 0;
+    return Math.max(0, Math.min(100, dev.battery));
+  },
+
+  /** 电量进度环颜色：>50 绿 / 20-50 黄 / 其它红 */
+  getBatteryColor: () => {
+    const level = get().getBatteryLevel();
+    if (level >= 50) return '#34C759';
+    if (level >= 20) return '#FFB020';
+    return '#FF4D4F';
+  },
 }));
