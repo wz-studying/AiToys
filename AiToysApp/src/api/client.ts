@@ -4,7 +4,7 @@
 
 // API基础配置 - 支持环境变量切换开发/生产环境
 // 开发环境: http://localhost:8080
-// 真机测试: http://<电脑IP>:8080 (需要设置 API_BASE_URL 环境变量)
+// 真机测试: http://<电脑IP>:8080 (需要设置 EXPO_PUBLIC_API_URL 环境变量)
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 const API_TIMEOUT = 30000; // 30秒超时
 
