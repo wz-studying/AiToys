@@ -42,9 +42,21 @@ example
 /ios
 /android
 
-# 备份文件
+# 备份文件（开发者 2026-08-02 决策：本地不留备份，历史版本统一交给 GitHub）
 *.backup
 *.bak
+*.refactor-backup
+*.tiny.bak
+*.old
+*.save
+*.orig
+*~
+# IDE 临时备份
+*_backup.*
+*_copy.*
+*_old.*
+# 本地 backups 目录（兜底，万一以后必须临时放本地）
+/backups/
 
 # AI 自动产物
 ts_files.txt

@@ -21,15 +21,18 @@ import {
   LayoutAnimation,
   Platform,
   UIManager,
+  Clipboard,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { PageHeader } from '@/components/ui';
+import { toast } from '@/store/useToastStore';
 
 const BG_COLOR = '#F5F7FA';
 const CARD_COLOR = '#FFFFFF';
 const SUPPORT_PHONE = '400-888-1234';
 const SUPPORT_PHONE_DIAL = SUPPORT_PHONE.replace(/[^\d+]/g, '');
+const SUPPORT_EMAIL = 'support@aitoys.example.com';
 
 // 让 LayoutAnimation 在 Android 上也能用
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -180,6 +183,23 @@ export default function HelpPage() {
     Linking.openURL(`tel:${SUPPORT_PHONE_DIAL}`).catch(() => {});
   }, []);
 
+  // 任务规范 #3：联系客服（邮箱复制 + 邮件跳转）
+  const handleCopyEmail = useCallback(() => {
+    try {
+      Clipboard.setString(SUPPORT_EMAIL);
+      toast.success('邮箱已复制', '可粘贴到邮箱 App 中联系我们');
+    } catch {
+      toast.warning('复制失败，请手动复制：' + SUPPORT_EMAIL);
+    }
+  }, []);
+
+  const handleEmailLink = useCallback(() => {
+    Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=咨询&body=您好，`).catch(() => {
+      // 邮件 App 没装就复制
+      handleCopyEmail();
+    });
+  }, [handleCopyEmail]);
+
   const handleClearKeyword = useCallback(() => {
     setKeyword('');
   }, []);
@@ -275,22 +295,38 @@ export default function HelpPage() {
           </View>
         )}
 
-        {/* 联系客服按钮 */}
-        <TouchableOpacity
-          style={styles.contactBtn}
-          activeOpacity={0.85}
-          onPress={handleContact}
-        >
-          <Text style={styles.contactIcon}>📞</Text>
-          <View style={styles.contactTextWrap}>
-            <Text style={styles.contactTitle}>联系客服</Text>
-            <Text style={styles.contactPhone}>{SUPPORT_PHONE}</Text>
-          </View>
-          <Text style={styles.contactArrow}>›</Text>
-        </TouchableOpacity>
+        {/* 联系客服：电话 + 邮箱 */}
+        <View style={styles.contactRow}>
+          <TouchableOpacity
+            style={[styles.contactBtn, styles.contactPhoneBtn]}
+            activeOpacity={0.85}
+            onPress={handleContact}
+          >
+            <Text style={styles.contactIcon}>📞</Text>
+            <View style={styles.contactTextWrap}>
+              <Text style={styles.contactTitle}>电话客服</Text>
+              <Text style={styles.contactSub}>{SUPPORT_PHONE}</Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.contactBtn, styles.contactEmailBtn]}
+            activeOpacity={0.85}
+            onPress={handleEmailLink}
+            onLongPress={handleCopyEmail}
+          >
+            <Text style={styles.contactIcon}>✉️</Text>
+            <View style={styles.contactTextWrap}>
+              <Text style={styles.contactTitle}>邮件客服</Text>
+              <Text style={styles.contactSub} numberOfLines={1}>
+                {SUPPORT_EMAIL}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </View>
 
         <Text style={styles.footnote}>
-          工作时间：周一至周日 9:00 - 21:00
+          工作时间：周一至周日 9:00 - 21:00 · 长按邮箱可复制
         </Text>
 
         <View style={{ height: 32 }} />
@@ -464,19 +500,29 @@ const styles = StyleSheet.create({
   },
 
   // ===== 联系客服 =====
+  contactRow: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
   contactBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.primary,
-    marginHorizontal: spacing.md,
     borderRadius: radius.largeCard,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    shadowColor: palette.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  contactPhoneBtn: {
+    backgroundColor: palette.primary,
+  },
+  contactEmailBtn: {
+    backgroundColor: '#3B82F6',
   },
   contactIcon: {
     fontSize: 28,
@@ -484,6 +530,7 @@ const styles = StyleSheet.create({
   },
   contactTextWrap: {
     flex: 1,
+    minWidth: 0,
   },
   contactTitle: {
     fontSize: fontSize.md,
@@ -491,10 +538,10 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     marginBottom: 2,
   },
-  contactPhone: {
+  contactSub: {
     fontSize: 13,
     color: '#FFFFFF',
-    opacity: 0.9,
+    opacity: 0.92,
   },
   contactArrow: {
     fontSize: 22,

@@ -47,6 +47,11 @@ export const EmotionCard = React.memo(function EmotionCard({ record }: Props) {
               {record.eventText}
             </Text>
           )}
+          {!!record.aiResponseText && (
+            <Text style={habitStyles.emotionCardNote} numberOfLines={2}>
+              💬 {record.aiResponseText}
+            </Text>
+          )}
           <Text style={habitStyles.emotionCardTime}>
             记录于 {formatRecordTime(record.recordedAt)}
           </Text>

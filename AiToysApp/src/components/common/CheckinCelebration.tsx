@@ -241,11 +241,11 @@ function Confetti({
         { rotate: `${rotate}deg` },
         { scale: 0.6 + progress.value * 0.6 },
       ],
-    };
+    } as any;
   });
 
   return (
-    <Animated.Text style={[styles.confetti, { fontSize: particle.size }, style]}>
+    <Animated.Text style={[styles.confetti, { fontSize: particle.size }, style as any]}>
       {particle.emoji}
     </Animated.Text>
   );

@@ -20,11 +20,14 @@
  *  - 用户关闭后，自动展示下一个
  *  - 全部展示完后清空
  *  - 支持传入 childId 实时获取
+ *  - 首次出队时同步触发本地通知（任务规范：勋章解锁通知）
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { achievementApi, type MedalItem } from '@/api/achievement';
 import type { Achievement } from '@/types/achievement';
+import { notifyMedalUnlocked } from '@/services/notification/notifiers';
+import { useChildStore } from '@/store/useChildStore';
 
 /** 将 MedalItem 转换为 Achievement 格式（兼容旧组件） */
 function medalToAchievement(medal: MedalItem, userAchievementId: string): Achievement {
@@ -103,6 +106,14 @@ export function useAchievementWatcher(childId: number | undefined | null, autoLo
       const [next, ...rest] = queue;
       setCurrent(next);
       setQueue(rest);
+      // 首次出队时同步触发本地通知（任务规范：勋章解锁通知）
+      const childName = useChildStore.getState().currentChild?.name ?? '孩子';
+      void notifyMedalUnlocked({
+        medalId: next.id,
+        medalName: next.name,
+        medalIcon: next.icon,
+        childName,
+      });
     }
   }, [queue, current]);
 

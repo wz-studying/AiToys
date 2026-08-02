@@ -21,6 +21,7 @@ import {
   ActivityIndicator,
   Animated,
   PanResponder,
+  Vibration,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -57,6 +58,10 @@ export default function AccountSwitchPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  // 任务规范 #5：切换动画（从右向左滑入）
+  const [switching, setSwitching] = useState(false);
+  const slideAnim = useRef(new Animated.Value(0)).current;
+
   // 管理模式：左滑删除
   const [isManageMode, setIsManageMode] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -89,7 +94,35 @@ export default function AccountSwitchPage() {
     setPassword('');
   };
 
-  // 确认切换
+  // 任务规范 #5：切换动画 — 全屏遮罩从右向左滑入
+const playSwitchAnimation = useCallback(
+  (onDone: () => void) => {
+    setSwitching(true);
+    // 0 -> 1 触发从右到左铺满（最终停留在中央）
+    Animated.timing(slideAnim, {
+      toValue: 1,
+      duration: 380,
+      useNativeDriver: true,
+    }).start(() => {
+      // 短暂停留展示"切换中"
+      setTimeout(() => {
+        onDone();
+        // 切到新账号后再回滑出（不可见，因为页面已跳转）
+        Animated.timing(slideAnim, {
+          toValue: -1,
+          duration: 280,
+          useNativeDriver: true,
+        }).start(() => {
+          setSwitching(false);
+          slideAnim.setValue(0);
+        });
+      }, 220);
+    });
+  },
+  [slideAnim],
+);
+
+// 确认切换
   const handleConfirmSwitch = async () => {
     if (!target) return;
     if (!password) {
@@ -98,11 +131,17 @@ export default function AccountSwitchPage() {
     }
     const success = await switchAccountTo(target.username, password);
     if (success) {
+      // 任务规范：切换完成有轻微震动反馈
+      try {
+        Vibration.vibrate(20);
+      } catch {}
       // 切换后清理掉旧账号的儿童档案/通知等本地缓存
       clearChildren();
       resetAlerts();
       closePasswordModal();
-      router.replace('/(tabs)');
+      playSwitchAnimation(() => {
+        router.replace('/(tabs)');
+      });
     } else {
       alert.show('切换失败', '密码错误或账号不可用');
     }
@@ -200,10 +239,16 @@ export default function AccountSwitchPage() {
     }
     const success = await switchAccountTo(newUsername.trim(), newPassword);
     if (success) {
+      // 任务规范：切换完成有轻微震动反馈
+      try {
+        Vibration.vibrate(20);
+      } catch {}
       clearChildren();
       resetAlerts();
       closeAddModal();
-      router.replace('/(tabs)');
+      playSwitchAnimation(() => {
+        router.replace('/(tabs)');
+      });
     } else {
       alert.show('登录失败', '请检查用户名和密码');
     }
@@ -476,6 +521,36 @@ export default function AccountSwitchPage() {
           </View>
         </View>
       </Modal>
+
+      {/* 任务规范 #5：切换动画 — 全屏遮罩从右向左滑入 */}
+      {switching ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.switchOverlay,
+            {
+              transform: [
+                {
+                  translateX: slideAnim.interpolate({
+                    inputRange: [-1, 0, 1],
+                    outputRange: [-1000, 0, 0],
+                  }),
+                },
+              ],
+              opacity: slideAnim.interpolate({
+                inputRange: [-1, 0, 1],
+                outputRange: [0, 1, 1],
+              }),
+            },
+          ]}
+        >
+          <View style={styles.switchContent}>
+            <Text style={styles.switchEmoji}>🔄</Text>
+            <Text style={styles.switchTitle}>正在切换账号…</Text>
+            <Text style={styles.switchSub}>{target?.nickname || target?.username || ''}</Text>
+          </View>
+        </Animated.View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -619,7 +694,7 @@ function SwipeableAccountRow({
           <View style={styles.accountInfo}>
             <View style={styles.accountNameRow}>
               <Text style={styles.accountName}>
-                {record.nickname || record.username}
+                {record.childName || record.nickname || record.username}
               </Text>
               {isCurrent ? (
                 <View style={styles.currentBadge}>
@@ -628,6 +703,39 @@ function SwipeableAccountRow({
               ) : null}
             </View>
             <Text style={styles.accountMeta}>@{record.username}</Text>
+
+            {/* 任务规范：显示 设备 + 习惯 + 积分 */}
+            {(record.deviceName ||
+              record.habitCount != null ||
+              record.totalPoints != null) && (
+              <View style={styles.accountStatsRow}>
+                {record.deviceName ? (
+                  <View style={styles.accountStatItem}>
+                    <Text style={styles.accountStatIcon}>📱</Text>
+                    <Text style={styles.accountStatText} numberOfLines={1}>
+                      {record.deviceName}
+                    </Text>
+                  </View>
+                ) : null}
+                {record.habitCount != null ? (
+                  <View style={styles.accountStatItem}>
+                    <Text style={styles.accountStatIcon}>🎯</Text>
+                    <Text style={styles.accountStatText}>
+                      习惯 {record.habitCount} 项
+                    </Text>
+                  </View>
+                ) : null}
+                {record.totalPoints != null ? (
+                  <View style={styles.accountStatItem}>
+                    <Text style={styles.accountStatIcon}>⭐</Text>
+                    <Text style={styles.accountStatText}>
+                      {record.totalPoints} 分
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
+
             <Text style={styles.accountTime}>
               上次登录：{formatTime(record.lastLoginAt)}
             </Text>
@@ -789,7 +897,32 @@ const styles = StyleSheet.create({
   accountTime: {
     fontSize: 11,
     color: '#BBB',
-    marginTop: 2,
+    marginTop: 4,
+  },
+  // 任务规范：账号摘要（设备/习惯/积分）
+  accountStatsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 6,
+    gap: 8,
+  },
+  accountStatItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0F7FF',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    maxWidth: 140,
+  },
+  accountStatIcon: {
+    fontSize: 11,
+    marginRight: 4,
+  },
+  accountStatText: {
+    fontSize: 11,
+    color: '#0066CC',
+    fontWeight: '500',
   },
   accountArrow: {
     fontSize: 20,
@@ -1024,5 +1157,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 16,
+  },
+
+  // ===== 切换动画遮罩 =====
+  switchOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 122, 255, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  switchContent: {
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  switchEmoji: {
+    fontSize: 56,
+    marginBottom: 16,
+  },
+  switchTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 6,
+  },
+  switchSub: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.85)',
   },
 });

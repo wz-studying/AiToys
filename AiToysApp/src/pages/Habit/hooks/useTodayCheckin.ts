@@ -5,11 +5,21 @@
  * - 调用 habitApi.getToday
  * - 提交打卡后刷新（optimistic update：先把状态置为 completed，再调 API）
  *
+ * 打卡成功后触发：
+ *   1. eventBus.emit(HabitEvents.COMPLETED, {...}) → 庆祝弹窗
+ *   2. achievementApi.checkMedalUnlocks(...) → 检查新解锁勋章
+ *      → eventBus.emit(HabitEvents.MEDAL_UNLOCKED, {...}) → 勋章专版庆祝
+ *
+ * 订阅方：components/common/CelebrationHost（在 app/_layout.tsx 根挂载）
+ *
  * 数据源：api/habitApi.ts → habitApi.getToday
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { habitApi, type TodayCheckin, type TodayTask, type CheckinResult } from '@/api/habitApi';
+import { achievementApi } from '@/api/achievement';
+import { eventBus, HabitEvents } from '@/utils/eventBus';
+import { useChildStore } from '@/store/useChildStore';
 
 export interface UseTodayCheckinResult {
   data: TodayCheckin | null;
@@ -27,6 +37,7 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
+  const currentChild = useChildStore((s) => s.currentChild);
 
   const load = useCallback(
     async (replace: boolean) => {
@@ -55,8 +66,13 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
   const submitCheckin = useCallback(
     async (taskId: number): Promise<CheckinResult> => {
       // 乐观更新
+      let wasCompleted = false;
+      let taskSnapshot: TodayTask | null = null;
       setData((prev) => {
         if (!prev) return prev;
+        const original = prev.tasks.find((t) => t.id === taskId);
+        taskSnapshot = original ?? null;
+        wasCompleted = original?.checkInStatus === 'completed';
         const tasks = prev.tasks.map((t) =>
           t.id === taskId
             ? { ...t, checkInStatus: 'completed' as const, completedAt: new Date().toISOString() }
@@ -82,9 +98,52 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
         );
         return { ...prev, tasks };
       });
+
+      // 触发庆祝弹窗（仅当状态由 未完成 → 已完成）
+      // 避免对已完成项重复点击时再次弹窗
+      if (!wasCompleted && taskSnapshot) {
+        const childName = currentChild?.name ?? taskSnapshot.taskName ?? '小明';
+        eventBus.emit(HabitEvents.COMPLETED, {
+          habitName: taskSnapshot.taskName,
+          habitIcon: taskSnapshot.icon ?? '✨',
+          childName,
+          points: result.points,
+          streak: result.streakDays,
+          finishedAt: new Date().toISOString(),
+        });
+
+        // 检查勋章解锁（异步，不阻塞弹窗）
+        if (childId) {
+          achievementApi
+            .checkMedalUnlocks(
+              childId,
+              result.streakDays ?? 1,
+              (data?.completedCount ?? 0) + 1,
+            )
+            .then((newMedals) => {
+              if (newMedals.length > 0) {
+                eventBus.emit(HabitEvents.MEDAL_UNLOCKED, {
+                  medals: newMedals.map((m) => ({
+                    id: m.id,
+                    code: m.code,
+                    name: m.name,
+                    icon: m.icon,
+                    description: m.description,
+                    category: m.category,
+                  })),
+                  childName,
+                  streakDays: result.streakDays,
+                  totalCheckins: (data?.completedCount ?? 0) + 1,
+                });
+              }
+            })
+            .catch(() => {});
+        }
+      }
+
       return result;
     },
-    [childId],
+    [childId, currentChild, data],
   );
 
   return { data, loading, error, refreshing, refresh, submitCheckin };

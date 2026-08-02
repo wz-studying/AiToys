@@ -1,98 +1,144 @@
 /**
- * (tabs) 路由组 - Tab导航
+ * (tabs) 路由组 - Tab 导航
+ *
+ * 五个温暖 Tab：
+ *   🌱 成长 - 家长端首页（成长看板）
+ *   📋 习惯 - 习惯管理
+ *   🏠 小智的家 - 我的
+ *   💬 聊天 - 童言无忌 / 对话列表
+ *   ⭐ 积分 - 勋章 / 积分商城
+ *
+ * 风格：
+ *   - 选中态使用温暖橙 #FF8A65 + emoji 高亮
+ *   - 底部安全区适配（useSafeAreaInsets）
+ *   - 顶部毛玻璃式渐变
  */
 
+import React from 'react';
 import { Tabs } from 'expo-router';
-import { useColorScheme } from 'react-native';
-
-import { Colors } from '@/constants/theme';
 import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-function TabIcon({ name, focused }: { name: string; focused: boolean }) {
-  const icons: Record<string, string> = {
-    home: '🏠',
-    chat: '💬',
-    habits: '📋',
-    points: '⭐',
-    profile: '👤',
-  };
-  
+const TAB_ACTIVE = '#FF8A65';
+const TAB_INACTIVE = '#999999';
+
+function TabIcon({
+  emoji,
+  label,
+  focused,
+}: {
+  emoji: string;
+  label: string;
+  focused: boolean;
+}) {
+  // 「小智的家」专用：只显示文字（不显示 emoji 占位），其余 Tab 保留 emoji + label
+  if (!emoji) {
+    return (
+      <View
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingTop: 4,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 11,
+            fontWeight: focused ? '600' : '400',
+            color: focused ? TAB_ACTIVE : TAB_INACTIVE,
+          }}
+        >
+          {label}
+        </Text>
+      </View>
+    );
+  }
+
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 24, opacity: focused ? 1 : 0.6 }}>
-        {icons[name] || '📱'}
+    <View
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingTop: 4,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: focused ? 26 : 22,
+          marginBottom: 2,
+          opacity: focused ? 1 : 0.7,
+        }}
+      >
+        {emoji}
+      </Text>
+      <Text
+        style={{
+          fontSize: 11,
+          fontWeight: focused ? '600' : '400',
+          color: focused ? TAB_ACTIVE : TAB_INACTIVE,
+        }}
+      >
+        {label}
       </Text>
     </View>
   );
 }
 
 export default function TabsLayout() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#ffffff',
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.6)',
+        headerShown: false,
+        tabBarActiveTintColor: TAB_ACTIVE,
+        tabBarInactiveTintColor: TAB_INACTIVE,
+        tabBarShowLabel: false,
         tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          height: 80,
-          paddingBottom: 20,
-          paddingTop: 8,
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#F0E0D0',
+          borderTopWidth: 0.5,
+          height: 60 + insets.bottom,
+          paddingBottom: insets.bottom,
+          paddingTop: 6,
         },
         tabBarLabelStyle: {
-          color: '#ffffff',
           fontSize: 11,
           fontWeight: '500',
         },
-        headerStyle: {
-          backgroundColor: colors.card,
+        tabBarIconStyle: {
+          marginTop: 0,
         },
-        headerTintColor: '#ffffff',
-        headerShadowVisible: false,
-        headerTitleStyle: {
-          fontWeight: '600',
-          fontSize: 18,
-          color: '#ffffff',
+        tabBarItemStyle: {
+          paddingVertical: 4,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: '首页',
-          headerShown: false,
-          tabBarIcon: ({ focused }) => <TabIcon name="home" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          title: 'AI对话',
-          tabBarIcon: ({ focused }) => <TabIcon name="chat" focused={focused} />,
+          title: '成长',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon emoji="🌱" label="成长" focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
         name="habits"
         options={{
           title: '习惯',
-          tabBarIcon: ({ focused }) => <TabIcon name="habits" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="points"
-        options={{
-          title: '积分',
-          tabBarIcon: ({ focused }) => <TabIcon name="points" focused={focused} />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon emoji="📋" label="习惯" focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: '我的',
-          tabBarIcon: ({ focused }) => <TabIcon name="profile" focused={focused} />,
+          title: '小智的家',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon emoji="🏠" label="小智的家" focused={focused} />
+          ),
         }}
       />
     </Tabs>

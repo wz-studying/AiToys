@@ -36,6 +36,7 @@ interface Props {
   onLoadEarlier: () => void;
   childAvatar?: string | null;
   aiAvatar?: string | null;
+  sessionId?: string | null;
   onScrollAwayFromBottom?: (away: boolean) => void;
   scrollToBottomTrigger?: number;
 }
@@ -90,6 +91,7 @@ export const MessageList = React.memo(function MessageList({
   onLoadEarlier,
   childAvatar,
   aiAvatar,
+  sessionId,
   onScrollAwayFromBottom,
   scrollToBottomTrigger,
 }: Props) {
@@ -154,10 +156,11 @@ export const MessageList = React.memo(function MessageList({
           message={item.msg}
           childAvatar={childAvatar}
           aiAvatar={aiAvatar}
+          sessionId={sessionId}
         />
       );
     },
-    [childAvatar, aiAvatar],
+    [childAvatar, aiAvatar, sessionId],
   );
 
   const ListHeader = useCallback(() => {

@@ -9,6 +9,11 @@
  *   - 消息分发到本地监听器
  *   - 未安装 socket.io 时降级到 setInterval 轮询
  *
+ * 特性开关（FEATURE FLAGS）：
+ *   - ENABLE_WS：是否启用 WebSocket 实时同步。后端未实现 /api/v1/sync 时
+ *     设 false，避免浏览器控制台被 1006 刷屏；功能降级为 30s 轮询。
+ *     后端 main.go 加 ws 路由后，把这里改回 true。
+ *
  * 用法：
  *   const client = getSyncClient();
  *   client.connect();
@@ -16,6 +21,10 @@
  *   client.send({ type: 'ping' });
  *   client.disconnect();
  */
+
+// 总开关：与后端 /api/v1/sync 路由实现状态保持一致。
+// 后端 main.go 已实现 WS 同步（见 router.GET("/api/v1/sync", wsHandler)），所以这里为 true。
+const ENABLE_WS = true;
 
 import { Platform } from 'react-native';
 import { API_BASE_URL } from '@/api/client';
@@ -76,10 +85,10 @@ export class SyncClient {
       maxBackoffMs: options.maxBackoffMs ?? 30000,
       heartbeatMs: options.heartbeatMs ?? 30000,
       maxBufferSize: options.maxBufferSize ?? 100,
-      // Web 平台：第一次失败就放弃 WS（后端通常不提供 WS 端点）
-      // 移动端：默认 3 次
+      // 任务规范：开发期后端重启较频繁，不能 1 次失败就永久禁用。
+      // 统一改为 web 5 次 / 移动端 3 次 后再降级；降级后还会定期探测。
       giveUpAfterFailures:
-        options.giveUpAfterFailures ?? (Platform.OS === 'web' ? 1 : 3),
+        options.giveUpAfterFailures ?? (Platform.OS === 'web' ? 5 : 3),
       fallbackToPolling: options.fallbackToPolling ?? true,
     };
   }
@@ -137,9 +146,20 @@ export class SyncClient {
   connect() {
     if (this.destroyed) return;
 
-    // 已被永久禁用 → 仅启动轮询
+    // 总开关：WS 禁用 → 直接走轮询，不创建 WebSocket 连接。
+    // 避免后端 /api/v1/sync 路由未实现时，浏览器控制台被 1006 刷屏。
+    if (!ENABLE_WS) {
+      if (this.status !== 'closed') {
+        this.setStatus('closed');
+      }
+      this.startPolling();
+      return;
+    }
+
+    // 已被永久禁用 → 仅启动轮询，但每 60s 探测一次，看后端是否恢复
     if (this.wsDisabled) {
       this.startPolling();
+      this.scheduleWsRetryProbe();
       return;
     }
 
@@ -209,6 +229,13 @@ export class SyncClient {
       const wasAbnormal = !ev || ev.code === 1006 || ev.code === 1001;
       if (wasAbnormal) {
         this.consecutiveFailures += 1;
+        // 任务规范：首次失败打诊断日志，便于排查 ws://localhost:8080 连不上的问题
+        if (this.consecutiveFailures === 1) {
+          console.warn(
+            `[sync] WebSocket connect failed (url=${this.url}, code=${ev?.code ?? 'none'}). ` +
+            `请确认后端在 ${this.url.replace(/^ws/, 'http').replace(/\/sync$/, '')} 已启动。`,
+          );
+        }
       }
 
       // 连续失败过多 → 永久禁用 WS，仅靠轮询
@@ -259,6 +286,10 @@ export class SyncClient {
 
   forceReconnect() {
     if (this.destroyed) return;
+    if (!ENABLE_WS) {
+      this.startPolling();
+      return;
+    }
     // 节流：30 秒内不重复强制重连，避免外部多次 useEffect 触发造成刷屏
     const now = Date.now();
     if (now - this.lastForceReconnectAt < 30000 && !this.wsDisabled) {
@@ -280,6 +311,43 @@ export class SyncClient {
     } else {
       this.connect();
     }
+  }
+
+  // 任务规范：WS 被永久禁用后，每 60s 探测一次后端是否恢复。
+  // 如果恢复 → 自动重新启用 WS；探测失败 → 继续等待下个探测周期。
+  private wsRetryProbeTimer: any = null;
+  private scheduleWsRetryProbe() {
+    if (this.destroyed) return;
+    if (!this.wsDisabled) return;
+    if (this.wsRetryProbeTimer) return; // 已有定时器在跑
+    this.wsRetryProbeTimer = setTimeout(async () => {
+      this.wsRetryProbeTimer = null;
+      if (this.destroyed || !this.wsDisabled) return;
+
+      // 用 fetch HEAD 探测后端健康（不依赖 WS）
+      const httpBase = this.url.replace(/^ws/, 'http').replace(/\/sync$/, '');
+      let recovered = false;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3000);
+        const resp = await fetch(httpBase + '/health', { method: 'GET', signal: ctrl.signal });
+        clearTimeout(t);
+        if (resp.ok) recovered = true;
+      } catch {
+        recovered = false;
+      }
+
+      if (recovered) {
+        console.log('[sync] Backend recovered, re-enabling WebSocket');
+        this.wsDisabled = false;
+        this.consecutiveFailures = 0;
+        this.reconnectAttempts = 0;
+        this.connect();
+      } else {
+        // 下个周期继续探测
+        this.scheduleWsRetryProbe();
+      }
+    }, 60000);
   }
 
   // ============ 心跳 ============

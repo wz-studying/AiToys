@@ -73,18 +73,18 @@ function FloatingScoreItem({
     scale.value = 0.6;
 
     translateY.value = withTiming(-80, {
-      duration: 1000,
+      duration: 900,
       easing: Easing.out(Easing.cubic),
     });
 
     opacity.value = withSequence(
-      withTiming(1, { duration: 200, easing: Easing.out(Easing.cubic) }),
-      withTiming(1, { duration: 700 }),
+      withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: 600 }),
       withTiming(0, { duration: 300, easing: Easing.in(Easing.cubic) }),
     );
 
     scale.value = withSequence(
-      withTiming(1.1, { duration: 250, easing: Easing.out(Easing.back(2)) }),
+      withTiming(1.1, { duration: 230, easing: Easing.out(Easing.back(2)) }),
       withTiming(1, { duration: 200 }),
     );
   };
@@ -97,7 +97,7 @@ function FloatingScoreItem({
     start();
     const timer = setTimeout(() => {
       handleDone();
-    }, 1400);
+    }, 1200); // 任务规范：1.2 秒
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

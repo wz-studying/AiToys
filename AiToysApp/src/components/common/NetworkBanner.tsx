@@ -17,18 +17,16 @@ export function NetworkBanner() {
   const visible = !isOnline && !dismissOffline;
 
   useEffect(() => {
+    // web 端不支持 useNativeDriver，强制用 JS 动画驱动
     Animated.timing(slideAnim, {
       toValue: visible ? 0 : -80,
       duration: 280,
       easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start();
   }, [visible, slideAnim]);
 
-  if (!visible && slideAnim.__getValue() === -80) {
-    // 已隐藏且未在动画中 → 不渲染
-    return null;
-  }
+  if (!visible) return null;
 
   const handleDismiss = () => {
     dismissOfflineBanner();
@@ -38,12 +36,13 @@ export function NetworkBanner() {
 
   return (
     <Animated.View
-      pointerEvents={visible ? 'auto' : 'none'}
       style={[
         styles.container,
         {
           paddingTop: topInset + spacing.xxs,
           transform: [{ translateY: slideAnim }],
+          // 用 style.pointerEvents 替换 props.pointerEvents，避免 RN-Web 弃用警告
+          pointerEvents: visible ? 'auto' : 'none',
         },
       ]}
     >
@@ -82,11 +81,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.card,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 4,
+    // web 端用 boxShadow（react-native-web 0.20+ 已弃用 shadow*）
+    ...(Platform.OS === 'web'
+      ? { boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }
+      : {
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.15,
+          shadowRadius: 4,
+          elevation: 4,
+        }),
   },
   icon: {
     fontSize: 22,

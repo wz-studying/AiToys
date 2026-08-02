@@ -40,6 +40,8 @@ export interface NotificationPayload {
     /** 勋章通知时携带图标与名称 */
     medalIcon?: string;
     medalName?: string;
+    /** 勋章通知时携带 ID（跳转详情用） */
+    medalId?: string | number;
     /** 设备离线时携带 deviceId */
     deviceId?: string | number;
   };

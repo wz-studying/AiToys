@@ -17,6 +17,7 @@ import {
   type EmotionRecord,
   type EmotionType,
 } from '@/api/habitApi';
+import { useDeviceStore } from '@/store/useDeviceStore';
 
 const KEY_PREFIX = '@emotion_records_v2_';
 
@@ -143,9 +144,12 @@ export function useEmotion(childId?: number | null): UseEmotionResult {
       if (!childId) return null;
       // 未选情绪时默认以"平静"记录（保持既有数据契约 / 表字段非空）
       const finalEmotionType: EmotionType = emotionType ?? 'calm';
-      // 1) 调远端 / mock
+      // 从 device store 拿当前设备 ID（后端 RecordEmotion 必填）
+      const deviceId = useDeviceStore.getState().currentDevice?.id ?? 0;
+      // 1) 调远端 / 失败兜底
       const record = await emotionApi.record({
         childId,
+        deviceId,
         emotionType: finalEmotionType,
         eventText,
       });

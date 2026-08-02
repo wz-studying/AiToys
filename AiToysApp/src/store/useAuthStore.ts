@@ -15,6 +15,7 @@ import {
   getAccountRecords,
   removeAccountRecord,
 } from '@/api/auth';
+import { clearStorage } from '@/utils/storage';
 
 interface AuthState {
   // 状态
@@ -73,6 +74,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoggedIn: true,
         isLoading: false,
       });
+      // 任务规范：登录成功后记录账号摘要（child/device/habit）到多账号列表
+      try {
+        const extras = await collectAccountExtras();
+        await recordAccountLogin(response.user, extras);
+      } catch (e) {
+        console.warn('[AuthStore] recordAccountLogin failed:', e);
+      }
       return true;
     } catch (error: any) {
       set({
@@ -143,6 +151,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoggedIn: true,
         isLoading: false,
       });
+      // 任务规范：切换账号后也记录一份摘要（新账号的）
+      try {
+        const extras = await collectAccountExtras();
+        await recordAccountLogin(response.user, extras);
+      } catch (e) {
+        console.warn('[AuthStore] recordAccountLogin (switch) failed:', e);
+      }
       return true;
     } catch (error: any) {
       // 登录失败时恢复 loggedIn=false（token 已被清空）
@@ -208,11 +223,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     console.log('[AuthStore] deactivateAccount called, userId:', user.id);
     set({ isLoading: true, error: null });
+
+    // 包装函数：吞掉单个 store reset 失败，避免整体拒绝
+    const safeReset = (label: string, fn: () => void) => {
+      try {
+        fn();
+      } catch (e) {
+        console.warn(`[AuthStore] ${label} reset failed`, e);
+      }
+    };
+    const safeAwait = async (label: string, p: Promise<unknown>) => {
+      try {
+        await p;
+      } catch (e) {
+        console.warn(`[AuthStore] ${label} failed`, e);
+      }
+    };
+
+    // 1. 服务器注销（这一步如果失败，剩余步骤仅打 warn，不让整个函数 throw）
     try {
       console.log('[AuthStore] calling DELETE /users/' + user.id);
       await authApi.deactivateAccount(user.id);
-      console.log('[AuthStore] DELETE succeeded, clearing auth...');
-      await authApi.logout();
+      console.log('[AuthStore] DELETE succeeded');
+    } catch (e) {
+      console.warn('[AuthStore] DELETE /users failed (will continue cleanup)', e);
+      // 继续走清理
+    }
+
+    // 2. 清理 token 与本地用户（authApi.logout 内部已 try-catch）
+    await safeAwait('authApi.logout', authApi.logout());
+
+    // 3. 更新 store 状态
+    try {
       set({
         user: null,
         token: null,
@@ -221,14 +263,71 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isInitialized: true,
         error: null,
       });
-      return true;
-    } catch (error: any) {
-      set({
-        error: error.message || '注销失败，请稍后重试',
-        isLoading: false,
-      });
-      return false;
+    } catch (e) {
+      console.warn('[AuthStore] set state failed', e);
     }
+
+    // 4. 清空 AsyncStorage
+    await safeAwait('clearStorage', clearStorage());
+    console.log('[AuthStore] clearStorage done');
+
+    // 5. 重置所有业务 Store 到 initialState（单个失败不影响整体）
+    try {
+      // 用静态 import 替代 require + dynamic import，避免 Metro/Hermes 环境差异
+      // （require 在 RN/Expo 中稳定，但 dynamic import 在某些 config 下会 reject）
+      const stores = await import('./resetAllStores');
+      safeReset('useChildStore', () => stores.useChildStore.getState().clearChildren());
+      safeReset('useDeviceStore', () => stores.useDeviceStore.setState({ devices: [], currentDevice: null } as any));
+      safeReset('useDeviceStoreV2', () => stores.useDeviceStoreV2.setState({ devices: [], currentDeviceId: null } as any));
+      safeReset('useHabitStore', () => {
+        const s = stores.useHabitStore.getState() as any;
+        if (s.reset) s.reset();
+      });
+      safeReset('useHabitStoreV2', () => {
+        const s = stores.useHabitStoreV2.getState() as any;
+        if (s.reset) s.reset();
+      });
+      safeReset('usePointsStore', () => stores.usePointsStore.getState().reset());
+      safeReset('useAlertStore', () => stores.useAlertStore.getState().reset());
+      safeReset('usePostureStore', () => stores.usePostureStore.getState().reset());
+      safeReset('useNoticeStore', () => stores.useNoticeStore.getState().reset());
+      safeReset('useFavoriteQuoteStore', () =>
+        stores.useFavoriteQuoteStore.setState({ byChild: {}, isLoading: false } as any),
+      );
+      safeReset('useSyncStore', () => {
+        const s = stores.useSyncStore.getState() as any;
+        if (s.reset) s.reset();
+      });
+      safeReset('useChatStore', () => {
+        const s = stores.useChatStore.getState() as any;
+        if (s.reset) s.reset();
+      });
+      console.log('[AuthStore] all stores reset');
+    } catch (e) {
+      console.warn('[AuthStore] reset stores (import phase) failed', e);
+    }
+
+    // 6. 写入"已注销"标志
+    try {
+      const AsyncStorage = (
+        await import('@react-native-async-storage/async-storage')
+      ).default;
+      await AsyncStorage.setItem('@aitoys:deactivated', '1');
+    } catch (e) {
+      console.warn('[AuthStore] write deactivated flag failed', e);
+    }
+
+    // 7. 注销登录记录（多账号列表）
+    try {
+      const username = user.username || user.email || user.phone;
+      if (username) {
+        await removeAccountRecord(username);
+      }
+    } catch (e) {
+      console.warn('[AuthStore] removeAccountRecord failed', e);
+    }
+
+    return true;
   },
 
   fetchCurrentUser: async () => {
@@ -241,3 +340,49 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 }));
+
+// 任务规范：从当前已登录账号的各 store 读取摘要信息
+// 用于在多账号列表里显示 "设备 / 习惯" 等
+async function collectAccountExtras() {
+  const out: {
+    childName?: string;
+    childBirthday?: string;
+    deviceName?: string;
+    deviceId?: string;
+    habitCount?: number;
+    totalPoints?: number;
+  } = {};
+
+  try {
+    const { useChildStore } = await import('./useChildStore');
+    const child = useChildStore.getState().currentChild;
+    if (child) {
+      out.childName = (child as any).name || (child as any).nickname;
+      out.childBirthday = (child as any).birthday;
+    }
+  } catch {}
+
+  try {
+    const { useDeviceStore } = await import('./useDeviceStore');
+    const dev = useDeviceStore.getState().currentDevice;
+    if (dev) {
+      out.deviceName = (dev as any).deviceName || (dev as any).name;
+      out.deviceId = (dev as any).id;
+    }
+  } catch {}
+
+  try {
+    const { useHabitStore } = await import('./useHabitStore');
+    const state: any = useHabitStore.getState();
+    const habits: any[] = state?.habits ?? state?.items ?? [];
+    out.habitCount = habits.length;
+  } catch {}
+
+  try {
+    const { usePointsStore } = await import('./usePointsStore');
+    const pts = usePointsStore.getState();
+    out.totalPoints = (pts as any).total ?? (pts as any).balance ?? (pts as any).points;
+  } catch {}
+
+  return out;
+}

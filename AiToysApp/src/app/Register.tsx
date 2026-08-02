@@ -117,6 +117,8 @@ export default function RegisterPage() {
   const [submitError, setSubmitError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  // 任务规范：注册前必须勾选"同意用户协议和隐私协议"
+  const [agreed, setAgreed] = useState(false);
 
   const usernameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
@@ -216,6 +218,7 @@ export default function RegisterPage() {
 
   const isDisabled =
     isLoading ||
+    !agreed || // 任务规范：未勾选时注册按钮不可用
     !form.username.trim() ||
     !form.email.trim() ||
     !form.password ||
@@ -400,11 +403,47 @@ export default function RegisterPage() {
               inputRef={phoneRef}
             />
 
-            <Text
-              style={[styles.submitError, !submitError && styles.submitErrorHidden]}
-            >
-              {submitError || 'placeholder'}
+          {/* 任务规范：注册前必须勾选"同意用户协议和隐私协议" */}
+          <TouchableOpacity
+            style={styles.agreeRow}
+            activeOpacity={0.7}
+            onPress={() => setAgreed((v) => !v)}
+            disabled={isLoading}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: agreed }}
+          >
+            <View style={[styles.checkbox, agreed && styles.checkboxOn]}>
+              {agreed ? <Text style={styles.checkmark}>✓</Text> : null}
+            </View>
+            <Text style={styles.agreeText}>
+              我已阅读并同意
+              <Text
+                style={styles.agreeLink}
+                onPress={(e) => {
+                  // 阻止冒泡到外层 Toggle
+                  e?.stopPropagation?.();
+                  router.push('/agreement?type=user' as any);
+                }}
+              >
+                《用户协议》
+              </Text>
+              <Text
+                style={styles.agreeLink}
+                onPress={(e) => {
+                  e?.stopPropagation?.();
+                  router.push('/agreement?type=privacy' as any);
+                }}
+              >
+                《隐私协议》
+              </Text>
             </Text>
+          </TouchableOpacity>
+
+          <Text
+            style={[styles.submitError, !submitError && styles.submitErrorHidden]}
+          >
+            {submitError || 'placeholder'}
+          </Text>
 
             <Button
               title={isLoading ? '注册中...' : BTN.Register}
@@ -428,9 +467,6 @@ export default function RegisterPage() {
             </View>
           </View>
 
-          <Text style={styles.legal}>
-            {REGISTER_PAGE.legalText}
-          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -676,5 +712,45 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#9AA3B2',
     textAlign: 'center',
+  },
+
+  // ===== 协议勾选（任务规范）=====
+  agreeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  checkboxOn: {
+    backgroundColor: '#007AFF',
+    borderColor: '#007AFF',
+  },
+  checkmark: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 14,
+  },
+  agreeText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#475569',
+    lineHeight: 20,
+  },
+  agreeLink: {
+    color: '#FF9500',
+    fontWeight: '600',
   },
 });

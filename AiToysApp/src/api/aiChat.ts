@@ -442,14 +442,18 @@ getSessionDetailPaged: async (
   const size = params.size ?? 20;
 
   try {
-    const r: any = await apiClient.get<MockSessionDetail | any>(
-      `/chat/sessions/${sessionId}/messages`,
-      { page: pageNum, size } as any,
+    const offset = (pageNum - 1) * size;
+    const r: any = await apiClient.get<any>(
+      `/messages/session/${sessionId}`,
+      { limit: size, offset } as any,
     );
     const data: any = (r as any).data ?? r;
+    const rawList: any[] = Array.isArray(data)
+      ? data
+      : (data?.messages || data?.list || []);
 
-    // snake_case → camelCase 映射
-    const messages: ExtendedMessage[] = (data?.messages || []).map((m: any) => ({
+    // snake_case → camelCase 映射（兼容后端直接返回数组 或 {messages:[]}）
+    const messages: ExtendedMessage[] = rawList.map((m: any) => ({
       id: String(m.id ?? ''),
       sessionId: String(sessionId),
       role: m.role === 'user' || m.role === 'assistant' ? m.role : 'user',

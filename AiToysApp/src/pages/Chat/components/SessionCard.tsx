@@ -3,10 +3,11 @@
  *
  * 视觉：
  *  - 标题行（粗体 / 单行省略）
- *  - 时间 + 消息数 + 设备名
+ *  - 时间 + 消息数 + 音频标记
+ *  - 内容预览（最新一条消息的截取）
  *  - 右侧箭头
  *
- * 整卡片可点击；可作为 FlatList 的 renderItem
+ * 整卡片可点击；可作为 FlatList / SectionList 的 renderItem
  */
 
 import React from 'react';
@@ -17,6 +18,10 @@ import type { ChatSession } from '../api';
 
 interface Props {
   session: ChatSession;
+  /** 最新一条消息预览（来自父组件注入） */
+  previewText?: string;
+  /** 是否包含音频（来自父组件注入） */
+  hasAudio?: boolean;
   onPress: () => void;
   /** 长按重命名（可选，未传则不触发） */
   onLongPress?: () => void;
@@ -24,6 +29,8 @@ interface Props {
 
 export const SessionCard = React.memo(function SessionCard({
   session,
+  previewText,
+  hasAudio,
   onPress,
   onLongPress,
 }: Props) {
@@ -52,6 +59,9 @@ export const SessionCard = React.memo(function SessionCard({
         {isUntitled ? (
           <Text style={sessionCardStyles.renameHint}>长按重命名</Text>
         ) : null}
+        {hasAudio ? (
+          <Text style={sessionCardStyles.audioDot}>🎵</Text>
+        ) : null}
         <Text style={sessionCardStyles.arrow}>›</Text>
       </View>
       <View style={sessionCardStyles.metaRow}>
@@ -60,10 +70,12 @@ export const SessionCard = React.memo(function SessionCard({
           <Text style={sessionCardStyles.metaIcon}>💬</Text>
           {session.messageCount}条
         </Text>
-        <Text style={sessionCardStyles.metaText}>
-          设备：{session.deviceName}
-        </Text>
       </View>
+      {previewText ? (
+        <Text style={sessionCardStyles.previewText} numberOfLines={1}>
+          {previewText}
+        </Text>
+      ) : null}
     </TouchableOpacity>
   );
 });

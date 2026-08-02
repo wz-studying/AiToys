@@ -261,6 +261,7 @@ export default function SessionDetailScreen() {
           onLoadEarlier={loadEarlier}
           childAvatar={currentChild?.avatar ?? null}
           aiAvatar={null}
+          sessionId={sessionId as string | null}
           onScrollAwayFromBottom={setAwayFromBottom}
           scrollToBottomTrigger={scrollTrigger}
         />

@@ -19,7 +19,7 @@
  *   - components/DialogueCard：童言无忌气泡（mock fallback，可传 API 数据）
  */
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -29,7 +29,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/theme';
-import { Card, ProgressRing, EmptyState } from '@/components/common';
+import { Card, ProgressRing, EmptyState, StatusBadge } from '@/components/common';
+import { toast } from '@/store/useToastStore';
 import { useUserStore } from '@/store/useUserStore';
 import { useDeviceStore } from '@/store/useDeviceStore';
 import { useHabitStore } from '@/store/useHabitStore';
@@ -40,6 +41,25 @@ import { DialogueCard } from './components/DialogueCard';
 import { haptic } from '@/utils/haptic';
 import type { EmotionType } from '@/api/habitApi';
 import type { TodayTaskItem } from '@/api/habit';
+
+// ---------- 小智点评预设池（任务规范：完成时固定，不刷新变化） ----------
+const HABIT_COMMENTS: string[] = [
+  '今天比昨天早了5分钟，太厉害了！',
+  '起床速度像小火箭！',
+  '自己穿衣服，真是大哥哥了！',
+  '早上精神这么好，今天一定很棒！',
+  '第一个完成的任务，给小明点赞！',
+  '每天都进步一点点，真了不起！',
+];
+
+// 单次 App 运行内，把"taskId → 点评"缓存住，避免刷新页面后随机变
+function pickStickyComment(taskId: number, cache: Map<number, string>): string {
+  const hit = cache.get(taskId);
+  if (hit) return hit;
+  const picked = HABIT_COMMENTS[Math.floor(Math.random() * HABIT_COMMENTS.length)];
+  cache.set(taskId, picked);
+  return picked;
+}
 
 // ---------- 时段问候 ----------
 function getGreetingByHour(hour: number): { emoji: string; text: string } {
@@ -85,6 +105,7 @@ function PendingHabitItem({ time, name, icon, onRemind }: PendingHabitProps) {
     if (reminded) return;
     haptic.light();
     onRemind(name);
+    toast.success(`已提醒：${name}`, '小智会稍后再提醒一次');
     setReminded(true);
     setTimeout(() => setReminded(false), 3000);
   };
@@ -98,16 +119,45 @@ function PendingHabitItem({ time, name, icon, onRemind }: PendingHabitProps) {
           {name}
         </Text>
       </View>
-      <TouchableOpacity
-        style={[styles.remindBtn, reminded && styles.remindBtnDone]}
-        activeOpacity={0.7}
-        onPress={handlePress}
-        disabled={reminded}
-      >
-        <Text style={[styles.remindBtnText, reminded && styles.remindBtnTextDone]}>
-          {reminded ? '⏰ 已提醒' : '💬 提醒一下'}
+      <View style={styles.pendingRight}>
+        <StatusBadge type="warning" text="等小明哦" style={styles.badgeLeft} />
+        <TouchableOpacity
+          style={[styles.remindBtn, reminded && styles.remindBtnDone]}
+          activeOpacity={0.7}
+          onPress={handlePress}
+          disabled={reminded}
+        >
+          <Text style={[styles.remindBtnText, reminded && styles.remindBtnTextDone]}>
+            {reminded ? '⏰ 已提醒' : '💬 提醒我'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+// ---------- 单个已完成习惯项 ----------
+type CompletedHabitProps = {
+  time: string;
+  name: string;
+  icon: string;
+  comment: string;
+};
+
+function CompletedHabitItem({ time, name, icon, comment }: CompletedHabitProps) {
+  return (
+    <View style={styles.completedRow}>
+      <View style={styles.completedHeader}>
+        <Text style={styles.pendingTime}>{time}</Text>
+        <Text style={styles.pendingIcon}>{icon}</Text>
+        <Text style={styles.pendingName} numberOfLines={1}>
+          {name}
         </Text>
-      </TouchableOpacity>
+        <StatusBadge type="success" text="太棒了" />
+      </View>
+      <View style={styles.commentBox}>
+        <Text style={styles.commentText}>小智说：{comment}</Text>
+      </View>
     </View>
   );
 }
@@ -215,7 +265,10 @@ export default function GrowthTab() {
     };
   }, [todayCompleted, todayTotal, childName]);
 
-  // ---- 待办习惯 ----
+  // ---- 待办习惯 + 已完成习惯（任务规范：混合按时间从早到晚排序） ----
+  // 点评缓存：taskId→comment（运行期稳定，刷新不重洗）
+  const commentCacheRef = useRef<Map<number, string>>(new Map());
+
   const pendingHabits = useMemo(() => {
     const list = todayTasks
       .filter((t: TodayTaskItem) => t.checkInStatus !== 'completed')
@@ -229,14 +282,23 @@ export default function GrowthTab() {
     }));
   }, [todayTasks]);
 
+  const completedHabits = useMemo(() => {
+    const list = todayTasks
+      .filter((t: TodayTaskItem) => t.checkInStatus === 'completed')
+      .slice()
+      .sort((a, b) => formatRemindTime(a.remindTime).localeCompare(formatRemindTime(b.remindTime)));
+    return list.map(t => ({
+      id: t.id,
+      name: t.taskName,
+      time: formatRemindTime(t.remindTime),
+      icon: pickHabitIcon(t.taskName),
+      comment: pickStickyComment(t.id, commentCacheRef.current),
+    }));
+  }, [todayTasks]);
+
   // 总习惯数（如包含已暂停/过期）—— 用于"无任何习惯"空态判断
   const hasAnyHabit = tasks.length > 0;
   const allHabitsDone = todayTotal > 0 && todayCompleted === todayTotal;
-
-  const [todoExpanded, setTodoExpanded] = useState(false);
-  useEffect(() => {
-    if (allHabitsDone) setTodoExpanded(false);
-  }, [allHabitsDone]);
 
   // ---- 交互 ----
   const handleGrowthPress = useCallback(() => {
@@ -273,15 +335,15 @@ export default function GrowthTab() {
     console.log('跳转至习惯 Tab - 情绪记录区域');
   }, []);
 
-  // 渲染待办列表主体
+  // 渲染时间线主体：已完成 + 待完成 先按时间合并排序
   const renderTodoBody = () => {
     if (!hasAnyHabit) {
       return (
         <EmptyState
           icon="🧸"
           title="还没有习惯计划"
-          description="为孩子设置几个小目标，每天进步一点点"
-          actionText="➕ 创建习惯"
+          description="小智还不知道孩子喜欢什么，快来给他定个第一个小目标吧！"
+          actionText="🎯 去设定习惯"
           onAction={handleAddHabit}
         />
       );
@@ -295,39 +357,33 @@ export default function GrowthTab() {
       );
     }
 
-    const first = pendingHabits[0];
-    const rest = pendingHabits.slice(1);
-    const showRest = todoExpanded;
+    // 合并：已完成 + 待完成，按时间从早到晚
+    const merged = [
+      ...completedHabits.map(h => ({ kind: 'done' as const, ...h })),
+      ...pendingHabits.map(h => ({ kind: 'todo' as const, ...h })),
+    ].sort((a, b) => a.time.localeCompare(b.time));
 
     return (
       <View>
-        {first && (
-          <PendingHabitItem
-            time={first.time}
-            name={first.name}
-            icon={first.icon}
-            onRemind={handleRemind}
-          />
-        )}
-        {rest.length > 0 && !showRest && (
-          <TouchableOpacity
-            style={styles.expandRow}
-            activeOpacity={0.7}
-            onPress={() => setTodoExpanded(true)}
-          >
-            <Text style={styles.expandText}>展开 {rest.length} 项 →</Text>
-          </TouchableOpacity>
-        )}
-        {showRest &&
-          rest.map(h => (
+        {merged.map(item =>
+          item.kind === 'done' ? (
+            <CompletedHabitItem
+              key={`done-${item.id}`}
+              time={item.time}
+              name={item.name}
+              icon={item.icon}
+              comment={item.comment}
+            />
+          ) : (
             <PendingHabitItem
-              key={h.id}
-              time={h.time}
-              name={h.name}
-              icon={h.icon}
+              key={`todo-${item.id}`}
+              time={item.time}
+              name={item.name}
+              icon={item.icon}
               onRemind={handleRemind}
             />
-          ))}
+          ),
+        )}
       </View>
     );
   };
@@ -393,6 +449,7 @@ export default function GrowthTab() {
                 </Text>
               </ProgressRing>
               <View style={styles.progressInfo}>
+                <Text style={styles.progressTitle}>今日完成进度</Text>
                 <Text style={styles.progressMessage}>
                   {progressMessage.emoji} {progressMessage.text}
                 </Text>
@@ -438,7 +495,7 @@ export default function GrowthTab() {
         {/* 6. 待办习惯列表（折叠） */}
         <View style={styles.todoSection}>
           <View style={styles.todoHeader}>
-            <Text style={styles.todoTitle}>今天的小惊喜</Text>
+            <Text style={styles.todoTitle}>📖 {childName} 今日小事记</Text>
             <TouchableOpacity activeOpacity={0.7} onPress={() => console.log('查看全部习惯')}>
               <Text style={styles.viewAllText}>查看全部 →</Text>
             </TouchableOpacity>
@@ -539,6 +596,11 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
   },
   progressInfo: { flex: 1, marginLeft: theme.spacing.lg },
+  progressTitle: {
+    fontSize: 12,
+    color: theme.colors.textSecondary,
+    marginBottom: 4,
+  },
   progressMessage: {
     fontSize: 14,
     color: theme.colors.text,
@@ -589,8 +651,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,
+    backgroundColor: theme.colors.primaryLight,
+    borderRadius: theme.borderRadius.md,
+    marginBottom: theme.spacing.sm,
   },
   pendingLeft: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  pendingRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  badgeLeft: { marginRight: 4 },
   pendingTime: {
     fontSize: 13,
     color: theme.colors.textSecondary,
@@ -608,9 +679,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.primaryLight,
+    backgroundColor: theme.colors.cardBg,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
   },
-  remindBtnDone: { backgroundColor: theme.colors.successBg },
+  remindBtnDone: {
+    backgroundColor: theme.colors.successBg,
+    borderColor: theme.colors.success,
+  },
   remindBtnText: {
     fontSize: 13,
     color: theme.colors.primary,
@@ -618,12 +694,29 @@ const styles = StyleSheet.create({
   },
   remindBtnTextDone: { color: theme.colors.success },
 
-  expandRow: {
+  // 已完成习惯
+  completedRow: {
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.sm,
-    alignItems: 'flex-start',
+    backgroundColor: theme.colors.successBg,
+    borderRadius: theme.borderRadius.md,
+    marginBottom: theme.spacing.sm,
   },
-  expandText: { fontSize: 13, color: theme.colors.primary },
+  completedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  commentBox: {
+    marginTop: 6,
+    marginLeft: 44 + 20 + theme.spacing.sm + theme.spacing.md, // 对齐 name
+    paddingTop: 4,
+  },
+  commentText: {
+    fontSize: 13,
+    color: theme.colors.textSecondary,
+    lineHeight: 18,
+    fontStyle: 'italic',
+  },
 
   goldDoneCard: {
     backgroundColor: theme.colors.warningBg,

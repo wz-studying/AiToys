@@ -61,6 +61,7 @@ func main() {
 	achievementRepo := repository.NewAchievementRepository(db)
 	userAchRepo := repository.NewUserAchievementRepository(db)
 	phraseRepo := repository.NewEncouragementPhraseRepository(db)
+	feedbackRepo := repository.NewFeedbackRepository(db)
 
 	ctx := context.Background()
 
@@ -76,6 +77,7 @@ func main() {
 	alertSvc := service.NewChildAlertService(alertRepo)
 	emotionSvc := service.NewEmotionService(emotionRepo, phraseRepo, alertRepo)
 	achievementSvc := service.NewAchievementService(achievementRepo, userAchRepo)
+	feedbackSvc := service.NewFeedbackService(feedbackRepo)
 
 	// 尝试创建演示用户（如果不存在）
 	_, _ = userSvc.Register(ctx, &service.UserRegisterReq{
@@ -184,6 +186,19 @@ func main() {
 	// 激励语路由
 	phraseHandler := handler.NewEncouragementPhraseHandler(phraseRepo)
 	api.GET("/encouragement-phrases/random", phraseHandler.GetRandomPhrase)
+
+	// 情绪路由
+	emotionHandler := handler.NewEmotionHandler(emotionSvc)
+	api.POST("/emotions", emotionHandler.RecordEmotion)
+	api.GET("/children/:id/emotions/today", emotionHandler.GetTodayEmotion)
+	api.GET("/children/:id/emotions/latest", emotionHandler.GetLatestEmotion)
+	api.GET("/children/:id/emotions", emotionHandler.GetEmotionHistory)
+	api.POST("/emotions/:id/viewed", emotionHandler.MarkEmotionViewed)
+	api.GET("/children/:id/emotions/alerts", emotionHandler.GetUnviewedAlerts)
+
+	// 反馈路由
+	feedbackHandler := handler.NewFeedbackHandler(feedbackSvc)
+	api.POST("/feedback", feedbackHandler.Submit)
 
 	// 设备路由
 	deviceHandler := handler.NewDeviceHandler(deviceSvc)

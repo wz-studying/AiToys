@@ -1,8 +1,11 @@
 /**
  * 庆祝动画 Host
  *
- * 监听 eventBus 的习惯完成事件，从底部弹出庆祝弹窗，
- * 配合五彩纸屑动画与半透明遮罩。
+ * 监听 eventBus 的事件，从底部弹出庆祝弹窗，配套五彩纸屑动画。
+ *
+ * 支持两种事件：
+ *  - HabitEvents.COMPLETED    → 习惯打卡完成庆祝
+ *  - HabitEvents.MEDAL_UNLOCKED → 勋章解锁庆祝（勋章专版）
  *
  * 队列机制：短时间内多次完成时，前一个关闭后自动播放下一个。
  *
@@ -11,10 +14,8 @@
  *
  * 触发方式：
  *   import { eventBus, HabitEvents } from '@/utils/eventBus';
- *   eventBus.emit(HabitEvents.COMPLETED, {
- *     habitName: '刷牙',
- *     childName: '小宝',
- *   });
+ *   eventBus.emit(HabitEvents.COMPLETED, { habitName, childName });
+ *   eventBus.emit(HabitEvents.MEDAL_UNLOCKED, { medals, childName });
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -42,11 +43,15 @@ import {
   eventBus,
   HabitEvents,
   type HabitCompletedPayload,
+  type MedalUnlockedPayload,
 } from '@/utils/eventBus';
 
-interface QueueItem extends HabitCompletedPayload {
-  id: number;
-}
+type HabitQueueItem = HabitCompletedPayload & { id: number };
+type MedalQueueItem = MedalUnlockedPayload & { id: number };
+
+type QueueItem =
+  | { type: 'habit'; data: HabitQueueItem }
+  | { type: 'medal'; data: MedalQueueItem };
 
 const SCREEN = Dimensions.get('window');
 const CONFETTI_COUNT = 28;
@@ -64,23 +69,21 @@ const CONFETTI_COLORS = [
 
 interface ConfettiPieceProps {
   index: number;
-  startX: number;        // 0-1 相对宽度
+  startX: number;
   color: string;
 }
 
 function ConfettiPiece({ index, startX, color }: ConfettiPieceProps) {
-  // 每片纸屑独立动画：从底部向上飘+左右摇摆+自转
   const translateY = useRef(new Animated.Value(0)).current;
   const translateX = useRef(new Animated.Value(0)).current;
   const rotate = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(1)).current;
 
-  // 随机参数（基于 index 稳定，避免重渲染跳动）
-  const drift = useMemo(() => (Math.sin(index * 9.7) * 0.25), [index]);
+  const drift = useMemo(() => Math.sin(index * 9.7) * 0.25, [index]);
   const rotateTo = useMemo(() => 360 + (index % 2 === 0 ? 360 : -360), [index]);
   const delay = useMemo(() => (index % 7) * 40, [index]);
   const size = useMemo(() => 6 + (index % 4) * 2, [index]);
-  const shape = useMemo(() => (index % 3), [index]); // 0 矩形 1 圆形 2 长条
+  const shape = useMemo(() => index % 3, [index]);
 
   useEffect(() => {
     Animated.parallel([
@@ -130,72 +133,201 @@ function ConfettiPiece({ index, startX, color }: ConfettiPieceProps) {
       borderRadius: shape === 1 ? size / 2 : 2,
       backgroundColor: color,
       transform: [
-        { translateX },
-        { translateY },
+        { translateX } as any,
+        { translateY } as any,
         { rotate: rotateInterpolate },
       ],
       opacity,
     },
   ];
 
-  return <Animated.View style={pieceStyle} pointerEvents="none" />;
+  return <Animated.View style={pieceStyle as any} pointerEvents="none" />;
 }
 
+// ============== 习惯打卡庆祝内容 ==============
+interface HabitCelebrationProps {
+  data: HabitQueueItem;
+  onDismiss: () => void;
+}
+
+function HabitCelebrationContent(props: HabitCelebrationProps) {
+  const { data, onDismiss } = props;
+  return (
+    <>
+      <View style={styles.crownRing}>
+        <Text style={styles.crownEmoji}>🎉</Text>
+      </View>
+      <Text style={styles.title}>太棒了！</Text>
+      <View style={styles.subtitleBox}>
+        <Text style={styles.subtitle}>
+          <Text style={styles.childName}>{data.childName}</Text>
+          {'  完成了  '}
+        </Text>
+        <View style={styles.habitPill}>
+          <Text style={styles.habitIcon}>{data.habitIcon || '✨'}</Text>
+          <Text style={styles.habitName}>《{data.habitName}》</Text>
+        </View>
+      </View>
+      {data.streak || data.points ? (
+        <View style={styles.metaRow}>
+          {data.streak ? (
+            <View style={styles.metaItem}>
+              <Text style={styles.metaIcon}>🔥</Text>
+              <Text style={styles.metaText}>连续 {data.streak} 天</Text>
+            </View>
+          ) : null}
+          {data.points ? (
+            <View style={styles.metaItem}>
+              <Text style={styles.metaIcon}>⭐</Text>
+              <Text style={styles.metaText}>+{data.points} 分</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      <TouchableOpacity
+        style={styles.actionBtn}
+        onPress={onDismiss}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.actionBtnText}>看到啦，继续加油！</Text>
+      </TouchableOpacity>
+      <Text style={styles.hint}>点击任意处关闭</Text>
+    </>
+  );
+}
+
+// ============== 勋章解锁庆祝内容 ==============
+interface MedalCelebrationProps {
+  data: MedalQueueItem;
+  onDismiss: () => void;
+}
+
+function MedalCelebrationContent(props: MedalCelebrationProps) {
+  const { data, onDismiss } = props;
+  const count = data.medals.length;
+  return (
+    <>
+      <View style={styles.crownRing}>
+        <Text style={styles.crownEmoji}>🏅</Text>
+      </View>
+      <Text style={styles.medalTitle}>
+        {count === 1
+          ? '🎊 新勋章解锁！'
+          : `🎊 一次获得 ${count} 枚勋章！`}
+      </Text>
+
+      <View style={styles.medalGrid}>
+        {data.medals.slice(0, 4).map((m) => (
+          <View key={String(m.id)} style={styles.medalGridItem}>
+            <View style={styles.medalGridBadge}>
+              <Text style={styles.medalGridIcon}>{m.icon}</Text>
+            </View>
+            <Text style={styles.medalGridName} numberOfLines={1}>
+              {m.name}
+            </Text>
+          </View>
+        ))}
+        {count > 4 && (
+          <View style={styles.medalGridItem}>
+            <View style={[styles.medalGridBadge, styles.medalGridBadgeMore]}>
+              <Text style={styles.medalGridIcon}>+{count - 4}</Text>
+            </View>
+            <Text style={styles.medalGridName}>更多</Text>
+          </View>
+        )}
+      </View>
+
+      <Text style={styles.medalEncourage}>
+        {data.childName} 真棒！继续加油哦 ✨
+      </Text>
+
+      <TouchableOpacity
+        style={styles.actionBtn}
+        onPress={onDismiss}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.actionBtnText}>
+          {count === 1 ? '太棒了！' : `获得 ${count} 枚勋章！`}
+        </Text>
+      </TouchableOpacity>
+      <Text style={styles.hint}>点击任意处关闭</Text>
+    </>
+  );
+}
+
+// ============== 主 Host 组件 ==============
 export function CelebrationHost() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [current, setCurrent] = useState<QueueItem | null>(null);
 
-  // Modal 容器动画（滑入/淡出）
   const slideAnim = useRef(new Animated.Value(SCREEN.height)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ============ 监听事件 ============
   useEffect(() => {
-    const unsubscribe = eventBus.on(
+    const unsubHabit = eventBus.on(
       HabitEvents.COMPLETED,
       (payload: HabitCompletedPayload) => {
-        if (!payload || !payload.habitName || !payload.childName) {
-          return;
-        }
-        const item: QueueItem = {
-          id: Date.now() + Math.random(),
-          habitName: payload.habitName,
-          habitIcon: payload.habitIcon || '✨',
-          childName: payload.childName,
-          finishedAt: payload.finishedAt || new Date().toISOString(),
-          points: payload.points,
-          streak: payload.streak,
-        };
-        setQueue(prev => [...prev, item]);
-      }
+        if (!payload || !payload.habitName || !payload.childName) return;
+        setQueue((prev) => [
+          ...prev,
+          {
+            type: 'habit',
+            data: {
+              id: Date.now() + Math.random(),
+              habitName: payload.habitName,
+              habitIcon: payload.habitIcon || '✨',
+              childName: payload.childName,
+              finishedAt: payload.finishedAt || new Date().toISOString(),
+              points: payload.points,
+              streak: payload.streak,
+            },
+          },
+        ]);
+      },
     );
-    return unsubscribe;
+
+    const unsubMedal = eventBus.on(
+      HabitEvents.MEDAL_UNLOCKED,
+      (payload: MedalUnlockedPayload) => {
+        if (!payload || !payload.medals?.length || !payload.childName) return;
+        setQueue((prev) => [
+          ...prev,
+          {
+            type: 'medal',
+            data: {
+              id: Date.now() + Math.random(),
+              medals: payload.medals,
+              childName: payload.childName,
+              streakDays: payload.streakDays,
+              totalCheckins: payload.totalCheckins,
+            },
+          },
+        ]);
+      },
+    );
+
+    return () => {
+      unsubHabit();
+      unsubMedal();
+    };
   }, []);
 
-  // ============ 队列消费 ============
   useEffect(() => {
     if (current || queue.length === 0) return;
-
     const [next, ...rest] = queue;
     setCurrent(next);
     setQueue(rest);
   }, [queue, current]);
 
-  // ============ 弹窗进入动画 ============
   useEffect(() => {
     if (!current) return;
-
-    // 清掉旧 timer
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-
-    // 重置到屏幕外
     slideAnim.setValue(SCREEN.height);
     fadeAnim.setValue(0);
-
     Animated.parallel([
       Animated.spring(slideAnim, {
         toValue: 0,
@@ -209,12 +341,9 @@ export function CelebrationHost() {
         useNativeDriver: true,
       }),
     ]).start();
-
-    // 自动关闭
     closeTimerRef.current = setTimeout(() => {
       handleDismiss();
     }, VISIBLE_DURATION);
-
     return () => {
       if (closeTimerRef.current) {
         clearTimeout(closeTimerRef.current);
@@ -224,15 +353,12 @@ export function CelebrationHost() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
 
-  // ============ 关闭处理 ============
   const handleDismiss = useCallback(() => {
     if (!current) return;
-
     if (closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
-
     Animated.parallel([
       Animated.timing(slideAnim, {
         toValue: SCREEN.height,
@@ -250,12 +376,12 @@ export function CelebrationHost() {
     });
   }, [current, slideAnim, fadeAnim]);
 
-  // 生成纸屑
   const confettiPieces = useMemo(() => {
     if (!current) return null;
+    const itemId = current.data.id;
     return Array.from({ length: CONFETTI_COUNT }).map((_, i) => (
       <ConfettiPiece
-        key={`${current.id}-${i}`}
+        key={`${itemId}-${i}`}
         index={i}
         startX={Math.random()}
         color={CONFETTI_COLORS[i % CONFETTI_COLORS.length]}
@@ -263,12 +389,15 @@ export function CelebrationHost() {
     ));
   }, [current]);
 
-  // 队列提示
-  const queueBadge = queue.length > 0 ? (
-    <View style={styles.queueBadge}>
-      <Text style={styles.queueBadgeText}>+{queue.length}</Text>
-    </View>
-  ) : null;
+  const queueBadge =
+    queue.length > 0 ? (
+      <View style={styles.queueBadge}>
+        <Text style={styles.queueBadgeText}>+{queue.length}</Text>
+      </View>
+    ) : null;
+
+  const isHabit = current?.type === 'habit';
+  const isMedal = current?.type === 'medal';
 
   return (
     <Modal
@@ -278,10 +407,8 @@ export function CelebrationHost() {
       onRequestClose={handleDismiss}
       statusBarTranslucent
     >
-      {/* 半透明遮罩 */}
       <TouchableWithoutFeedback onPress={handleDismiss}>
         <Animated.View style={[styles.backdrop, { opacity: fadeAnim }]}>
-          {/* 阻止点击穿透到弹窗内容 */}
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
             <Animated.View
               style={[
@@ -289,7 +416,6 @@ export function CelebrationHost() {
                 { transform: [{ translateY: slideAnim }] },
               ]}
             >
-              {/* 关闭按钮 */}
               <Pressable
                 hitSlop={12}
                 onPress={handleDismiss}
@@ -298,67 +424,22 @@ export function CelebrationHost() {
                 <Text style={styles.closeIcon}>×</Text>
               </Pressable>
 
-              {/* 队列提示 */}
               {queueBadge}
 
-              {/* 顶部装饰圆环 */}
-              <View style={styles.crownRing}>
-                <Text style={styles.crownEmoji}>🎉</Text>
-              </View>
+              {isHabit && (
+                <HabitCelebrationContent
+                  data={current.data}
+                  onDismiss={handleDismiss}
+                />
+              )}
 
-              {/* 主标题 */}
-              <Text style={styles.title}>太棒了！</Text>
+              {isMedal && (
+                <MedalCelebrationContent
+                  data={current.data}
+                  onDismiss={handleDismiss}
+                />
+              )}
 
-              {/* 副标题 */}
-              <View style={styles.subtitleBox}>
-                <Text style={styles.subtitle}>
-                  <Text style={styles.childName}>{current?.childName}</Text>
-                  {'  完成了  '}
-                </Text>
-                <View style={styles.habitPill}>
-                  <Text style={styles.habitIcon}>
-                    {current?.habitIcon || '✨'}
-                  </Text>
-                  <Text style={styles.habitName}>
-                    《{current?.habitName}》
-                  </Text>
-                </View>
-              </View>
-
-              {/* 附加信息：连续天数 + 积分 */}
-              {(current?.streak || current?.points) ? (
-                <View style={styles.metaRow}>
-                  {current?.streak ? (
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaIcon}>🔥</Text>
-                      <Text style={styles.metaText}>
-                        连续 {current.streak} 天
-                      </Text>
-                    </View>
-                  ) : null}
-                  {current?.points ? (
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaIcon}>⭐</Text>
-                      <Text style={styles.metaText}>
-                        +{current.points} 分
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {/* 主操作按钮 */}
-              <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={handleDismiss}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.actionBtnText}>看到啦，继续加油！</Text>
-              </TouchableOpacity>
-
-              <Text style={styles.hint}>点击任意处关闭</Text>
-
-              {/* 纸屑动画层（覆盖整个 Modal） */}
               <View style={styles.confettiLayer} pointerEvents="none">
                 {confettiPieces}
               </View>
@@ -521,7 +602,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
 
-  // 纸屑
   confettiLayer: {
     position: 'absolute',
     top: 0,
@@ -532,6 +612,57 @@ const styles = StyleSheet.create({
   confetti: {
     position: 'absolute',
     bottom: 20,
+  },
+
+  // ===== 勋章解锁庆祝 =====
+  medalTitle: {
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+    marginBottom: spacing.lg,
+    letterSpacing: 1,
+  },
+  medalGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  medalGridItem: {
+    alignItems: 'center',
+    width: 72,
+  },
+  medalGridBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FFF7E8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+    borderWidth: 2,
+    borderColor: '#FFD700',
+  },
+  medalGridBadgeMore: {
+    backgroundColor: '#F0F0F0',
+    borderColor: '#D0D0D0',
+  },
+  medalGridIcon: {
+    fontSize: 26,
+  },
+  medalGridName: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    textAlign: 'center',
+    fontWeight: fontWeight.medium,
+  },
+  medalEncourage: {
+    fontSize: fontSize.md,
+    color: palette.text.secondary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+    lineHeight: 22,
   },
 });
 

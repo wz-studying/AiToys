@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   },
   modal: {
     backgroundColor: '#FFFFFF',
-    borderRadius: radius.lgCard,
+    borderRadius: radius.largeCard,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   aiCommentBox: {
     backgroundColor: palette.brandLight,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     width: '100%',
     marginBottom: spacing.md,

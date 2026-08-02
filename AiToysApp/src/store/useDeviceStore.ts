@@ -1,9 +1,19 @@
 /**
  * 设备状态管理
+ *
+ * 扩展字段：
+ *  - lastSyncTime: 最近一次刷新设备状态的时间戳（用于"刚刚更新"/"5 分钟前"展示）
+ *  - isRefreshing: 正在刷新（用于状态卡片呼吸动效）
+ *  - refreshDeviceStatus(): 拉取设备列表并更新时间戳
+ *  - setDeviceStatus(): 由推送或 Host 接收到的实时状态变更（不重新请求接口）
  */
 
 import { create } from 'zustand';
 import { deviceApi, type DeviceListItem, type DeviceDetail } from '@/api/device';
+import {
+  notifyDeviceLowBattery,
+  notifyDeviceOffline,
+} from '@/services/notification/notifiers';
 
 interface DeviceState {
   // 状态
@@ -12,10 +22,17 @@ interface DeviceState {
   isLoading: boolean;
   isSubmitting: boolean;
   isScanning: boolean;
+  isRefreshing: boolean;
   error: string | null;
+  /** 最近一次设备状态同步时间（ms 时间戳） */
+  lastSyncTime: number | null;
 
   // 操作
   fetchDevices: () => Promise<void>;
+  /** 轻量刷新：复用 fetchDevices，更新 lastSyncTime + isRefreshing */
+  refreshDeviceStatus: () => Promise<boolean>;
+  /** 推送/Host 实时更新设备状态（不请求接口） */
+  setDeviceStatus: (status: { isOnline?: boolean; battery?: number }) => void;
   fetchDevice: (deviceId: number) => Promise<DeviceDetail | null>;
   registerDevice: (deviceSn: string, deviceName?: string) => Promise<DeviceDetail | null>;
   updateDevice: (data: Parameters<typeof deviceApi.updateDevice>[0]) => Promise<boolean>;
@@ -39,7 +56,9 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   isLoading: false,
   isSubmitting: false,
   isScanning: false,
+  isRefreshing: false,
   error: null,
+  lastSyncTime: null,
 
   fetchDevices: async () => {
     set({ isLoading: true, error: null });
@@ -55,6 +74,73 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
         error: error.message || '获取设备列表失败',
         isLoading: false
       });
+    }
+  },
+
+  /** 轻量刷新：拉取最新设备列表 + 记录 lastSyncTime + 设置 isRefreshing */
+  refreshDeviceStatus: async () => {
+    if (get().isRefreshing) return false;
+    set({ isRefreshing: true });
+    try {
+      const res = await deviceApi.getDevices();
+      set({
+        devices: (res as any)?.list || (res as any) || [],
+        lastSyncTime: Date.now(),
+        isRefreshing: false,
+        error: null,
+      });
+      return true;
+    } catch (error: any) {
+      set({
+        error: error.message || '刷新设备状态失败',
+        isRefreshing: false,
+      });
+      return false;
+    }
+  },
+
+  /** 推送/Host 实时更新设备状态（不请求接口） */
+  setDeviceStatus: ({ isOnline, battery }) => {
+    const { currentDevice, devices } = get();
+    const now = Date.now();
+    // 记录上一次状态用于"从有到无"的边沿检测（避免重复推送）
+    const prevBattery = currentDevice?.battery;
+    const prevIsOnline = currentDevice?.isOnline === 1;
+    if (currentDevice) {
+      const updated: any = { ...currentDevice };
+      if (typeof isOnline === 'boolean') {
+        updated.isOnline = isOnline ? 1 : 0;
+      }
+      if (typeof battery === 'number') {
+        updated.battery = Math.max(0, Math.min(100, battery));
+      }
+      set({ currentDevice: updated as DeviceDetail, lastSyncTime: now });
+
+      // ===== 触发设备状态通知（任务规范：低电量 + 离线）=====
+      // 仅在"边沿变化"时通知：防止来回穿越（21→18→19→18）反复推送
+      if (typeof battery === 'number' && prevBattery !== undefined) {
+        const wasLow = (prevBattery as number) < 20;
+        const isLow = battery < 20;
+        if (!wasLow && isLow) {
+          void notifyDeviceLowBattery({ battery });
+        }
+      }
+      if (typeof isOnline === 'boolean' && prevIsOnline !== undefined) {
+        if (prevIsOnline && !isOnline) {
+          void notifyDeviceOffline();
+        }
+      }
+    } else if (devices.length > 0) {
+      const list = devices.map((d) => {
+        const dd: any = { ...d };
+        if (typeof isOnline === 'boolean') dd.isOnline = isOnline ? 1 : 0;
+        if (typeof battery === 'number') dd.battery = Math.max(0, Math.min(100, battery));
+        return dd;
+      });
+      set({ devices: list as DeviceListItem[], lastSyncTime: now });
+    } else {
+      // 没有设备时仅记录时间
+      set({ lastSyncTime: now });
     }
   },
 

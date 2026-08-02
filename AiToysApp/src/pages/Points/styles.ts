@@ -85,10 +85,10 @@ export const commonStyles = StyleSheet.create({
     marginBottom: 4,
   },
   heroValue: {
-    fontSize: 44,
+    fontSize: 56,
     fontWeight: fontWeight.bold,
     color: '#fff',
-    lineHeight: 50,
+    lineHeight: 64,
     letterSpacing: -1,
   },
   heroUnit: {
@@ -97,6 +97,51 @@ export const commonStyles = StyleSheet.create({
     marginLeft: 4,
     marginBottom: 6,
     fontWeight: fontWeight.medium,
+  },
+  // 总积分下方"≈ X 次打卡"换算小字
+  heroEqualHint: {
+    fontSize: fontSize.xs,
+    color: 'rgba(255,255,255,0.85)',
+    marginTop: -8,
+    marginBottom: spacing.sm,
+  },
+
+  // ===== 顶部引导 banner（积分 = 0 时强提示） =====
+  guideBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.card,
+    backgroundColor: '#FFF3E0',
+    borderLeftWidth: 3,
+    borderLeftColor: palette.brand,
+  },
+  guideBannerEmoji: {
+    fontSize: 22,
+    marginRight: spacing.sm,
+  },
+  guideBannerText: {
+    flex: 1,
+    fontSize: fontSize.sm,
+    color: '#5D4037',
+    fontWeight: fontWeight.medium,
+  },
+  guideBannerLink: {
+    fontSize: fontSize.xs,
+    color: palette.brand,
+    fontWeight: fontWeight.semibold,
+    marginLeft: spacing.sm,
+  },
+
+  // 三卡用色：可兑换 / 已使用（用于 heroSubValue 派生样式）
+  heroSubValueRedeem: {
+    color: '#A5D6A7', // 绿色（突出"可兑换"）
+  },
+  heroSubValueUsed: {
+    color: 'rgba(255,255,255,0.75)', // 灰白色（在橙色卡上仍可见但表示"已消耗"）
   },
   heroSubRow: {
     flexDirection: 'row',
@@ -311,6 +356,123 @@ export const commonStyles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.xs,
     lineHeight: 16,
+  },
+
+  // ===== 规则 Modal =====
+  rulesModalMask: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  rulesModalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    ...shadow.light,
+  },
+  rulesModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  rulesModalEmoji: {
+    fontSize: 28,
+    marginRight: spacing.sm,
+  },
+  rulesModalTitle: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+  },
+  rulesModalClose: {
+    marginLeft: 'auto',
+    fontSize: 22,
+    color: palette.text.tertiary,
+    paddingHorizontal: spacing.xs,
+  },
+  rulesModalItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.bg.subtle,
+  },
+  rulesModalItemEmoji: {
+    fontSize: 22,
+    marginRight: spacing.sm,
+  },
+  rulesModalItemBody: {
+    flex: 1,
+  },
+  rulesModalItemTitle: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: 2,
+  },
+  rulesModalItemDesc: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    lineHeight: 20,
+  },
+
+  // ===== 空态（趋势图 / 可兑换激励） =====
+  emptyChartWrap: {
+    height: 140,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  emptyChartEmoji: {
+    fontSize: 36,
+    marginBottom: spacing.sm,
+  },
+  emptyChartTitle: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
+  },
+
+  // 可兑换=0 提示卡
+  redeemTipCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.card,
+    backgroundColor: '#E8F5E9',
+    borderLeftWidth: 3,
+    borderLeftColor: '#66BB6A',
+  },
+  redeemTipEmoji: {
+    fontSize: 26,
+    marginRight: spacing.sm,
+  },
+  redeemTipText: {
+    flex: 1,
+    fontSize: fontSize.sm,
+    color: '#1B5E20',
+    fontWeight: fontWeight.medium,
+  },
+  redeemRuleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: palette.bg.subtle,
+  },
+  redeemRuleBtnText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
   },
 
   // ===== 商品网格 =====

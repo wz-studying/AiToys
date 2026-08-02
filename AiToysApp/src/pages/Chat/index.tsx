@@ -16,11 +16,12 @@
  *  5. 日期筛选 Modal（今天 / 昨天 / 上周 / 全部 / 自定义）
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
   FlatList,
+  SectionList,
   TouchableOpacity,
   RefreshControl,
   Modal,
@@ -34,7 +35,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
-import { listStyles } from './styles';
+import { listStyles, sectionHeaderStyles } from './styles';
 import { useSessionList } from './hooks/useSessionList';
 import { useSessionStats } from './hooks/useSessionStats';
 import { SessionCard } from './components/SessionCard';
@@ -79,22 +80,45 @@ function getPresetDate(preset: Preset): string | null {
   return null;
 }
 
-// ===== 顶部统计卡 =====
-function StatCard({
-  emoji,
-  value,
-  label,
+// ===== 对话预览组件（最新一条 user + assistant 气泡） =====
+function LatestConversationBubble({
+  userText,
+  assistantText,
+  onPress,
 }: {
-  emoji: string;
-  value: string;
-  label: string;
+  userText?: string;
+  assistantText?: string;
+  onPress: () => void;
 }) {
   return (
-    <View style={listStyles.statCard}>
-      <Text style={listStyles.statCardEmoji}>{emoji}</Text>
-      <Text style={listStyles.statValue}>{value}</Text>
-      <Text style={listStyles.statLabel}>{label}</Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      style={listStyles.previewCard}
+    >
+      {!!userText && (
+        <View style={[listStyles.bubbleRow, listStyles.bubbleRowLeft]}>
+          <Text style={listStyles.bubbleAvatar}>👶</Text>
+          <View style={[listStyles.bubble, listStyles.bubbleUser]}>
+            <Text style={listStyles.bubbleUserText} numberOfLines={2}>
+              {userText}
+            </Text>
+          </View>
+        </View>
+      )}
+      {!!assistantText && (
+        <View style={[listStyles.bubbleRow, listStyles.bubbleRowRight]}>
+          <View style={[listStyles.bubble, listStyles.bubbleAssistant]}>
+            <Text style={listStyles.bubbleAssistantText} numberOfLines={2}>
+              {assistantText}
+            </Text>
+          </View>
+          <Text style={listStyles.bubbleAvatar}>🤖</Text>
+        </View>
+      )}
+      <View style={listStyles.previewFooter}>
+        <Text style={listStyles.previewLink}>查看完整对话 ›</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -119,6 +143,125 @@ export default function ChatListScreen() {
   } = useSessionList(childId);
 
   const { stats } = useSessionStats(childId);
+
+  // ===== 加载最新一条对话预览（最近一个会话的最后 user + assistant） =====
+  const [previewMessages, setPreviewMessages] = useState<{
+    user?: string;
+    assistant?: string;
+  }>({});
+
+  const loadPreview = useCallback(async () => {
+    if (list.length === 0) {
+      setPreviewMessages({});
+      return;
+    }
+    const latest = list[0];
+    try {
+      const data = await chatApi.getSessionDetail({
+        sessionId: latest.id,
+        childId: childId ?? '',
+        page: 1,
+        size: 20,
+      });
+      const msgs = data.messages ?? [];
+      const lastUser = [...msgs].reverse().find((m) => m.role === 'user');
+      const lastAssistant = [...msgs].reverse().find(
+        (m) => m.role === 'assistant',
+      );
+      setPreviewMessages({
+        user: lastUser?.content,
+        assistant: lastAssistant?.content,
+      });
+    } catch {
+      setPreviewMessages({});
+    }
+  }, [list, childId]);
+
+  useEffect(() => {
+    void loadPreview();
+  }, [loadPreview]);
+
+  // ===== 加载每个会话的"最新消息预览" + "是否含音频"（用于任务规范 #3、#4） =====
+  const [sessionMeta, setSessionMeta] = useState<
+    Record<
+      string,
+      { preview?: string; hasAudio?: boolean }
+    >
+  >({});
+
+  const loadSessionMeta = useCallback(async () => {
+    if (!childId || list.length === 0) {
+      setSessionMeta({});
+      return;
+    }
+    // 仅取视图所需：本页前 20 条
+    const targets = list.slice(0, 20);
+    const results: Record<
+      string,
+      { preview?: string; hasAudio?: boolean }
+    > = {};
+    for (const s of targets) {
+      try {
+        const data = await chatApi.getSessionDetail({
+          sessionId: s.id,
+          childId: childId ?? '',
+          page: 1,
+          size: 20,
+        });
+        const msgs = data.messages ?? [];
+        const last = msgs[msgs.length - 1];
+        results[s.id] = {
+          preview: last?.content,
+          hasAudio: msgs.some(
+            (m) => !!m.audioUrl && m.audioUrl.length > 0,
+          ),
+        };
+      } catch {
+        // 失败仍保留卡片，只是不显示预览/音频
+      }
+    }
+    setSessionMeta(results);
+  }, [list, childId]);
+
+  useEffect(() => {
+    void loadSessionMeta();
+  }, [loadSessionMeta]);
+
+  // ===== 按日期分组（任务规范 #2：今天 / 昨天 / 更早） =====
+  type SessionSection = {
+    title: string;
+    key: 'today' | 'yesterday' | 'earlier';
+    data: ChatSession[];
+  };
+
+  const sections = useMemo<SessionSection[]>(() => {
+    if (list.length === 0) return [];
+    const today: ChatSession[] = [];
+    const yesterday: ChatSession[] = [];
+    const earlier: ChatSession[] = [];
+    const now = new Date();
+    const todayYmd = formatYmd(now.toISOString());
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    const yestYmd = formatYmd(yest.toISOString());
+    for (const s of list) {
+      const sessionYmd = formatYmd(s.createdAt);
+      if (sessionYmd === todayYmd) today.push(s);
+      else if (sessionYmd === yestYmd) yesterday.push(s);
+      else earlier.push(s);
+    }
+    const out: SessionSection[] = [];
+    if (today.length > 0) {
+      out.push({ title: '今天', key: 'today', data: today });
+    }
+    if (yesterday.length > 0) {
+      out.push({ title: '昨天', key: 'yesterday', data: yesterday });
+    }
+    if (earlier.length > 0) {
+      out.push({ title: '更早', key: 'earlier', data: earlier });
+    }
+    return out;
+  }, [list]);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [activePreset, setActivePreset] = useState<Preset>('all');
@@ -189,14 +332,34 @@ export default function ChatListScreen() {
   }, [renameTarget, renameText, updateSession]);
 
   const renderItem = useCallback(
-    ({ item }: { item: ChatSession }) => (
-      <SessionCard
-        session={item}
-        onPress={() => openSession(item)}
-        onLongPress={() => openRename(item)}
-      />
+    ({ item }: { item: ChatSession }) => {
+      const meta = sessionMeta[item.id];
+      return (
+        <SessionCard
+          session={item}
+          previewText={meta?.preview}
+          hasAudio={meta?.hasAudio}
+          onPress={() => openSession(item)}
+          onLongPress={() => openRename(item)}
+        />
+      );
+    },
+    [openSession, openRename, sessionMeta],
+  );
+
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: SessionSection }) => (
+      <View style={sectionHeaderStyles.container}>
+        <Text style={sectionHeaderStyles.title}>
+          {section.title}
+          <Text style={sectionHeaderStyles.count}>
+            {' '}
+            {section.data.length} 条
+          </Text>
+        </Text>
+      </View>
     ),
-    [openSession, openRename],
+    [],
   );
 
   const filterLabel = useMemo(() => {
@@ -211,15 +374,23 @@ export default function ChatListScreen() {
     return (
       <SafeAreaView style={listStyles.container}>
         <View style={listStyles.header}>
-          <Text style={listStyles.headerTitle}>聊天故事</Text>
+          <TouchableOpacity
+            style={listStyles.backBtn}
+            onPress={() => router.back()}
+            activeOpacity={0.7}
+          >
+            <Text style={listStyles.backBtnText}>‹</Text>
+          </TouchableOpacity>
+          <View style={listStyles.headerTitleWrap}>
+            <Text style={listStyles.headerTitleEmoji}>📻</Text>
+            <Text style={listStyles.headerTitle}>聊天故事</Text>
+          </View>
           <View style={listStyles.filterBtn}>
             <Text style={listStyles.filterBtnIcon}>📅</Text>
           </View>
         </View>
-        <View style={listStyles.statsRow}>
-          <SkeletonCard rows={2} count={1} />
-          <SkeletonCard rows={2} count={1} />
-          <SkeletonCard rows={2} count={1} />
+        <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+          <SkeletonCard rows={1} count={1} />
         </View>
         <View style={{ padding: 16 }}>
           <SkeletonList rows={4} rowHeight={84} />
@@ -233,7 +404,17 @@ export default function ChatListScreen() {
     return (
       <SafeAreaView style={listStyles.container}>
         <View style={listStyles.header}>
-          <Text style={listStyles.headerTitle}>聊天故事</Text>
+          <TouchableOpacity
+            style={listStyles.backBtn}
+            onPress={() => router.back()}
+            activeOpacity={0.7}
+          >
+            <Text style={listStyles.backBtnText}>‹</Text>
+          </TouchableOpacity>
+          <View style={listStyles.headerTitleWrap}>
+            <Text style={listStyles.headerTitleEmoji}>📻</Text>
+            <Text style={listStyles.headerTitle}>聊天故事</Text>
+          </View>
         </View>
         <View style={detailFullCenter()}>
           <Text style={{ fontSize: 56 }}>😢</Text>
@@ -256,18 +437,32 @@ export default function ChatListScreen() {
   }
 
   // ===== 空数据 =====
+  const childName = currentChild?.name || '孩子';
   const empty = (
     <ScenarioEmpty
-      icon="💬"
-      title="还没有对话记录"
-      description="当孩子和AI玩具聊天后，对话记录会在这里显示"
+      icon="🌱"
+      title={`${childName} 今天还在和小智交朋友`}
+      description="多聊聊天，有趣对话会出现在这里 ✨"
+      actionText="🎤 去和小智说话"
+      onAction={() => router.push('/chat/session/new' as any)}
     />
   );
 
   return (
     <SafeAreaView style={listStyles.container}>
       <View style={listStyles.header}>
-        <Text style={listStyles.headerTitle}>聊天故事</Text>
+        <TouchableOpacity
+          style={listStyles.backBtn}
+          onPress={() => router.back()}
+          activeOpacity={0.7}
+          hitSlop={10}
+        >
+          <Text style={listStyles.backBtnText}>‹</Text>
+        </TouchableOpacity>
+        <View style={listStyles.headerTitleWrap}>
+          <Text style={listStyles.headerTitleEmoji}>📻</Text>
+          <Text style={listStyles.headerTitle}>聊天故事</Text>
+        </View>
         <TouchableOpacity
           style={[
             listStyles.filterBtn,
@@ -287,23 +482,13 @@ export default function ChatListScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 三卡统计 */}
-      <View style={listStyles.statsRow}>
-        <StatCard
-          emoji="📅"
-          value={String(stats?.todayCount ?? 0)}
-          label="今日"
-        />
-        <StatCard
-          emoji="📆"
-          value={String(stats?.weekCount ?? 0)}
-          label="本周"
-        />
-        <StatCard
-          emoji="💬"
-          value={String(stats?.sessionCount ?? 0)}
-          label="总会话"
-        />
+      {/* 顶部情感化文案（替代三卡统计） */}
+      <View style={listStyles.warmHeader}>
+        <Text style={listStyles.warmHeaderText}>
+          {list.length === 0
+            ? '🌱 还没有对话，今天开始记录吧'
+            : `今日有 ${stats?.todayCount ?? 0} 次可爱对话 💬`}
+        </Text>
       </View>
 
       {/* 筛选提示条 */}
@@ -318,11 +503,22 @@ export default function ChatListScreen() {
         </View>
       ) : null}
 
-      {/* 会话列表 */}
-      <FlatList
-        data={list}
+      {/* 会话列表（按日期分组） */}
+      <SectionList<ChatSession, SessionSection>
+        sections={sections}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        stickySectionHeadersEnabled={false}
+        ListHeaderComponent={
+          list.length > 0 && (previewMessages.user || previewMessages.assistant) ? (
+            <LatestConversationBubble
+              userText={previewMessages.user}
+              assistantText={previewMessages.assistant}
+              onPress={() => list[0] && openSession(list[0])}
+            />
+          ) : null
+        }
         contentContainerStyle={[
           listStyles.listContent,
           list.length === 0 ? { flexGrow: 1 } : null,

@@ -3,6 +3,7 @@
  */
 
 export { useAuthStore } from './useAuthStore';
+export { useBindingStore } from './useBindingStore';
 export { useChildStore } from './useChildStore';
 export { useDeviceStore } from './useDeviceStore';
 export { useChatStore } from './useChatStore';

@@ -18,9 +18,11 @@
 
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 import { habitStyles } from '../styles';
 
 interface Props {
+  taskId?: number;
   taskName: string;
   taskDesc?: string;
   /** 任务图标 emoji */
@@ -54,6 +56,7 @@ function formatTime(iso: string): string {
 }
 
 export const TaskItem = React.memo(function TaskItem({
+  taskId,
   taskName,
   taskDesc,
   icon,
@@ -64,8 +67,18 @@ export const TaskItem = React.memo(function TaskItem({
   onCheckin,
   checking,
 }: Props) {
+  const router = useRouter();
+  const handleCardPress = () => {
+    if (taskId == null) return;
+    router.push(`/habit/detail/${taskId}` as any);
+  };
+
   return (
-    <View style={habitStyles.taskCard}>
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={handleCardPress}
+      style={habitStyles.taskCard}
+    >
       {/* 图标 */}
       <View style={habitStyles.taskIconWrap}>
         <Text style={habitStyles.taskIcon}>{icon ?? '📌'}</Text>
@@ -121,6 +134,6 @@ export const TaskItem = React.memo(function TaskItem({
           </View>
         )}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 });

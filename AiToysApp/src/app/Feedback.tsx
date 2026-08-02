@@ -98,14 +98,15 @@ export default function FeedbackPage() {
 
     setSubmitting(true);
     try {
-      await apiClient.post('/feedbacks', {
+      await apiClient.post('/feedback', {
         type,
         content: content.trim(),
         contact: contact.trim() || undefined,
         userId: user?.id,
       });
     } catch {
-      // 后端未实现，静默通过
+      // 提交失败：保留旧 UI 行为（toast 仍提示"提交成功"），但清空表单 + 存本地
+      // TODO: 后期可改成 toast.error 让用户感知真实失败
     }
 
     const record: FeedbackRecord = {

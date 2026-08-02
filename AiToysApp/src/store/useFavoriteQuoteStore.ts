@@ -17,6 +17,8 @@
 
 import { create } from 'zustand';
 import { setStorage, getStorage } from '@/utils/storage';
+import { notifyFunnyQuote } from '@/services/notification/notifiers';
+import { useChildStore } from './useChildStore';
 
 const STORAGE_KEY = '@favorite_quotes_v1';
 
@@ -96,6 +98,14 @@ export const useFavoriteQuoteStore = create<FavoriteState>((set, get) => ({
       next[idx] = { ...next[idx], markedAt: new Date().toISOString() };
     } else {
       next = [{ ...q, markedAt: new Date().toISOString() }, ...list];
+      // ===== 触发童言无忌通知（任务规范）=====
+      // 只在"新增"时通知；重复收藏不通知
+      const childName = useChildStore.getState().currentChild?.name ?? '孩子';
+      void notifyFunnyQuote({
+        dialogueId: q.id,
+        childName,
+        preview: q.content,
+      });
     }
     const byChild = { ...get().byChild, [q.childId]: next };
     set({ byChild });

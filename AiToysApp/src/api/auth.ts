@@ -64,6 +64,16 @@ export interface AccountRecord {
   nickname?: string;
   avatar?: string;
   lastLoginAt: string; // ISO 时间字符串
+  /** 任务规范：孩子档案信息 */
+  childName?: string;
+  childBirthday?: string;
+  /** 任务规范：当前绑定设备 */
+  deviceName?: string;
+  deviceId?: string;
+  /** 任务规范：习惯数量 */
+  habitCount?: number;
+  /** 累计积分 */
+  totalPoints?: number;
 }
 
 const ACCOUNTS_KEY = '@aitoys_account_records';
@@ -220,7 +230,17 @@ export async function getAccountRecords(): Promise<AccountRecord[]> {
 }
 
 // 记录一次成功的登录到本机账号列表中（重复 username 会刷新）
-export async function recordAccountLogin(user: User): Promise<void> {
+export async function recordAccountLogin(
+  user: User,
+  extras?: {
+    childName?: string;
+    childBirthday?: string;
+    deviceName?: string;
+    deviceId?: string;
+    habitCount?: number;
+    totalPoints?: number;
+  },
+): Promise<void> {
   try {
     const list = await getAccountRecords();
     const now = new Date().toISOString();
@@ -231,9 +251,27 @@ export async function recordAccountLogin(user: User): Promise<void> {
       nickname: user.nickname,
       avatar: user.avatar,
       lastLoginAt: now,
+      // 任务规范：附加孩子/设备/习惯摘要
+      childName: extras?.childName,
+      childBirthday: extras?.childBirthday,
+      deviceName: extras?.deviceName,
+      deviceId: extras?.deviceId,
+      habitCount: extras?.habitCount,
+      totalPoints: extras?.totalPoints,
     };
     if (idx >= 0) {
-      list[idx] = { ...list[idx], ...record };
+      // 保留旧值如果新值为 undefined（避免覆盖之前已记录的信息）
+      const prev = list[idx];
+      list[idx] = {
+        ...prev,
+        ...record,
+        childName: record.childName ?? prev.childName,
+        childBirthday: record.childBirthday ?? prev.childBirthday,
+        deviceName: record.deviceName ?? prev.deviceName,
+        deviceId: record.deviceId ?? prev.deviceId,
+        habitCount: record.habitCount ?? prev.habitCount,
+        totalPoints: record.totalPoints ?? prev.totalPoints,
+      };
     } else {
       list.unshift(record);
     }

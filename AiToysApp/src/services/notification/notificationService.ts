@@ -216,4 +216,38 @@ export async function cancelAll(): Promise<void> {
   } catch (_e) {}
 }
 
+/**
+ * 周报定时调度（每周日 19:00 触发）
+ *
+ * 通过周期性本地通知实现，固定每周日 19:00 提醒。
+ * 真实场景下，统计周报应来自服务端（携带真实数据），本地仅用于占位。
+ */
+export async function scheduleWeeklyReport(): Promise<string | null> {
+  if (!isAvailable) {
+    console.log('[notification:mock] scheduleWeeklyReport weekly-sunday-19:00');
+    return null;
+  }
+  const channel = CHANNELS.weekly_report;
+  try {
+    return await Notifications.scheduleNotificationAsync({
+      content: {
+        title: '📊 本周成长报告',
+        body: '本周完成了一些习惯，去看看小宝贝的成长吧！',
+        sound: 'default',
+        ...(Platform.OS === 'android' ? { channelId: channel.id } : {}),
+      },
+      trigger: {
+        // expo-notifications 支持 weekday + hour
+        weekday: 1, // Sunday=1
+        hour: 19,
+        minute: 0,
+        repeats: true,
+      },
+    });
+  } catch (err) {
+    console.warn('[notification] scheduleWeeklyReport failed:', err);
+    return null;
+  }
+}
+
 export { Notifications, Device };

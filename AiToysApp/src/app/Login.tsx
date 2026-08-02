@@ -41,16 +41,26 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [focused, setFocused] = useState<FieldKey | null>(null);
+  // 任务规范：登录页读取"已注销"标志 → 顶部显示 Banner
+  const [showDeactivatedBanner, setShowDeactivatedBanner] = useState(false);
 
   const passwordRef = useRef<TextInput>(null);
 
-  // 进入页面：读取"记住的账号"
+  // 进入页面：读取"记住的账号" + "已注销"标志
   useEffect(() => {
-    AsyncStorage.getItem(REMEMBER_KEY)
-      .then((v) => {
-        if (v) {
-          setAccount(v);
+    Promise.all([
+      AsyncStorage.getItem(REMEMBER_KEY),
+      AsyncStorage.getItem('@aitoys:deactivated'),
+    ])
+      .then(([remembered, deactivated]) => {
+        if (remembered) {
+          setAccount(remembered);
           setRememberMe(true);
+        }
+        if (deactivated === '1') {
+          setShowDeactivatedBanner(true);
+          // 显示一次后清掉标志，下次进入不再提示
+          AsyncStorage.removeItem('@aitoys:deactivated').catch(() => {});
         }
       })
       .catch(() => {});
@@ -106,12 +116,21 @@ export default function LoginPage() {
         style={styles.kav}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Logo 区 */}
+<ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* 任务规范：注销成功后跳转登录页 → 顶部显示提示 Banner */}
+        {showDeactivatedBanner ? (
+          <View style={styles.deactivatedBanner}>
+            <Text style={styles.deactivatedBannerText}>
+              ℹ️ 您的账户已注销，所有数据已清除
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Logo 区 */}
           <View style={styles.brand}>
             <View style={styles.logoCircle}>
               <Text style={styles.logoIcon}>🤖</Text>
@@ -239,7 +258,26 @@ export default function LoginPage() {
             </View>
           </Card>
 
-          <Text style={styles.legal}>登录即代表同意《用户协议》和《隐私政策》</Text>
+          <View style={styles.legalRow}>
+            <Text style={styles.legal}>
+              登录即代表同意
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.push('/agreement?type=user' as any)}
+              hitSlop={6}
+              disabled={isLoading}
+            >
+              <Text style={styles.legalLink}>《用户协议》</Text>
+            </TouchableOpacity>
+            <Text style={styles.legal}>和</Text>
+            <TouchableOpacity
+              onPress={() => router.push('/agreement?type=privacy' as any)}
+              hitSlop={6}
+              disabled={isLoading}
+            >
+              <Text style={styles.legalLink}>《隐私政策》</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -397,6 +435,34 @@ const styles = StyleSheet.create({
     marginTop: 24,
     fontSize: 12,
     color: '#9AA3B2',
+    textAlign: 'center',
+  },
+  legalRow: {
+    marginTop: 24,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+  },
+  legalLink: {
+    fontSize: 12,
+    color: '#007AFF',
+    fontWeight: '500',
+  },
+
+  // ===== 注销成功 Banner（任务规范）=====
+  deactivatedBanner: {
+    backgroundColor: '#E0F2FE',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#7DD3FC',
+  },
+  deactivatedBannerText: {
+    fontSize: 13,
+    color: '#0369A1',
     textAlign: 'center',
   },
   footer: {

@@ -7,9 +7,55 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store';
 import { AlertModal } from '@/components/AlertModal';
 import { ToastHost } from '@/components/common/ToastHost';
+import { CelebrationHost } from '@/components/common/CelebrationHost';
+import { DeviceRefreshHost } from '@/components/common/DeviceRefreshHost';
+import { NetworkBanner } from '@/components/common/NetworkBanner';
+import { SyncBanner } from '@/components/common/SyncBanner';
+import { NotificationHost } from '@/services/notification/NotificationHost';
+import { SyncHost } from '@/services/sync/SyncHost';
+
+// 全局 JS 错误兜底：把 unhandled rejection 转为 toast，不让 RN 闪退 App
+// ⚠️ 不能从这里让 App 完全屏蔽报错，只在 non-fatal 时吞，fatal 仍交给原生
+function installGlobalErrorGuard() {
+  try {
+    // Hermes 内部可启用 rejection tracker（不影响其他引擎）
+    const hermesInternal: any = (globalThis as any).HermesInternal;
+    const tracker = hermesInternal?.enablePromiseRejectionTracker;
+    if (typeof tracker === 'function') {
+      try {
+        tracker({
+          allRejections: true,
+          onUnhandled: (_id: any, err: any) => {
+            try {
+              console.warn('[UnhandledRejection]', err?.message || err);
+            } catch {}
+          },
+        });
+      } catch {}
+    }
+
+    // 同步 JS 错误兜底（不影响红屏，只是 console.warn 留下痕迹）
+    const originalHandler = (globalThis as any).ErrorUtils?.getGlobalHandler?.();
+    if (originalHandler && (globalThis as any).ErrorUtils?.setGlobalHandler) {
+      (globalThis as any).ErrorUtils.setGlobalHandler((err: any, isFatal?: boolean) => {
+        try {
+          if (!isFatal) {
+            console.warn('[GlobalErrorGuard-nonfatal]', err?.message || err);
+            return;
+          }
+        } catch {}
+        try { originalHandler(err, isFatal); } catch {}
+      });
+    }
+  } catch (e) {
+    try { console.warn('[GlobalErrorGuard] install failed', e); } catch {}
+  }
+}
+installGlobalErrorGuard();
 
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const initialize = useAuthStore((state) => state.initialize);
@@ -26,12 +72,20 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <StatusBar style={colorScheme === 'dark' ? 'light' : 'auto'} />
-      <AuthInitializer>
-        <Stack screenOptions={{ headerShown: false }} />
-      </AuthInitializer>
-      <AlertModal />
-      <ToastHost />
+      <SafeAreaProvider>
+        <StatusBar style={colorScheme === 'dark' ? 'light' : 'auto'} />
+        <AuthInitializer>
+          <Stack screenOptions={{ headerShown: false }} />
+        </AuthInitializer>
+        <AlertModal />
+        <ToastHost />
+        <NetworkBanner />
+        <SyncBanner />
+        <CelebrationHost />
+        <DeviceRefreshHost />
+        <NotificationHost />
+        <SyncHost />
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

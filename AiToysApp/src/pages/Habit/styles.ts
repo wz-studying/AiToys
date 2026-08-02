@@ -43,6 +43,24 @@ export const habitStyles = StyleSheet.create({
     backgroundColor: palette.bg.page,
   },
 
+  /* 顶部右侧操作区容器（📅 + ➕） */
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  /* 顶部图标按钮（透明 + emoji） */
+  headerIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerIconBtnText: {
+    fontSize: 20,
+    lineHeight: 24,
+  },
   /* 顶部 ➕ 按钮（自定义任务） */
   addBtn: {
     width: 36,
@@ -124,6 +142,142 @@ export const habitStyles = StyleSheet.create({
     borderRadius: radius.card,
     padding: spacing.md,
     ...shadow.light,
+  },
+  // ===== 顶部统计概览 3 卡片（本月坚持 / 本周完成率 / 连续打卡） =====
+  statsRow: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.sm,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 110,
+    ...shadow.light,
+  },
+  statEmoji: {
+    fontSize: 22,
+    marginBottom: 6,
+  },
+  statNumber: {
+    fontSize: 22,
+    fontWeight: fontWeight.bold,
+    color: palette.brand,
+    marginBottom: 2,
+  },
+  statUnit: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    marginTop: 2,
+  },
+  statLabel: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+
+  // ===== 本周完成率 · 进度环 + 变化徽章 =====
+  statRingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  changeBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 10,
+    minWidth: 38,
+    alignItems: 'center',
+  },
+  changeBadgeImprove: {
+    backgroundColor: 'rgba(52, 199, 89, 0.15)',
+    borderWidth: 1,
+    borderColor: '#34C759',
+  },
+  changeBadgeSame: {
+    backgroundColor: 'rgba(142, 142, 147, 0.10)',
+    borderWidth: 1,
+    borderColor: '#C7C7CC',
+  },
+  changeBadgeDecline: {
+    backgroundColor: 'rgba(255, 138, 101, 0.15)',
+    borderWidth: 1,
+    borderColor: '#FF8A65',
+  },
+  changeBadgeText: {
+    fontSize: 11,
+    fontWeight: fontWeight.bold,
+    lineHeight: 14,
+  },
+  // 默认 changeBadgeText 跟随父级 color，improve/same/decline 文字色用专用色
+  // （用内联 style 注入更稳）
+  // ===== 激励文案（任务规范 #4） =====
+  encourageRow: {
+    marginHorizontal: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
+    alignItems: 'center',
+  },
+  encourageText: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+    textAlign: 'center',
+  },
+  // ===== 今日心情行（融入习惯页） =====
+  emotionBanner: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    ...shadow.light,
+  },
+  emotionBannerEmpty: {
+    backgroundColor: '#FFF7E8',
+    borderLeftWidth: 3,
+    borderLeftColor: palette.warning,
+  },
+  emotionBannerFilled: {
+    backgroundColor: '#FFFBF1',
+    borderLeftWidth: 3,
+    borderLeftColor: palette.brand,
+  },
+  emotionEmoji: {
+    fontSize: 32,
+    marginRight: spacing.md,
+  },
+  emotionBannerInfo: {
+    flex: 1,
+  },
+  emotionBannerTitle: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.medium,
+    color: palette.text.primary,
+  },
+  emotionBannerSub: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    marginTop: 2,
+  },
+  emotionRecordBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.chip,
+    backgroundColor: palette.brand,
+  },
+  emotionRecordBtnText: {
+    color: palette.white,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.medium,
   },
   progressTop: {
     flexDirection: 'row',
@@ -701,6 +855,191 @@ export const habitStyles = StyleSheet.create({
     fontSize: fontSize.xs,
     color: palette.text.secondary,
     textAlign: 'center',
+  },
+
+  // ===== 积分展示区（从原 Points Tab 移入） =====
+  pointsCard: {
+    marginHorizontal: spacing.md,
+    marginBottom: 80, // 留出 FAB 空间
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    ...shadow.light,
+  },
+  pointsHeader: {
+    marginBottom: spacing.sm,
+  },
+  pointsTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+  },
+  pointsTagsRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  pointsTag: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.small,
+    alignItems: 'center',
+  },
+  pointsTagAvailable: {
+    backgroundColor: '#FFF3E0', // 浅橙
+  },
+  pointsTagUsed: {
+    backgroundColor: palette.bg.subtle, // 灰色
+  },
+  pointsTagRedeem: {
+    backgroundColor: '#E8F5E9', // 浅绿
+  },
+  pointsTagLabel: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    marginBottom: 2,
+  },
+  pointsTagValue: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+  },
+  pointsChartWrap: {
+    marginBottom: spacing.sm,
+  },
+  pointsSectionLabel: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
+    color: palette.text.secondary,
+    marginBottom: spacing.sm,
+  },
+  pointsRuleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.xs,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+    backgroundColor: palette.bg.subtle,
+  },
+  pointsRuleBtnText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
+  },
+
+  // ===== 积分按钮行（商城 + 规则 并排） =====
+  pointsActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  pointsActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+  },
+  pointsActionBtnPrimary: {
+    backgroundColor: palette.brand,
+    ...shadow.light,
+  },
+  pointsActionBtnPrimaryText: {
+    fontSize: fontSize.sm,
+    color: palette.text.inverse,
+    fontWeight: fontWeight.bold,
+  },
+  pointsActionBtnGhost: {
+    backgroundColor: palette.bg.subtle,
+  },
+  pointsActionBtnGhostText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
+  },
+
+  // ===== 浮动按钮（右下角） =====
+  fab: {
+    position: 'absolute',
+    right: spacing.md,
+    bottom: spacing.lg,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: palette.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.card,
+  },
+  fabEmoji: {
+    fontSize: 28,
+  },
+
+  // ===== 积分规则 Modal =====
+  rulesModalMask: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  rulesModalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    ...shadow.light,
+  },
+  rulesModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  rulesModalEmoji: {
+    fontSize: 28,
+    marginRight: spacing.sm,
+  },
+  rulesModalTitle: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+  },
+  rulesModalClose: {
+    marginLeft: 'auto',
+    fontSize: 22,
+    color: palette.text.tertiary,
+    paddingHorizontal: spacing.xs,
+  },
+  rulesModalItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.bg.subtle,
+  },
+  rulesModalItemEmoji: {
+    fontSize: 22,
+    marginRight: spacing.sm,
+  },
+  rulesModalItemBody: {
+    flex: 1,
+  },
+  rulesModalItemTitle: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: 2,
+  },
+  rulesModalItemDesc: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    lineHeight: 20,
   },
 });
 

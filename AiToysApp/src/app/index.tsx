@@ -46,6 +46,7 @@ import { PageLoading } from '@/components/common/PageLoading';
 import { AlertBanner } from '@/components/common/AlertBanner';
 import { useAchievementWatcher } from '@/hooks/useAchievementWatcher';
 import { AchievementUnlockModal } from '@/components/common/AchievementUnlockModal';
+import { useWeeklyReportStore } from '@/pages/WeeklyReport/store';
 
 const TABS = [
   { key: 'today-checkin', label: '今日打卡', icon: '📋', route: '/habits' },
@@ -176,6 +177,11 @@ export default function HomeScreen() {
   const { children, currentChild, fetchChildren, selectChild } = useChildStore();
   // 预警：与首页中部横幅 / 我的页面 / 预警详情共用同一份 store
   const { unreadCount, fetchAlerts } = useAlertStore();
+  // 周报：本周若已生成 → 显示红点提示（任务规范 #3 自动触发 → 顶部红点）
+  // 注意：必须用 selector 拆出具体方法，否则 useWeeklyReportStore() 每次返回的整个
+  // state 对象引用都会变，进而触发依赖它的 useEffect 进入"调用 fetchChildren →
+  // set({isLoading:true}) → re-render → useEffect 重跑"的死循环。
+  const hydrateWeekly = useWeeklyReportStore((s) => s.hydrate);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -274,28 +280,33 @@ export default function HomeScreen() {
   );
 
   // 初始化拉取儿童列表（每次 isLoggedIn 变为 true 时触发，切换账号也走这里）
+  // 关键：hydrateWeekly 是稳定函数引用（zustand 方法不变），不会引发死循环。
+  // 再加一个 ref 守护：如果上一次请求还没结束就不重复触发，避免极短间隔的双重拉取。
+  const fetchingRef = useRef(false);
   useEffect(() => {
-    console.log('[Home] useEffect[isLoggedIn] triggered, isLoggedIn:', isLoggedIn);
     if (isLoggedIn) {
-      console.log('[Home] -> 调用 fetchChildren()');
-      fetchChildren();
+      if (fetchingRef.current) return;
+      fetchingRef.current = true;
+      Promise.resolve(fetchChildren())
+        .catch(() => {})
+        .finally(() => {
+          fetchingRef.current = false;
+        });
+      // 加载周报数据，让红点能正确显示
+      hydrateWeekly();
     }
-  }, [isLoggedIn, fetchChildren]);
+  }, [isLoggedIn, fetchChildren, hydrateWeekly]);
 
   // 默认选中第一个孩子
   useEffect(() => {
-    console.log('[Home] useEffect[children/currentChild] triggered, children:', children.length, 'currentChild:', !!currentChild);
     if (children.length > 0 && !currentChild) {
-      console.log('[Home] -> 调用 selectChild()');
       selectChild(children[0].id);
     }
   }, [children, currentChild, selectChild]);
 
   // 切换儿童时刷新数据
   useEffect(() => {
-    console.log('[Home] useEffect[currentChild] triggered, currentChild:', !!currentChild);
     if (currentChild) {
-      console.log('[Home] -> 调用 loadAll(true)');
       loadAll(true);
     }
   }, [currentChild, loadAll]);
@@ -347,6 +358,11 @@ export default function HomeScreen() {
     return habitSummary.completedCount / habitSummary.totalDue;
   }, [habitSummary]);
 
+  // 周报是否有未读（红点）
+  const hasUnreadReport = useWeeklyReportStore((s) => s.hasUnreadReport);
+  const markReadWeekly = useWeeklyReportStore((s) => s.markRead);
+  const weeklyHasUnread = currentChild ? hasUnreadReport(currentChild.id) : false;
+
   const ageLabel = useMemo(() => {
     if (!currentChild?.birthDate) return '';
     const age = calculateAge(currentChild.birthDate);
@@ -354,8 +370,6 @@ export default function HomeScreen() {
   }, [currentChild]);
 
   // ===== DEBUG: 渲染时打印关键状态 =====
-  console.log('[Home] render, isLoggedIn:', isLoggedIn, 'children:', children.length, 'currentChild:', !!currentChild, 'loading:', loading);
-
   // ===== 空态：未登录 =====
   if (!isLoggedIn) {
     return (
@@ -559,21 +573,32 @@ export default function HomeScreen() {
 
         {/* ====== 快捷入口 ====== */}
         <View style={styles.quickGrid}>
-          {TABS.map((t) => (
-            <TouchableOpacity
-              key={t.key}
-              style={styles.quickItem}
-              onPress={() => {
-                if (t.route) router.push(t.route as any);
-                else
-                  dialog.alert('提示', `${t.label}功能开发中，敬请期待`);
-              }}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.quickIcon}>{t.icon}</Text>
-              <Text style={styles.quickLabel}>{t.label}</Text>
-            </TouchableOpacity>
-          ))}
+          {TABS.map((t) => {
+            // 周报有未读 → 显示红点
+            const showBadge = t.key === 'weekly' && weeklyHasUnread;
+            return (
+              <TouchableOpacity
+                key={t.key}
+                style={styles.quickItem}
+                onPress={() => {
+                  if (t.route) router.push(t.route as any);
+                  else
+                    dialog.alert('提示', `${t.label}功能开发中，敬请期待`);
+                  // 进入周报后标记已读（避免红点常驻）
+                  if (t.key === 'weekly' && currentChild) {
+                    markReadWeekly(currentChild.id);
+                  }
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={styles.quickIconWrap}>
+                  <Text style={styles.quickIcon}>{t.icon}</Text>
+                  {showBadge ? <View style={styles.quickBadge} /> : null}
+                </View>
+                <Text style={styles.quickLabel}>{t.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* ====== 设备状态卡片 ====== */}
@@ -925,6 +950,20 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: 12,
+  },
+  quickIconWrap: {
+    position: 'relative',
+  },
+  quickBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -6,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FF3B30',
+    borderWidth: 1.5,
+    borderColor: '#fff',
   },
   quickIcon: { fontSize: 28, marginBottom: 4 },
   quickLabel: { fontSize: 12, color: '#0F172A' },

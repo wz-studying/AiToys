@@ -18,6 +18,8 @@ import {
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useChildStore, useHabitStore, usePointsStore, alert } from '@/store';
 import { HabitCard } from '@/components/business';
+import { useFloatingPoints } from '@/components/FloatingScoreProvider';
+import { notifyHabitCompleted } from '@/services/notification/notifiers';
 import { isTaskDueToday } from '@/api/habit';
 import type { TodayTaskItem } from '@/api/habit';
 
@@ -37,6 +39,7 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
     isSubmitting,
   } = useHabitStore();
   const { addPoints, addLocalTransaction } = usePointsStore();
+  const { showPoints } = useFloatingPoints();
 
   useFocusEffect(
     useCallback(() => {
@@ -53,6 +56,15 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
       if (currentChild) {
         const task = tasks.find(t => t.id === taskId);
         const points = task?.rewardPoints || 10;
+        // 触发飘字动画
+        showPoints(points);
+        // 推送通知（任务规范：习惯完成通知）
+        void notifyHabitCompleted({
+          habitId: String(taskId),
+          habitName: task?.taskName || '习惯任务',
+          childName: currentChild.name,
+          points,
+        });
         await addPoints(currentChild.id, points, `完成任务：${task?.taskName || '习惯任务'}`);
         // 同步追加一条本地流水（积分页明细立即可见）
         addLocalTransaction({

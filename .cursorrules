@@ -47,6 +47,29 @@ AI 使用整文件 Write 一次性重写该文件，导致开发者本周累积�
 3. AI 自己说"需要重写整个文件"——停下来改用 StrReplace。
 4. 文件中存在大量早期写的 hook、注释、特殊样式——删不得。
 
+### 禁止备份代码污染前端
+
+1. **本地不保留任何备份完全代码**（开发者 2026-08-02 决策）。
+   所有历史版本统一交给 GitHub 保管（commit / branch / tag），本地硬盘不再存放 `.backup`/`.bak`/`.refactor-backup`/`.tiny.bak` 等任何备份文件。
+2. **禁止 AI 自动创建备份**（如 `cp index.tsx index.tsx.backup`）。如需保留历史，**用 git**：
+   ```bash
+   git add -A && git commit -m "快照: ..."
+   # 或
+   git tag -a v0.1 -m "重构前快照"
+   ```
+3. **如用户要求"备份"**，先确认意图：
+   - 默认 → 引导用 `git commit` / `git tag` / 单独 `feature-xxx` 分支
+   - 明确要求本地文件 → 强制放 `backups/` 目录（gitignored）而不是源码目录
+4. **禁止任何代码路径（import / require / 路由 / 配置）指向 `.backup`/`.bak` 文件**。
+5. **禁止把 `.backup` 文件当作备用页面 / 备用入口使用**——Metro / Expo Router 解析路由时可能误匹配。
+6. **如果通过 `dist/` 静态文件服务跑前端（而非 `expo start --web`），必须先 `npm run build` 或 `expo export`，否则跑的是过期版本**。
+
+### 全仓库备份扫描（AI 会话开始时执行）
+每次会话开始，AI 必须扫描 `AiToysApp/src/` 与 `AiToysApp/*.tsx` 等源码目录，如发现 `.backup`/`.bak`/`.refactor-backup`/`.tiny.bak` 文件：
+1. 立即停止改动。
+2. 提示用户："检测到本地备份 X 个，是否允许删除？（历史已通过 Git 保管）"
+3. 用户授权后用 `Delete` 工具直接删除（已在 `.cursorrules` 授权范围内）。
+
 ### 推荐让用户在提示词里固定加的段落（建议开发者使用）
 ```
 硬性约束（违反任意一条就停下问）：

@@ -58,92 +58,119 @@ export interface MedalItem extends AchievementDefinition {
 
 /** 全部勋章定义（静态） */
 const MOCK_DEFINITIONS: AchievementDefinition[] = [
-  // 习惯类
+  // ===== 打卡里程碑 =====
   {
-    id: 'ach-1',
-    code: 'brush_guardian',
-    name: '刷牙小卫士',
-    description: '连续7天完成刷牙打卡，守护牙齿健康！',
-    icon: '🦷',
+    id: 'ach-0',
+    code: 'first_checkin',
+    name: '第一次打卡',
+    description: '完成第1次习惯打卡，迈出成长第一步！',
+    icon: '🌟',
     category: 'habit',
-    unlockCondition: '连续7天刷牙打卡',
-    targetProgress: 7,
-  },
-  {
-    id: 'ach-2',
-    code: 'morning_hero',
-    name: '早起小达人',
-    description: '连续14天在7点前完成起床打卡！',
-    icon: '🌅',
-    category: 'habit',
-    unlockCondition: '连续14天早起打卡',
-    targetProgress: 14,
-  },
-  {
-    id: 'ach-3',
-    code: 'weekly_warrior',
-    name: '本周勇士',
-    description: '本周完成全部习惯打卡！',
-    icon: '🏅',
-    category: 'habit',
-    unlockCondition: '本周7天全部打卡',
-    targetProgress: 7,
-  },
-  // 对话类
-  {
-    id: 'ach-4',
-    code: 'first_chat',
-    name: '初次对话',
-    description: '和AI玩具完成第一次对话，迈出陪伴第一步！',
-    icon: '💬',
-    category: 'chat',
-    unlockCondition: '完成首次AI对话',
+    unlockCondition: '完成第1次习惯打卡',
     targetProgress: 1,
   },
   {
-    id: 'ach-5',
-    code: 'chat_lover',
-    name: '聊天达人',
-    description: '累计与AI玩具对话超过50次！',
-    icon: '🎙️',
-    category: 'chat',
-    unlockCondition: '累计对话50次',
-    targetProgress: 50,
-  },
-  // 情绪类
-  {
-    id: 'ach-6',
-    code: 'mood_reporter',
-    name: '心情小记者',
-    description: '累计记录情绪超过20次！',
-    icon: '📝',
-    category: 'emotion',
-    unlockCondition: '累计记录情绪20次',
-    targetProgress: 20,
+    id: 'ach-1',
+    code: 'streak_3',
+    name: '坚持3天',
+    description: '连续打卡3天，小明越来越棒！',
+    icon: '💪',
+    category: 'milestone',
+    unlockCondition: '连续打卡3天',
+    targetProgress: 3,
   },
   {
-    id: 'ach-7',
-    code: 'happy_star',
-    name: '快乐小星星',
-    description: '连续7天记录开心情绪！',
-    icon: '⭐',
-    category: 'emotion',
-    unlockCondition: '连续7天记录开心',
+    id: 'ach-2',
+    code: 'streak_7',
+    name: '坚持7天',
+    description: '连续打卡7天，坚持就是胜利！',
+    icon: '🌈',
+    category: 'milestone',
+    unlockCondition: '连续打卡7天',
     targetProgress: 7,
   },
-  // 里程碑类
   {
-    id: 'ach-8',
-    code: 'month_master',
-    name: '月度之星',
-    description: '坚持习惯打卡满30天！',
-    icon: '🌟',
+    id: 'ach-3',
+    code: 'streak_14',
+    name: '坚持14天',
+    description: '连续打卡14天，好习惯已经形成！',
+    icon: '🚀',
     category: 'milestone',
-    unlockCondition: '累计打卡30天',
+    unlockCondition: '连续打卡14天',
+    targetProgress: 14,
+  },
+  {
+    id: 'ach-4',
+    code: 'streak_21',
+    name: '坚持21天',
+    description: '连续打卡21天，习惯成自然！',
+    icon: '🏆',
+    category: 'milestone',
+    unlockCondition: '连续打卡21天',
+    targetProgress: 21,
+  },
+  {
+    id: 'ach-5',
+    code: 'habit_master',
+    name: '习惯达人',
+    description: '累计完成30次打卡！',
+    icon: '⭐',
+    category: 'milestone',
+    unlockCondition: '累计打卡30次',
     targetProgress: 30,
   },
   {
+    id: 'ach-6',
+    code: 'brush_guardian',
+    name: '刷牙小卫士',
+    description: '完成10次刷牙打卡，守护牙齿健康！',
+    icon: '🦷',
+    category: 'habit',
+    unlockCondition: '完成10次刷牙打卡',
+    targetProgress: 10,
+  },
+  {
+    id: 'ach-7',
+    code: 'morning_hero',
+    name: '早起小英雄',
+    description: '完成10次早起打卡！',
+    icon: '🌅',
+    category: 'habit',
+    unlockCondition: '完成10次早起打卡',
+    targetProgress: 10,
+  },
+  {
+    id: 'ach-8',
+    code: 'reading_star',
+    name: '阅读小达人',
+    description: '完成10次阅读打卡！',
+    icon: '📚',
+    category: 'habit',
+    unlockCondition: '完成10次阅读打卡',
+    targetProgress: 10,
+  },
+  {
     id: 'ach-9',
+    code: 'emotion_master',
+    name: '情绪小能手',
+    description: '记录10次情绪，做情绪的小主人！',
+    icon: '💕',
+    category: 'special',
+    unlockCondition: '记录情绪10次',
+    targetProgress: 10,
+  },
+  {
+    id: 'ach-10',
+    code: 'medal_collector',
+    name: '勋章收藏家',
+    description: '获得5枚勋章，太厉害了！',
+    icon: '🎖️',
+    category: 'milestone',
+    unlockCondition: '获得5枚勋章',
+    targetProgress: 5,
+  },
+  {
+    id: 'ach-11',
     code: 'century_badge',
     name: '百日勋章',
     description: '坚持打卡100天，太厉害了！',
@@ -151,37 +178,6 @@ const MOCK_DEFINITIONS: AchievementDefinition[] = [
     category: 'milestone',
     unlockCondition: '累计打卡100天',
     targetProgress: 100,
-  },
-  // 特殊类
-  {
-    id: 'ach-10',
-    code: 'early_bird',
-    name: '早鸟奖',
-    description: '在活动期间首批完成注册！',
-    icon: '🐦',
-    category: 'special',
-    unlockCondition: '活动期间注册',
-    targetProgress: 1,
-  },
-  {
-    id: 'ach-11',
-    code: 'perfect_week',
-    name: '完美一周',
-    description: '本周每一天都有完成至少一个任务！',
-    icon: '💯',
-    category: 'special',
-    unlockCondition: '本周7天均有完成',
-    targetProgress: 7,
-  },
-  {
-    id: 'ach-12',
-    code: 'onboarding',
-    name: '初次见面',
-    description: '成功添加第一位宝贝，开始陪伴之旅！',
-    icon: '👋',
-    category: 'special',
-    unlockCondition: '添加第一位宝贝',
-    targetProgress: 1,
   },
 ];
 
@@ -370,5 +366,102 @@ export const achievementApi = {
     const percent = total > 0 ? Math.round((unlocked / total) * 100) : 0;
 
     return { total, unlocked, percent };
+  },
+
+  /**
+   * 打卡后检查是否有新解锁的勋章
+   *
+   * 逻辑：
+   * 1. 拿到已解锁勋章列表
+   * 2. 遍历所有未解锁的 streak/milestone 勋章
+   * 3. 判断是否满足解锁条件（当前连续天数 / 累计打卡次数）
+   * 4. 返回本次新解锁的勋章列表（空数组表示无新解锁）
+   *
+   * @param childId 孩子ID
+   * @param currentStreak 打卡后的连续天数
+   * @param totalCheckins 累计打卡次数
+   * @returns 新解锁的勋章列表
+   */
+  async checkMedalUnlocks(
+    childId: number,
+    currentStreak: number,
+    totalCheckins: number,
+  ): Promise<AchievementDefinition[]> {
+    // 1. 拿到已解锁的 ID 集合
+    const userAchievements = await achievementApi.getChildAchievements(childId);
+    const unlockedIds = new Set(userAchievements.map(u => String(u.achievementId)));
+
+    // 2. 拿到所有定义
+    const definitions = await achievementApi.getAllAchievements();
+
+    // 3. 遍历找出本次新解锁
+    const newlyUnlocked: AchievementDefinition[] = [];
+
+    for (const def of definitions) {
+      if (unlockedIds.has(String(def.id))) continue; // 已解锁，跳过
+
+      let qualifies = false;
+
+      switch (def.code) {
+        // ===== 打卡里程碑 =====
+        case 'first_checkin':
+          qualifies = totalCheckins >= 1;
+          break;
+        case 'streak_3':
+          qualifies = currentStreak >= 3;
+          break;
+        case 'streak_7':
+          qualifies = currentStreak >= 7;
+          break;
+        case 'streak_14':
+          qualifies = currentStreak >= 14;
+          break;
+        case 'streak_21':
+          qualifies = currentStreak >= 21;
+          break;
+        case 'habit_master':
+          qualifies = totalCheckins >= 30;
+          break;
+        case 'century_badge':
+          qualifies = totalCheckins >= 100;
+          break;
+        // ===== 习惯专项勋章（需要后端提供分任务统计） =====
+        // 刷牙/早起/阅读专项：目前 mock 直接解锁，真实场景从 taskStats 传入
+        case 'brush_guardian':
+        case 'morning_hero':
+        case 'reading_star':
+        case 'emotion_master':
+        case 'medal_collector':
+          // TODO: 等后端提供分任务累计数据后改为精确匹配
+          // 当前阶段：统一按累计打卡次数做大致判断
+          qualifies = totalCheckins >= (def.targetProgress ?? 10);
+          break;
+        // ===== 特殊/对话类勋章：不由打卡触发 =====
+        default:
+          break;
+      }
+
+      if (qualifies) {
+        newlyUnlocked.push(def);
+      }
+    }
+
+    // 4. 模拟写入已解锁记录（真实环境调用 POST /user-achievements）
+    if (newlyUnlocked.length > 0 && shouldMock()) {
+      for (const medal of newlyUnlocked) {
+        // 避免重复添加
+        if (!MOCK_USER_ACHIEVEMENTS.some(u => u.achievementId === medal.id)) {
+          MOCK_USER_ACHIEVEMENTS.push({
+            id: `ua-mock-${Date.now()}-${Math.random()}`,
+            childId,
+            achievementId: medal.id,
+            unlockDate: new Date().toISOString(),
+            isViewed: false,
+          });
+        }
+      }
+    }
+
+    return newlyUnlocked;
   },
 };

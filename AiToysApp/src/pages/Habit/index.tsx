@@ -44,11 +44,20 @@ const TABS: { key: TabKey; label: string }[] = [
 ];
 
 export default function HabitMainPage() {
-  const [tab, setTab] = useState<TabKey>('today');
+  const router = useRouter();
+  const { fromAlertId, tab: tabParam } = useLocalSearchParams<{
+    fromAlertId?: string;
+    tab?: string;
+  }>();
+
+  // 初始 Tab：URL ?tab=today|calendar|emotion 优先，否则默认 today
+  const initialTab: TabKey =
+    tabParam === 'emotion' || tabParam === 'calendar' || tabParam === 'today'
+      ? (tabParam as TabKey)
+      : 'today';
+  const [tab, setTab] = useState<TabKey>(initialTab);
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
-  const router = useRouter();
-  const { fromAlertId } = useLocalSearchParams<{ fromAlertId?: string }>();
 
   // 只有从预警页跳转过来时才显示返回按钮 → 点击返回预警页
   const fromAlert = !!fromAlertId;
@@ -86,14 +95,32 @@ export default function HabitMainPage() {
         title={HABIT.Title}
         onBack={handleBack}
         rightSlot={
-          <TouchableOpacity
-            onPress={() => router.push('/habit/task/create' as any)}
-            style={habitStyles.addBtn}
-            hitSlop={10}
-            accessibilityLabel="添加自定义任务"
-          >
-            <Text style={habitStyles.addBtnText}>＋</Text>
-          </TouchableOpacity>
+          <View style={habitStyles.headerActions}>
+            <TouchableOpacity
+              onPress={() => router.push('/reports/weekly' as any)}
+              style={habitStyles.headerIconBtn}
+              hitSlop={10}
+              accessibilityLabel="查看本周周报"
+            >
+              <Text style={habitStyles.headerIconBtnText}>📊</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push('/habit/calendar' as any)}
+              style={habitStyles.headerIconBtn}
+              hitSlop={10}
+              accessibilityLabel="日历全屏"
+            >
+              <Text style={habitStyles.headerIconBtnText}>📅</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push('/habit/task/create' as any)}
+              style={habitStyles.headerIconBtn}
+              hitSlop={10}
+              accessibilityLabel="添加自定义任务"
+            >
+              <Text style={habitStyles.headerIconBtnText}>＋</Text>
+            </TouchableOpacity>
+          </View>
         }
       />
 

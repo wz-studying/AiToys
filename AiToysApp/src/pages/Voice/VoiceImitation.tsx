@@ -22,8 +22,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { theme } from '../../theme';
-import { Card } from '../../components/common';
-import { useSettingStore } from '../../store/useSettingStore';
+import { Card } from '@/components/common/Card';
+import { useSettingStore } from '@/store/useSettingStore';
 
 // 录音状态
 type RecordingPhase =

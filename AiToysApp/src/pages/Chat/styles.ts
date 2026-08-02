@@ -23,16 +23,36 @@ export const listStyles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
     backgroundColor: palette.bg.card,
   },
+  backBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.xs,
+  },
+  backBtnText: {
+    fontSize: 24,
+    color: palette.text.primary,
+    fontWeight: fontWeight.medium,
+  },
+  headerTitleWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   headerTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
     color: palette.text.primary,
+  },
+  headerTitleEmoji: {
+    fontSize: 22,
+    marginRight: spacing.xs,
   },
   filterBtn: {
     width: 40,
@@ -52,36 +72,138 @@ export const listStyles = StyleSheet.create({
     color: palette.text.inverse,
   },
 
-  // 统计概览三卡片
-  statsRow: {
-    flexDirection: 'row',
+  // 顶部情感化文案（替代三卡统计）
+  warmHeader: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
-    gap: spacing.sm,
   },
-  statCard: {
-    flex: 1,
+  warmHeaderText: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.medium,
+    color: palette.text.secondary,
+    textAlign: 'center',
+  },
+
+  // ===== 对话预览卡（最新一条气泡） =====
+  previewCard: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
     backgroundColor: palette.bg.card,
     borderRadius: radius.card,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
     ...shadow.light,
   },
-  statValue: {
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
-    color: palette.text.primary,
-    marginTop: 4,
+  bubbleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginBottom: spacing.sm,
   },
-  statLabel: {
-    fontSize: fontSize.xs,
-    color: palette.text.tertiary,
-    marginTop: 2,
+  bubbleRowLeft: {
+    justifyContent: 'flex-start',
   },
-  statCardEmoji: {
+  bubbleRowRight: {
+    justifyContent: 'flex-end',
+  },
+  bubbleAvatar: {
     fontSize: 20,
+    marginHorizontal: 6,
+  },
+  bubble: {
+    maxWidth: '70%',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+  },
+  bubbleUser: {
+    backgroundColor: '#E3F2FD',
+    borderBottomLeftRadius: 4,
+  },
+  bubbleUserText: {
+    fontSize: fontSize.sm,
+    color: '#0D47A1',
+    lineHeight: 20,
+  },
+  bubbleAssistant: {
+    backgroundColor: palette.brandLight,
+    borderBottomRightRadius: 4,
+  },
+  bubbleAssistantText: {
+    fontSize: fontSize.sm,
+    color: palette.brand,
+    lineHeight: 20,
+  },
+  previewFooter: {
+    alignItems: 'center',
+    marginTop: spacing.xs,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.bg.subtle,
+  },
+  previewLink: {
+    fontSize: fontSize.sm,
+    color: palette.brand,
+    fontWeight: fontWeight.medium,
+  },
+
+  // ===== 对话预览（最新一条 user + assistant 气泡） =====
+  previewCard: {
+    marginHorizontal: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    ...shadow.light,
+  },
+  bubbleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginVertical: 6,
+  },
+  bubbleRowLeft: {
+    justifyContent: 'flex-start',
+  },
+  bubbleRowRight: {
+    justifyContent: 'flex-end',
+  },
+  bubble: {
+    maxWidth: '75%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 16,
+  },
+  bubbleUser: {
+    backgroundColor: '#DCEAFF',
+    borderBottomLeftRadius: 4,
+  },
+  bubbleAssistant: {
+    backgroundColor: '#FFE4D6',
+    borderBottomRightRadius: 4,
+  },
+  bubbleUserText: {
+    color: '#1E40AF',
+    fontSize: fontSize.base,
+    lineHeight: 22,
+  },
+  bubbleAssistantText: {
+    color: '#9A3412',
+    fontSize: fontSize.base,
+    lineHeight: 22,
+  },
+  bubbleAvatar: {
+    fontSize: 22,
+    marginHorizontal: 6,
+  },
+  previewFooter: {
+    marginTop: spacing.sm,
+    alignItems: 'center',
+  },
+  previewLink: {
+    fontSize: fontSize.sm,
+    color: palette.brand,
+    fontWeight: fontWeight.medium,
   },
 
   // 筛选条
@@ -156,6 +278,42 @@ export const sessionCardStyles = StyleSheet.create({
   metaIcon: {
     fontSize: fontSize.sm,
     marginRight: 4,
+  },
+  audioDot: {
+    fontSize: fontSize.sm,
+    color: palette.brand,
+    marginLeft: spacing.xs,
+  },
+  previewText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+    lineHeight: 20,
+    marginTop: 2,
+  },
+});
+
+// ===== 分组标题 =====
+export const sectionHeaderStyles = StyleSheet.create({
+  container: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+    backgroundColor: palette.bg.page,
+  },
+  title: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.secondary,
+  },
+  count: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    marginLeft: spacing.xs,
+  },
+  emptyHint: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    marginLeft: spacing.sm,
   },
 });
 
@@ -462,6 +620,28 @@ export const bubbleStyles = StyleSheet.create({
   },
   timeTextAi: {
     textAlign: 'left',
+  },
+  // ===== 收藏按钮（任务规范：童言无忌 ❤️ 标记）=====
+  heartRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginTop: 2,
+    gap: 4,
+  },
+  heartRowAi: {
+    justifyContent: 'flex-start',
+  },
+  heartBtn: {
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  heartText: {
+    fontSize: 13,
+  },
+  heartHint: {
+    fontSize: 10,
+    color: palette.text.tertiary,
   },
 });
 

@@ -32,10 +32,13 @@ export const TrendChart = React.memo(function TrendChart({
       <View
         style={[
           commonStyles.chartWrap,
-          { height, alignItems: 'center', justifyContent: 'center' },
+          commonStyles.emptyChartWrap,
         ]}
       >
-        <Text style={{ color: '#9AA3B2', fontSize: 12 }}>暂无趋势数据</Text>
+        <Text style={commonStyles.emptyChartEmoji}>📈</Text>
+        <Text style={commonStyles.emptyChartTitle}>
+          开始打卡后，趋势图会在这里显示
+        </Text>
       </View>
     );
   }

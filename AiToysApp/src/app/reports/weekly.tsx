@@ -51,6 +51,7 @@ import { PageLoading } from '@/components/common/PageLoading';
 import { PAGE_TITLE, MSG } from '@/copy/messages';
 import { calculateAge } from '@/api/child';
 import { PageHeader } from '@/components/ui';
+import { EmotionTrendChart } from '@/pages/Habit/components/EmotionTrendChart';
 
 export default function WeeklyReportPage() {
   const router = useRouter();
@@ -376,6 +377,25 @@ export default function WeeklyReportPage() {
           ) : null}
         </View>
 
+        {/* 本周情绪趋势（任务规范：折线图 + 7 天 emoji + 异常预警） */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>📈 本周情绪趋势</Text>
+          <View style={{ alignItems: 'center', marginTop: 4 }}>
+            <EmotionTrendChart
+              history={weekDays
+                .filter((d) => !!d.emotionType)
+                .map((d) => ({
+                  emotionType: d.emotionType as string,
+                  recordedAt: d.date + 'T12:00:00Z',
+                }))}
+              childName={currentChild?.childName ?? '孩子'}
+            />
+          </View>
+          <Text style={styles.dominantText}>
+            {summarizeEmotionKeywords(stats.emotionDistribution)}
+          </Text>
+        </View>
+
         {/* 建议 */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>分析与建议</Text>
@@ -403,6 +423,12 @@ export default function WeeklyReportPage() {
             onPress={() => router.push('/reports/monthly' as any)}
           >
             <Text style={styles.monthLinkText}>查看完整月报 →</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.monthLink}
+            onPress={() => router.push('/habit/report' as any)}
+          >
+            <Text style={styles.monthLinkText}>📜 查看历史周报（含手动重新生成）</Text>
           </TouchableOpacity>
         </View>
 
@@ -653,6 +679,20 @@ function WeekPicker({
       </Pressable>
     </Modal>
   );
+}
+
+// ============== 工具：把情绪分布汇总成"本周情绪关键词"（任务规范） ==============
+function summarizeEmotionKeywords(
+  dist: Record<EmotionKey, number>,
+): string {
+  const parts: string[] = [];
+  const order: EmotionKey[] = ['happy', 'calm', 'sad', 'angry', 'scared'];
+  for (const k of order) {
+    const n = dist[k] || 0;
+    if (n > 0) parts.push(`${EMOTION_KEY_MAP[k].label}${n}次`);
+  }
+  if (parts.length === 0) return '本周暂无情绪记录';
+  return `本周情绪关键词：${parts.join('、')}`;
 }
 
 // ============== 工具：根据数据生成默认建议 ==============

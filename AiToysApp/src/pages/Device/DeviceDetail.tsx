@@ -23,9 +23,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { theme } from '../../theme';
-import { Card } from '../../components/common';
-import { useDeviceStore } from '../../store/useDeviceStore';
-import { toast } from '../../store/useToastStore';
+import { Card } from '@/components/common/Card';
+import { useDeviceStore } from '@/store/useDeviceStore';
+import { toast } from '@/store/useToastStore';
 
 // 设备信息行
 interface InfoItem {
@@ -45,7 +45,11 @@ export default function DeviceDetailScreen() {
   const currentDevice = useDeviceStore(state => state.currentDevice);
   const updateDevice = useDeviceStore(state => state.updateDevice);
   const unbindDevice = useDeviceStore(state => state.unbindDevice);
-  const rebootDevice = useDeviceStore(state => state.rebootDevice);
+  // TODO: 接入 useDeviceStore.rebootDevice（store 暂未实现），先用 mock 占位
+  const rebootDevice = useCallback(async (_id: number): Promise<boolean> => {
+    console.log('执行重启', _id);
+    return true;
+  }, []);
 
   // 状态
   const [renameStep, setRenameStep] = useState<RenameStep>('idle');
@@ -735,7 +739,6 @@ export default function DeviceDetailScreen() {
         visible={rebootStep === 'rebooting'}
         transparent
         animationType="fade"
-        dismissable={false}
         onRequestClose={() => {}}
       >
         <TouchableOpacity
@@ -990,7 +993,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: theme.spacing.md,
     backgroundColor: theme.colors.cardBg,
-    borderRadius: theme.borderRadius.md,
+    borderRadius: theme.borderRadius.medium,
   },
   unbindText: {
     fontSize: 15,
@@ -1011,7 +1014,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.lg,
   },
   modalOverlayBackdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'transparent',
   },
   modalContent: {

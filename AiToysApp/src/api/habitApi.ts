@@ -117,6 +117,22 @@ export interface CheckinResult {
 
 export type EmotionType = 'happy' | 'calm' | 'sad' | 'angry' | 'scared';
 
+/** 与后端 entity.EmotionType 整数映射（前端发送时按此转换） */
+export const EMOTION_TYPE_TO_CODE: Record<EmotionType, number> = {
+  happy: 1,
+  calm: 2,
+  sad: 3,
+  angry: 4,
+  scared: 5,
+};
+export const EMOTION_CODE_TO_TYPE: Record<number, EmotionType> = {
+  1: 'happy',
+  2: 'calm',
+  3: 'sad',
+  4: 'angry',
+  5: 'scared',
+};
+
 export interface EmotionRecord {
   id: number | string;
   childId: number;
@@ -125,11 +141,20 @@ export interface EmotionRecord {
   eventText?: string;
   /** ISO 字符串 */
   recordedAt: string;
+  /** 后端返回的 AI 鼓励话术（最有价值的字段） */
+  aiResponseText?: string;
+  /** 后端情绪颜色（如 #4CAF50） */
+  emotionColor?: string;
+  /** 是否触发预警 */
+  hasAlert?: boolean;
+  /** 家长是否已查看 */
+  parentViewed?: boolean;
 }
 
 /** 提交情绪 */
 export interface EmotionSubmitRequest {
   childId: number;
+  deviceId: number;
   emotionType: EmotionType;
   eventText?: string;
 }
@@ -514,28 +539,90 @@ const MOCK_EMOTIONS: { type: EmotionType; emoji: string; label: string }[] = [
 /**
  * 情绪 API
  *
- * 当前后端尚未实现 `GET /emotion/list` 和 `POST /emotion/record`，每次调用都触发
- * 404 console 报错。此处直接返回空 / 本地构造的占位对象，由 useEmotion hook
- * 统一从 AsyncStorage 读写，保证情绪 Tab 的真实数据流（持久化 + 跨会话）。
- * 后端实现后切换回真实 fetch 调用即可（参考同目录其他接口的 try/catch 模式）。
+ * 后端实现路径：
+ *   GET  /api/v1/children/:id/emotions  - 历史（默认近 1 个月）
+ *   POST /api/v1/emotions               - 记录（返回 AI 鼓励话术）
+ *   POST /api/v1/emotions/:id/viewed    - 标记已读
+ *   GET  /api/v1/children/:id/emotions/alerts - 未读预警
+ *
+ * 失败兜底：远端抛错时返回空数组或本地构造的占位对象，
+ * 由 useEmotion hook 决定是否降到 AsyncStorage 缓存。
  */
+
+/** 后端 EmotionLogDOEntity → 前端 EmotionRecord（懒转换） */
+function fromBackendEntity(raw: any): EmotionRecord {
+  const code = Number(raw.emotionType ?? 0);
+  const emotionType = EMOTION_CODE_TO_TYPE[code] ?? 'calm';
+  return {
+    id: raw.id,
+    childId: raw.childId,
+    emotionType,
+    eventText: raw.eventText ?? undefined,
+    recordedAt: raw.createdAt ?? raw.logDate ?? new Date().toISOString(),
+    aiResponseText: raw.aiResponseText ?? undefined,
+    emotionColor: raw.emotionColor ?? undefined,
+    hasAlert: raw.hasAlert ?? false,
+    parentViewed: raw.parentViewed ?? false,
+  };
+}
+
 export const emotionApi = {
   /** 情绪选项 */
   OPTIONS: MOCK_EMOTIONS,
 
-  /** 获取历史列表（无远端 → 返回空数组，由 useEmotion 读本地缓存） */
-  list: async (_childId?: number): Promise<EmotionRecord[]> => {
-    return [];
+  /** 获取历史（近 1 个月）；远端失败时返回空数组 */
+  list: async (childId?: number): Promise<EmotionRecord[]> => {
+    if (!childId) return [];
+    try {
+      const data = await apiClient.get<any[]>(
+        `/children/${childId}/emotions`,
+      );
+      return Array.isArray(data) ? data.map(fromBackendEntity) : [];
+    } catch {
+      return [];
+    }
   },
 
-  /** 提交情绪记录（无远端 → 直接返回前台可用的记录对象） */
+  /** 提交情绪记录；远端失败时返回本地构造的对象 */
   record: async (req: EmotionSubmitRequest): Promise<EmotionRecord> => {
-    return {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      childId: req.childId,
-      emotionType: req.emotionType,
-      eventText: req.eventText,
-      recordedAt: new Date().toISOString(),
-    };
+    try {
+      const data = await apiClient.post<any>('/emotions', {
+        childId: req.childId,
+        deviceId: req.deviceId,
+        emotionType: EMOTION_TYPE_TO_CODE[req.emotionType],
+        eventText: req.eventText,
+      });
+      return fromBackendEntity(data);
+    } catch {
+      return {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        childId: req.childId,
+        emotionType: req.emotionType,
+        eventText: req.eventText,
+        recordedAt: new Date().toISOString(),
+      };
+    }
+  },
+
+  /** 标记单条已读（失败静默） */
+  markViewed: async (id: number | string): Promise<void> => {
+    try {
+      await apiClient.post(`/emotions/${id}/viewed`, {});
+    } catch {
+      /* ignore */
+    }
+  },
+
+  /** 获取未读预警（失败返回空数组） */
+  getAlerts: async (childId?: number): Promise<EmotionRecord[]> => {
+    if (!childId) return [];
+    try {
+      const data = await apiClient.get<any[]>(
+        `/children/${childId}/emotions/alerts`,
+      );
+      return Array.isArray(data) ? data.map(fromBackendEntity) : [];
+    } catch {
+      return [];
+    }
   },
 };

@@ -61,7 +61,7 @@ export function SyncBanner() {
     rotateAnim.setValue(0);
   }, [status === 'syncing', isRefreshing]);
 
-  if (!visible && slideAnim.__getValue() === -60) return null;
+  if (!visible) return null;
 
   const rotation = rotateAnim.interpolate({
     inputRange: [0, 1],

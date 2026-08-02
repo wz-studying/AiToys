@@ -58,6 +58,8 @@ class EventBus {
 // ============ 预定义事件名 ============
 export const HabitEvents = {
   COMPLETED: 'habit:completed',
+  /** 勋章解锁事件（打卡后检查到新勋章时触发） */
+  MEDAL_UNLOCKED: 'habit:medal-unlocked',
 } as const;
 
 export const DeviceEvents = {
@@ -73,6 +75,25 @@ export interface HabitCompletedPayload {
   finishedAt?: string;
   points?: number;
   streak?: number;
+}
+
+/** 勋章解锁事件 payload */
+export interface MedalUnlockedPayload {
+  /** 解锁的勋章列表 */
+  medals: Array<{
+    id: string | number;
+    code: string;
+    name: string;
+    icon: string;
+    description: string;
+    category: string;
+  }>;
+  /** 孩子名称 */
+  childName: string;
+  /** 本次打卡新增的连续天数 */
+  streakDays?: number;
+  /** 总打卡次数 */
+  totalCheckins?: number;
 }
 
 export const eventBus = new EventBus();

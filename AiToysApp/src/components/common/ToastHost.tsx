@@ -86,12 +86,12 @@ function ToastCard({ item }: { item: ToastItem }) {
         toValue: 0,
         duration: 240,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: false,
       }),
       Animated.timing(opacity, {
         toValue: 1,
         duration: 240,
-        useNativeDriver: true,
+        useNativeDriver: false,
       }),
     ]).start();
   }, [translateY, opacity]);
@@ -102,12 +102,12 @@ function ToastCard({ item }: { item: ToastItem }) {
         toValue: -120,
         duration: 180,
         easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: false,
       }),
       Animated.timing(opacity, {
         toValue: 0,
         duration: 180,
-        useNativeDriver: true,
+        useNativeDriver: false,
       }),
     ]).start(() => hide(item.id));
   };
@@ -157,8 +157,10 @@ export function ToastHost() {
 
   return (
     <View
-      pointerEvents="box-none"
-      style={[styles.host, { paddingTop: topInset + 8 }]}
+      style={[
+        styles.host,
+        { paddingTop: topInset + 8, pointerEvents: 'box-none' as const },
+      ]}
     >
       {toasts.map(t => (
         <ToastCard key={t.id} item={t} />

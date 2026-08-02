@@ -22,10 +22,12 @@ import { useEmotion } from '../hooks/useEmotion';
 import { EmotionCard, EmotionEmpty } from '../components/EmotionCard';
 import { EmotionHistoryItem } from '../components/EmotionHistoryItem';
 import { EmotionRecordModal } from '../components/EmotionRecordModal';
+import { EmotionTrendChart } from '../components/EmotionTrendChart';
 import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
 import { SkeletonList } from '@/components/common/Skeleton';
 import { HABIT, MSG } from '@/copy/messages';
 import { toast } from '@/store/useToastStore';
+import { useChildStore } from '@/store/useChildStore';
 import type { EmotionType } from '@/api/habitApi';
 
 export interface EmotionTabProps {
@@ -36,6 +38,7 @@ export function EmotionTab({ childId }: EmotionTabProps) {
   const { today, history, loading, refreshing, refresh, submit } = useEmotion(childId);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const { currentChild } = useChildStore();
 
   const handleSubmit = useCallback(
     async (payload: { emotionType?: EmotionType | null; eventText?: string }) => {
@@ -83,6 +86,15 @@ export function EmotionTab({ childId }: EmotionTabProps) {
         <RecordEmotionButton
           label={today ? '✏️ 更新今日情绪' : `📝 ${HABIT.RecordEmotion}`}
           onPress={() => setModalOpen(true)}
+        />
+
+        {/* 本周情绪趋势图（任务规范：习惯 Tab → 情绪记录区域 → 📈 本周情绪趋势） */}
+        <EmotionTrendChart
+          history={history.map((h) => ({
+            emotionType: h.emotionType,
+            recordedAt: h.recordedAt,
+          }))}
+          childName={currentChild?.name ?? '孩子'}
         />
 
         {/* 历史 */}
