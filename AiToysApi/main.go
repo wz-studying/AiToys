@@ -207,6 +207,11 @@ func main() {
 	api.GET("/sessions", sessionHandler.ListSessions)
 	api.GET("/sessions/child/:childId", sessionHandler.GetChildSessions)
 
+	// 同步路由（WebSocket 实时推送 + HTTP 长轮询降级）
+	syncHandler := handler.NewSyncHandler()
+	api.GET("/sync", syncHandler.ServeWs)
+	api.GET("/sync/poll", syncHandler.ServeWsHTTP)
+
 	// 消息路由
 	messageHandler := handler.NewChatMessageHandler(messageSvc)
 	api.POST("/messages", messageHandler.SendMessage)
