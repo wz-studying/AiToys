@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家长端首页 · 习惯星图方案预览</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0B1120;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    .page-title {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .page-subtitle {
+      color: #64748b;
+      font-size: 13px;
+      margin-bottom: 20px;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: linear-gradient(180deg, #0F172A 0%, #1E293B 50%, #0B1120 100%);
+      border-radius: 40px;
+      overflow: hidden;
+      border: 12px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* ============ 顶部状态栏 ============ */
+    .status-bar {
+      height: 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 24px;
+    }
+    .status-time { color: #fff; font-size: 14px; font-weight: 600; }
+    .status-icons { display: flex; gap: 6px; align-items: center; }
+    .status-icons span { font-size: 14px; }
+
+    /* ============ 顶部问候区 ============ */
+    .greeting-section {
+      padding: 8px 20px 0;
+    }
+    .greeting-main {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .greeting-main .wave { display: inline-block; animation: wave 2s infinite; transform-origin: 70% 70%; }
+    @keyframes wave {
+      0%, 100% { transform: rotate(0deg); }
+      10%, 30% { transform: rotate(14deg); }
+      20% { transform: rotate(-8deg); }
+      40% { transform: rotate(-4deg); }
+      50%, 100% { transform: rotate(0deg); }
+    }
+    .greeting-sub {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .child-status-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    .status-tag {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .status-tag.state {
+      background: rgba(99, 179, 237, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(99, 179, 237, 0.3);
+    }
+    .status-tag.device {
+      background: rgba(52, 211, 153, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .status-tag .dot-anim {
+      width: 6px; height: 6px;
+      border-radius: 3px;
+      background: currentColor;
+      animation: blink 1.5s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ============ 滚动内容区 ============ */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 8px;
+    }
+    .content::-webkit-scrollbar { display: none; }
+
+    /* ============ 星图区域 ============ */
+    .star-map-section {
+      margin-top: 16px;
+      position: relative;
+      height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .star-map-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(99, 179, 237, 0.08) 0%, transparent 70%);
+    }
+    /* 星星背景 */
+    .star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; opacity: 0.4; }
+    /* 轨道环 */
+    .orbit {
+      position: absolute;
+      border: 1px dashed rgba(255,255,255,0.08);
+      border-radius: 50%;
+    }
+    .orbit-1 { width: 140px; height: 140px; }
+    .orbit-2 { width: 220px; height: 220px; }
+    .orbit-3 { width: 300px; height: 300px; }
+
+    /* 中心孩子 */
+    .center-avatar {
+      width: 70px; height: 70px;
+      background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 36px;
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 0 30px rgba(99, 179, 237, 0.4);
+      border: 3px solid rgba(255,255,255,0.2);
+    }
+    .center-avatar::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(99, 179, 237, 0.3);
+      animation: breathe 3s infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(1.15); opacity: 0.2; }
+    }
+
+    /* 星球节点 */
+    .planet {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+    .planet:hover { transform: scale(1.15); }
+    .planet-core {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 26px;
+      position: relative;
+      transition: all 0.3s;
+    }
+    /* 已完成星球 */
+    .planet.done .planet-core {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
+    }
+    .planet.done .planet-core::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: rgba(251, 191, 36, 0.2);
+      animation: glow 2s infinite;
+    }
+    @keyframes glow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.5; }
+    }
+    /* 待完成星球 */
+    .planet.pending .planet-core {
+      background: rgba(148, 163, 184, 0.3);
+      border: 2px dashed rgba(148, 163, 184, 0.4);
+      color: rgba(148, 163, 184, 0.7);
+    }
+    /* 进行中星球 */
+    .planet.active .planet-core {
+      background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+      box-shadow: 0 0 15px rgba(129, 140, 248, 0.4);
+      animation: activePulse 2s infinite;
+    }
+    @keyframes activePulse {
+      0%, 100% { box-shadow: 0 0 15px rgba(129, 140, 248, 0.4); }
+      50% { box-shadow: 0 0 25px rgba(129, 140, 248, 0.7); }
+    }
+    .planet-label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 4px;
+      font-weight: 500;
+      text-align: center;
+      max-width: 70px;
+    }
+    .planet.done .planet-label { color: #fbbf24; }
+    .planet.active .planet-label { color: #a5b4fc; }
+    .planet-check {
+      position: absolute;
+      bottom: -2px; right: -2px;
+      width: 18px; height: 18px;
+      background: #34d399;
+      border-radius: 50%;
+      font-size: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 2px solid #0B1120;
+    }
+
+    /* 星球位置（以中心为原点） */
+    .planet-1 { top: 30px; left: 50%; transform: translateX(-50%); }
+    .planet-2 { top: 85px; right: 18px; }
+    .planet-3 { bottom: 75px; right: 22px; }
+    .planet-4 { bottom: 30px; left: 50%; transform: translateX(-50%); }
+    .planet-5 { bottom: 75px; left: 22px; }
+    .planet-6 { top: 85px; left: 18px; }
+
+    /* 星图底部进度 */
+    .star-map-footer {
+      text-align: center;
+      margin-top: -10px;
+      padding-bottom: 12px;
+    }
+    .star-map-footer .hint {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .star-map-footer .stats {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .star-map-footer .stats span { color: #fbbf24; font-weight: 600; }
+
+    /* ============ AI成长伙伴提示 ============ */
+    .ai-tip-section {
+      margin-top: 12px;
+    }
+    .ai-tip-card {
+      background: rgba(99, 179, 237, 0.08);
+      border: 1px solid rgba(99, 179, 237, 0.2);
+      border-radius: 20px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .ai-avatar {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%);
+      border-radius: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 0 12px rgba(139, 92, 246, 0.4);
+    }
+    .ai-content {
+      flex: 1;
+    }
+    .ai-label {
+      font-size: 11px;
+      color: #a78bfa;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .ai-message {
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+    .ai-arrow {
+      color: #475569;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* ============ 成长日记横向滚动 ============ */
+    .growth-diary-section {
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .section-more {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .diary-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .diary-scroll::-webkit-scrollbar { display: none; }
+    .diary-card {
+      min-width: 140px;
+      height: 90px;
+      border-radius: 16px;
+      padding: 12px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .diary-card.habit {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.15) 100%);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+    .diary-card.chat {
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.2) 0%, rgba(139, 92, 246, 0.15) 100%);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+    }
+    .diary-card.moment {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .diary-emoji { font-size: 22px; }
+    .diary-text {
+      font-size: 11px;
+      color: #e2e8f0;
+      line-height: 1.4;
+    }
+    .diary-time {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .diary-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .diary-card.habit .diary-tag { background: rgba(251,191,36,0.2); color: #fbbf24; }
+    .diary-card.chat .diary-tag { background: rgba(167,139,250,0.2); color: #c4b5fd; }
+    .diary-card.moment .diary-tag { background: rgba(52,211,153,0.2); color: #6ee7b7; }
+
+    /* ============ 底部 Tab ============ */
+    .tab-bar {
+      height: 64px;
+      background: rgba(15, 23, 42, 0.95);
+      border-top: 0.5px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      display: flex;
+      padding: 6px 0 8px;
+    }
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .tab-item .emoji { font-size: 22px; opacity: 0.5; }
+    .tab-item.active .emoji { opacity: 1; }
+    .tab-item .label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #475569;
+    }
+    .tab-item.active .label {
+      color: #7dd3fc;
+      font-weight: 600;
+    }
+    .tab-item.active .emoji { filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.6)); }
+
+    /* ============ 弹窗遮罩（预览用） */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      z-index: 10;
+    }
+    .modal-sheet {
+      width: 100%;
+      background: #1E293B;
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: #475569;
+      border-radius: 2px;
+      margin: 0 auto 16px;
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-desc {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .modal-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+      color: #fff;
+    }
+    .modal-btn.secondary {
+      background: rgba(255,255,255,0.08);
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-title">家长端首页 · 习惯星图方案</div>
+  <div class="page-subtitle">以「习惯养成」为中心的情感化设计<br/>点击星球可弹出半屏详情</div>
+
+  <div class="phone-frame">
+    <!-- 顶部状态栏 -->
+    <div class="status-bar">
+      <div class="status-time">20:40</div>
+      <div class="status-icons">
+        <span>📶</span><span>🔋</span>
+      </div>
+    </div>
+
+    <!-- 顶部问候 -->
+    <div class="greeting-section">
+      <div class="greeting-main">
+        下午好，妈妈 <span class="wave">👋</span>
+      </div>
+      <div class="greeting-sub">乐乐今天能量满满哦！</div>
+      <div class="child-status-row">
+        <div class="status-tag state">
+          <span class="dot-anim"></span>
+          学习ing
+        </div>
+        <div class="status-tag device">
+          <span class="dot-anim"></span>
+          设备在线
+        </div>
+      </div>
+    </div>
+
+    <!-- 滚动内容 -->
+    <div class="content">
+      <!-- 星图区 -->
+      <div class="star-map-section">
+        <div class="star-map-bg"></div>
+        <!-- 轨道 -->
+        <div class="orbit orbit-1"></div>
+        <div class="orbit orbit-2"></div>
+        <div class="orbit orbit-3"></div>
+        <!-- 星星背景 -->
+        <div class="star" style="top:15px;left:30px;opacity:0.6"></div>
+        <div class="star" style="top:40px;right:60px;opacity:0.4"></div>
+        <div class="star" style="bottom:80px;left:20px;opacity:0.5"></div>
+        <div class="star" style="top:200px;right:25px;opacity:0.3"></div>
+        <div class="star" style="bottom:140px;right:70px;opacity:0.6"></div>
+        <div class="star" style="top:120px;left:15px;opacity:0.4"></div>
+
+        <!-- 中心孩子 -->
+        <div class="center-avatar">👦</div>
+
+        <!-- 星球们 -->
+        <div class="planet done planet-1">
+          <div class="planet-core">🦷<div class="planet-check">✓</div></div>
+          <div class="planet-label">刷牙小卫士</div>
+        </div>
+        <div class="planet active planet-2">
+          <div class="planet-core">🏃</div>
+          <div class="planet-label">户外运动</div>
+        </div>
+        <div class="planet pending planet-3">
+          <div class="planet-core">📚</div>
+          <div class="planet-label">阅读时光</div>
+        </div>
+        <div class="planet done planet-4">
+          <div class="planet-core">🗑️<div class="planet-check">✓</div></div>
+          <div class="planet-label">整理房间</div>
+        </div>
+        <div class="planet pending planet-5">
+          <div class="planet-core">💤</div>
+          <div class="planet-label">早睡早起</div>
+        </div>
+        <div class="planet active planet-6">
+          <div class="planet-core">🥗</div>
+          <div class="planet-label">好好吃饭</div>
+        </div>
+      </div>
+
+      <!-- 星图进度 -->
+      <div class="star-map-footer">
+        <div class="hint">✨ 点击星球标记完成或查看详情</div>
+        <div class="stats">今日完成 <span>2/5</span> · 连续 7 天</div>
+      </div>
+
+      <!-- AI成长伙伴提示 -->
+      <div class="ai-tip-section">
+        <div class="ai-tip-card">
+          <div class="ai-avatar">🌟</div>
+          <div class="ai-content">
+            <div class="ai-label">成长伙伴小光的提醒</div>
+            <div class="ai-message">乐乐离「刷牙小卫士」成就就差今天了，睡前记得鼓励TA哦！</div>
+          </div>
+          <div class="ai-arrow">›</div>
+        </div>
+      </div>
+
+      <!-- 成长日记 -->
+      <div class="growth-diary-section">
+        <div class="section-header">
+          <div class="section-title">📖 成长日记</div>
+          <div class="section-more">查看全部 ›</div>
+        </div>
+        <div class="diary-scroll">
+          <div class="diary-card habit">
+            <div class="diary-emoji">🦷</div>
+            <div class="diary-text">完成了刷牙小卫士</div>
+            <div class="diary-time">今天 08:00 · <span class="diary-tag">习惯</span></div>
+          </div>
+          <div class="diary-card chat">
+            <div class="diary-emoji">🤖</div>
+            <div class="diary-text">"妈妈，今天我画了一只大恐龙！"</div>
+            <div class="diary-time">今天 14:30 · <span class="diary-tag">对话</span></div>
+          </div>
+          <div class="diary-card moment">
+            <div class="diary-emoji">🏆</div>
+            <div class="diary-text">获得「整理小能手」勋章</div>
+            <div class="diary-time">昨天 20:15 · <span class="diary-tag">成就</span></div>
+          </div>
+          <div class="diary-card chat">
+            <div class="diary-emoji">😊</div>
+            <div class="diary-text">今天心情很开心</div>
+            <div class="diary-time">今天 15:00 · <span class="diary-tag">情绪</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 弹窗演示 -->
+    <div class="modal-overlay" style="display:none" id="modal-demo">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">🏃 户外运动 <span style="font-size:12px;font-weight:400;color:#64748b;margin-left:4px">进行中</span></div>
+        <div class="modal-desc">
+          目标：每天户外活动 1 小时<br/>
+          今天已进行：45 分钟<br/>
+          小光观察到：乐乐在公园和狗狗玩得很开心！
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn secondary">查看详情</button>
+          <button class="modal-btn primary">✓ 标记完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部 Tab -->
+    <div class="tab-bar">
+      <div class="tab-item active">
+        <div class="emoji">🌱</div>
+        <div class="label">成长</div>
+      </div>
+      <div class="tab-item">
+        <div class="emoji">💬</div>
+        <div class="label">聊天</div>
+      </div>
+      <div class="tab-item">
+        <div class="emoji">📋</div>
+        <div class="label">习惯</div>
+      </div>
+      <div class="tab-item">
+        <div class="emoji">🏠</div>
+        <div class="label">小智的家</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;color:#475569;font-size:12px;text-align:center">
+    交互提示：点击星球可弹出半屏详情弹窗<br/>
+    深色主题 · 宇宙/花园视觉隐喻 · 情感化设计
+  </div>
+</body>
+</html>

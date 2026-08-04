@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>首页精简预览（中和方案）</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #fff;
+      border-radius: 40px;
+      overflow: hidden;
+      border: 12px solid #1a1a1a;
+    }
+    .status-bar {
+      height: 44px;
+      background: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .content {
+      height: calc(100% - 44px - 84px);
+      background: #f8f9fa;
+      padding: 16px 20px;
+      overflow-y: auto;
+    }
+    
+    /* 顶部导航 */
+    .app-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .app-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 18px;
+    }
+    .app-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    .child-switcher {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      background: #f0f0f5;
+      border-radius: 16px;
+    }
+    .child-switcher-name {
+      font-size: 13px;
+      color: #666;
+      max-width: 80px;
+    }
+    .child-switcher-arrow {
+      font-size: 10px;
+      color: #999;
+    }
+    .app-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bell-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      background: #fee2e2;
+      border-radius: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 16px;
+    }
+    .bell-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 16px;
+      height: 16px;
+      background: #ef4444;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0 4px;
+    }
+    .bell-badge-text {
+      font-size: 10px;
+      color: #fff;
+      font-weight: 600;
+    }
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      background: #ddd;
+      border-radius: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 14px;
+      color: #fff;
+      font-weight: 600;
+    }
+    
+    /* 今日概况卡片 */
+    .today-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .today-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+    .child-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .child-avatar {
+      width: 48px;
+      height: 48px;
+      background: #fef3c7;
+      border-radius: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+    }
+    .child-details h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 2px;
+    }
+    .child-details p {
+      font-size: 13px;
+      color: #888;
+    }
+    .today-date {
+      font-size: 12px;
+      color: #999;
+      text-align: right;
+    }
+    .detail-link {
+      font-size: 13px;
+      color: #6366f1;
+    }
+    
+    .today-stats {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .ring-progress {
+      position: relative;
+      width: 64px;
+      height: 64px;
+    }
+    .ring-progress svg {
+      transform: rotate(-90deg);
+    }
+    .ring-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+    .ring-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: #4f46e5;
+    }
+    .ring-sub {
+      font-size: 9px;
+      color: #888;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #666;
+    }
+    .stat-divider {
+      width: 1px;
+      height: 50px;
+      background: #eee;
+    }
+    .emotion-emoji {
+      width: 48px;
+      height: 48px;
+      border-radius: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+    }
+    .emotion-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: #333;
+    }
+    .tap-hint {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .points-emoji {
+      font-size: 28px;
+    }
+    .points-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ca8a04;
+    }
+    
+    /* 快捷入口 - 精简到4个 */
+    .quick-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 12px;
+    }
+    .quick-grid {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .quick-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .quick-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 22px;
+    }
+    .quick-label {
+      font-size: 12px;
+      color: #666;
+    }
+    .quick-sub {
+      font-size: 10px;
+      color: #999;
+      margin-top: -4px;
+    }
+    
+    /* 设备卡片 - 简化 */
+    .device-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .device-icon {
+      width: 44px;
+      height: 44px;
+      background: #e8f5e9;
+      border-radius: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 22px;
+    }
+    .device-info {
+      flex: 1;
+    }
+    .device-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .device-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #4caf50;
+      border-radius: 50%;
+    }
+    .device-status span {
+      font-size: 12px;
+      color: #666;
+    }
+    .device-arrow {
+      font-size: 18px;
+      color: #ccc;
+    }
+    .battery-bar {
+      width: 50px;
+      height: 20px;
+      background: #e5e7eb;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+    .battery-fill {
+      height: 100%;
+      background: #4caf50;
+      border-radius: 4px;
+    }
+    .battery-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 10px;
+      font-weight: 600;
+      color: #666;
+    }
+    
+    /* 底部 TabBar */
+    .tab-bar {
+      height: 84px;
+      background: #fff;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-around;
+      padding-top: 8px;
+    }
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .tab-icon {
+      font-size: 22px;
+    }
+    .tab-label {
+      font-size: 11px;
+    }
+    
+    /* 说明 */
+    .desc {
+      margin-top: 24px;
+      padding: 16px;
+      background: #fff;
+      border-radius: 12px;
+      width: 375px;
+    }
+    .desc h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+    }
+    .desc p {
+      font-size: 13px;
+      color: #666;
+      line-height: 22px;
+    }
+    .desc .highlight {
+      color: #6366f1;
+      font-weight: 600;
+    }
+    .desc .removed {
+      color: #999;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="status-bar">9:41</div>
+    <div class="content">
+      <!-- 顶部导航 -->
+      <div class="app-bar">
+        <div class="app-bar-left">
+          <div class="logo">🤖</div>
+          <span class="app-name">AiToys</span>
+        </div>
+        <div class="child-switcher">
+          <span class="child-switcher-name">小明</span>
+          <span class="child-switcher-arrow">▼</span>
+        </div>
+        <div class="app-bar-right">
+          <div class="bell-btn">
+            🔔
+            <div class="bell-badge"><span class="bell-badge-text">3</span></div>
+          </div>
+          <div class="user-avatar" style="background: #6366f1">W</div>
+        </div>
+      </div>
+
+      <!-- 今日概况卡片 -->
+      <div class="today-card">
+        <div class="today-header">
+          <div class="child-info">
+            <div class="child-avatar">🧒</div>
+            <div class="child-details">
+              <h3>小明</h3>
+              <p>3岁6个月</p>
+            </div>
+          </div>
+          <div style="text-align: right">
+            <div class="today-date">8月4日 周二</div>
+            <div class="detail-link">成长档案 ›</div>
+          </div>
+        </div>
+        
+        <div class="today-stats">
+          <div class="stat-item">
+            <div class="ring-progress">
+              <svg width="64" height="64" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="28" stroke="#e5e7eb" stroke-width="5" fill="none"/>
+                <circle cx="32" cy="32" r="28" stroke="#4f46e5" stroke-width="5" fill="none" 
+                        stroke-dasharray="176" stroke-dashoffset="44" stroke-linecap="round"/>
+              </svg>
+              <div class="ring-center">
+                <div class="ring-text">3/4</div>
+                <div class="ring-sub">已完成</div>
+              </div>
+            </div>
+            <span class="stat-label">今日打卡</span>
+          </div>
+          
+          <div class="stat-divider"></div>
+          
+          <div class="stat-item">
+            <div class="emotion-emoji" style="background: #fef3c7">😊</div>
+            <span class="emotion-label">开心</span>
+            <span class="tap-hint">点击记录 ›</span>
+          </div>
+          
+          <div class="stat-divider"></div>
+          
+          <div class="stat-item">
+            <span class="points-emoji">⭐</span>
+            <span class="points-value">+25</span>
+            <span class="stat-label">今日积分</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快捷入口 - 精简到4个 -->
+      <div class="quick-title">快捷入口</div>
+      <div class="quick-grid">
+        <div class="quick-item">
+          <div class="quick-icon" style="background: #eef2ff">🌱</div>
+          <span class="quick-label">成长档案</span>
+        </div>
+        <div class="quick-item">
+          <div class="quick-icon" style="background: #fff7f0">📋</div>
+          <span class="quick-label">今日打卡</span>
+          <span class="quick-sub">3/4 完成</span>
+        </div>
+        <div class="quick-item">
+          <div class="quick-icon" style="background: #fef3c7">😊</div>
+          <span class="quick-label">情绪日记</span>
+          <span class="quick-sub">已记录</span>
+        </div>
+        <div class="quick-item">
+          <div class="quick-icon" style="background: #f5f0ff">📊</div>
+          <span class="quick-label">周报</span>
+          <span class="quick-sub" style="color: #ef4444">有新周报</span>
+        </div>
+      </div>
+
+      <!-- 设备状态卡片 - 简化 -->
+      <div class="device-card">
+        <div class="device-icon">🤖</div>
+        <div class="device-info">
+          <div class="device-name">小智机器人</div>
+          <div class="device-status">
+            <div class="status-dot"></div>
+            <span>精神饱满 · 陪伴模式</span>
+          </div>
+        </div>
+        <div class="battery-bar">
+          <div class="battery-fill" style="width: 85%"></div>
+          <span class="battery-text">85%</span>
+        </div>
+        <span class="device-arrow">›</span>
+      </div>
+    </div>
+
+    <!-- 底部 TabBar -->
+    <div class="tab-bar">
+      <div class="tab-item">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label" style="color: #6366f1">首页</span>
+      </div>
+      <div class="tab-item">
+        <span class="tab-icon">💬</span>
+        <span class="tab-label" style="color: #999">聊天</span>
+      </div>
+      <div class="tab-item">
+        <span class="tab-icon">🌱</span>
+        <span class="tab-label" style="color: #999">习惯</span>
+      </div>
+      <div class="tab-item">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label" style="color: #999">小智家</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="desc">
+    <h3>精简方案对比</h3>
+    <p>
+      <span class="highlight">保留：</span><br/>
+      1. 顶部导航 + 儿童切换 + 通知铃铛<br/>
+      2. 今日概况卡片（打卡进度 / 情绪 / 积分）<br/>
+      3. 快捷入口 4个（成长档案/打卡/情绪/周报）<br/>
+      4. 设备状态卡片（带电量显示）<br/><br/>
+      
+      <span class="removed">移除：</span><br/>
+      1. 预警横幅（移到消息中心）<br/>
+      2. 历史周报入口（合并到周报页）<br/>
+      3. 勋章墙入口（合并到成长档案）<br/>
+      4. 童言无忌预览（移到聊天页面）<br/>
+      5. 今日主动沟通提示（移到小智家）
+    </p>
+  </div>
+</body>
+</html>

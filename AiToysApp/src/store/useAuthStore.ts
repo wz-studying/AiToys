@@ -278,13 +278,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const stores = await import('./resetAllStores');
       safeReset('useChildStore', () => stores.useChildStore.getState().clearChildren());
       safeReset('useDeviceStore', () => stores.useDeviceStore.setState({ devices: [], currentDevice: null } as any));
-      safeReset('useDeviceStoreV2', () => stores.useDeviceStoreV2.setState({ devices: [], currentDeviceId: null } as any));
       safeReset('useHabitStore', () => {
         const s = stores.useHabitStore.getState() as any;
-        if (s.reset) s.reset();
-      });
-      safeReset('useHabitStoreV2', () => {
-        const s = stores.useHabitStoreV2.getState() as any;
         if (s.reset) s.reset();
       });
       safeReset('usePointsStore', () => stores.usePointsStore.getState().reset());

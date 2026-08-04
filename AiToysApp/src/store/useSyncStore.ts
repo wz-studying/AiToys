@@ -20,6 +20,7 @@ import { create } from 'zustand';
 import { deviceApi } from '@/api/device';
 import { habitApi } from '@/api/habitApi';
 import { dialogueStore } from '@/store/useDialogStore';
+import { useDeviceStore } from '@/store/useDeviceStore';
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'failed' | 'offline';
 
@@ -60,14 +61,13 @@ export const useSyncStore = create<SyncState>((set, get) => ({
 
   refreshDevice: async () => {
     try {
-      const mod = require('@/store/useDeviceStoreV2');
-      const { useDeviceStore } = mod;
       const data = await deviceApi.getDevices();
       const first = data?.items?.[0];
       if (first) {
-        const battery = first.battery ?? useDeviceStore.getState().batteryLevel;
-        const status = first.isOnline ? 'online' : 'offline';
-        useDeviceStore.getState().setDeviceStatus(status, battery);
+        useDeviceStore.getState().setDeviceStatus({
+          isOnline: Boolean(first.isOnline),
+          battery: first.battery,
+        });
       }
       return true;
     } catch (e: any) {

@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tab 1 · 今日 · 成长指挥中心</title>
+  <style>
+    /* ========== 基础重置 ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif;
+      background: #F8F5F0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ========== 设计令牌 ========== */
+    :root {
+      --bg: #F8F5F0;
+      --bg-card: #FFFFFF;
+      --brand: #E8944A;      /* 暖橙 */
+      --brand-light: #FDF0E4;
+      --brand-mid: #F5C088;
+      --green: #5BAF7A;      /* 成长绿 */
+      --green-light: #E8F5EC;
+      --blue: #6BA3D6;       /* 信任蓝 */
+      --blue-light: #EBF4FB;
+      --text-1: #3D2B1F;
+      --text-2: #8C7355;
+      --text-3: #B5A090;
+      --text-inverse: #FFFFFF;
+      --border: rgba(180, 155, 120, 0.18);
+      --shadow: 0 4px 20px rgba(120, 80, 40, 0.08);
+      --shadow-lg: 0 8px 32px rgba(120, 80, 40, 0.12);
+      --radius-card: 20px;
+      --radius-btn: 24px;
+      --radius-sm: 12px;
+      --margin-h: 20px;
+      --gap: 16px;
+      --transition: 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ========== 手机框架 ========== */
+    .phone-frame {
+      width: 390px;
+      min-height: 844px;
+      background: var(--bg);
+      border-radius: 44px;
+      overflow: hidden;
+      border: 10px solid #E0D5C8;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 24px 80px rgba(100, 70, 30, 0.18);
+    }
+
+    /* ========== 状态栏 ========== */
+    .status-bar {
+      height: 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 28px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .status-time { font-size: 15px; font-weight: 600; color: var(--text-1); }
+    .status-icons { display: flex; gap: 6px; align-items: center; }
+    .status-icons span { font-size: 14px; }
+
+    /* ========== 页面标题栏 ========== */
+    .page-header {
+      padding: 8px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .page-title-icon { font-size: 24px; }
+
+    /* ========== 滚动内容区 ========== */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .content::-webkit-scrollbar { width: 0; }
+
+    /* ========== ① 顶部问候区 ========== */
+    .greeting-section {
+      background: var(--bg-card);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .greeting-main {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-1);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .greeting-main .wave {
+      display: inline-block;
+      animation: wave 2.4s infinite;
+      transform-origin: 70% 70%;
+    }
+    @keyframes wave {
+      0%, 100% { transform: rotate(0deg); }
+      10%, 30% { transform: rotate(14deg); }
+      20% { transform: rotate(-8deg); }
+      40% { transform: rotate(-4deg); }
+      50%, 100% { transform: rotate(0deg); }
+    }
+    .greeting-sub {
+      font-size: 14px;
+      color: var(--text-2);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .greeting-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    /* 孩子头像 */
+    .child-avatar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      background: var(--brand-light);
+      border: 1.5px solid var(--brand-mid);
+      border-radius: 40px;
+      padding: 6px 14px 6px 6px;
+      transition: all 0.2s;
+    }
+    .child-avatar-wrap:hover { background: #FBE8D0; transform: scale(1.02); }
+    .child-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FFD4A3, #FFB347);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .child-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+    .child-switch {
+      font-size: 11px;
+      color: var(--brand);
+      font-weight: 500;
+    }
+    /* 设备状态 */
+    .device-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--green-light);
+      border: 1.5px solid rgba(91, 175, 122, 0.3);
+      border-radius: 40px;
+      padding: 8px 14px;
+      flex-shrink: 0;
+    }
+    .device-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(91, 175, 122, 0.4); }
+      50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(91, 175, 122, 0); }
+    }
+    .device-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #2D7A4A;
+    }
+    .device-battery {
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    /* ========== ② C位：今日习惯星图 ========== */
+    .star-map-section { flex-shrink: 0; }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-3);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-label-icon { font-size: 15px; }
+
+    .star-map-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-card);
+      padding: 20px 16px 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    /* 星空背景 */
+    .star-map-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 60%, rgba(255, 200, 120, 0.12) 0%, transparent 65%),
+        radial-gradient(circle at 20% 80%, rgba(91, 175, 122, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(107, 163, 214, 0.06) 0%, transparent 40%);
+      pointer-events: none;
+    }
+    .star-map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .star-map-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .star-map-stats {
+      font-size: 13px;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+    .star-map-stats span {
+      color: var(--brand);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    /* 星图布局 */
+    .star-map-grid {
+      position: relative;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* 中心孩子图标 */
+    .center-icon {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FFF5E6, #FFE4C4);
+      border: 3px solid #FFD4A3;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px;
+      z-index: 3;
+      box-shadow: 0 4px 16px rgba(232, 148, 74, 0.3);
+      animation: centerFloat 3s ease-in-out infinite;
+    }
+    @keyframes centerFloat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.04); }
+    }
+    /* 轨道 */
+    .orbit {
+      position: absolute;
+      border: 1.5px dashed rgba(200, 180, 150, 0.3);
+      border-radius: 50%;
+    }
+    .orbit-1 { width: 120px; height: 120px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    .orbit-2 { width: 200px; height: 200px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    .orbit-3 { width: 270px; height: 270px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+    /* 星球节点 */
+    .star-node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.3s var(--transition);
+    }
+    .star-node:hover { transform: scale(1.18); z-index: 5; }
+    .star-node:active { transform: scale(0.95); }
+
+    .star-core {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      position: relative;
+      transition: all 0.3s;
+    }
+    /* 已完成星球 */
+    .star-node.done .star-core {
+      background: linear-gradient(135deg, #FFF8E8, #FFE4B0);
+      border: 2px solid #FFD080;
+      box-shadow: 0 0 16px rgba(255, 200, 80, 0.5), 0 4px 12px rgba(200, 140, 40, 0.15);
+      animation: starDone 2.5s ease-in-out infinite;
+    }
+    @keyframes starDone {
+      0%, 100% { box-shadow: 0 0 16px rgba(255, 200, 80, 0.5), 0 4px 12px rgba(200, 140, 40, 0.15); }
+      50% { box-shadow: 0 0 28px rgba(255, 200, 80, 0.75), 0 4px 16px rgba(200, 140, 40, 0.2); }
+    }
+    /* 待完成星球 */
+    .star-node.pending .star-core {
+      background: linear-gradient(135deg, #F5F3EF, #EAE7E2);
+      border: 2px dashed #D0CCCA;
+      filter: grayscale(0.3);
+      opacity: 0.75;
+    }
+    /* 进行中星球 */
+    .star-node.active .star-core {
+      background: linear-gradient(135deg, #FFF0E0, #FFD8A8);
+      border: 2px solid #FFB347;
+      box-shadow: 0 0 18px rgba(255, 179, 71, 0.45);
+      animation: starActive 2s ease-in-out infinite;
+    }
+    @keyframes starActive {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(255, 179, 71, 0.45); }
+      50% { transform: scale(1.06); box-shadow: 0 0 26px rgba(255, 179, 71, 0.65); }
+    }
+    /* 进度环 */
+    .star-progress {
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      border-top-color: #FFD700;
+      border-right-color: rgba(255, 200, 80, 0.4);
+      animation: spin 3s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 星球标签 */
+    .star-label {
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 6px;
+      font-weight: 600;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 3px 8px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      max-width: 72px;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .star-node.done .star-label { color: #C07A20; }
+    .star-node.active .star-label { color: #D97706; }
+
+    /* 完成勾选徽章 */
+    .star-check {
+      position: absolute;
+      bottom: -2px; right: -2px;
+      width: 18px; height: 18px;
+      background: var(--green);
+      border-radius: 50%;
+      border: 2px solid white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+      color: white;
+      box-shadow: 0 2px 6px rgba(91, 175, 122, 0.4);
+    }
+
+    /* 星球位置（以中心为原点） */
+    .star-node-1 { top: 18px; left: 50%; transform: translateX(-50%); }
+    .star-node-2 { top: 58px; right: 18px; }
+    .star-node-3 { bottom: 58px; right: 20px; }
+    .star-node-4 { bottom: 18px; left: 50%; transform: translateX(-50%); }
+    .star-node-5 { bottom: 58px; left: 18px; }
+    .star-node-6 { top: 58px; left: 18px; }
+
+    .star-map-footer {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-3);
+      font-weight: 500;
+      position: relative;
+    }
+    .star-map-footer span {
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    /* ========== ③ AI成长伙伴寄语 ========== */
+    .ai-tip-section { flex-shrink: 0; }
+
+    .ai-tip-card {
+      background: linear-gradient(135deg, #FEF6EC, #FDF0E4);
+      border: 1.5px solid var(--brand-mid);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(232, 148, 74, 0.1);
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+    .ai-tip-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--brand), #FFD080);
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
+    }
+    .ai-tip-card:hover {
+      box-shadow: 0 6px 24px rgba(232, 148, 74, 0.18);
+      transform: translateY(-2px);
+    }
+    .ai-avatar {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #FFD080, #FFB347);
+      border-radius: 50%;
+      display: flex; justify-content: center; align-items: center;
+      font-size: 24px;
+      flex-shrink: 0;
+      border: 2.5px solid #FFE4B0;
+      box-shadow: 0 4px 12px rgba(232, 148, 74, 0.3);
+      animation: avatarBreath 3s ease-in-out infinite;
+    }
+    @keyframes avatarBreath {
+      0%, 100% { box-shadow: 0 4px 12px rgba(232, 148, 74, 0.3); }
+      50% { box-shadow: 0 4px 20px rgba(255, 200, 80, 0.5); }
+    }
+    .ai-content { flex: 1; }
+    .ai-label {
+      font-size: 11px;
+      color: var(--brand);
+      font-weight: 700;
+      margin-bottom: 5px;
+      letter-spacing: 0.3px;
+    }
+    .ai-message {
+      font-size: 13.5px;
+      color: var(--text-1);
+      line-height: 1.55;
+      font-weight: 500;
+    }
+    .ai-time {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 6px;
+    }
+    .ai-arrow {
+      font-size: 22px;
+      color: var(--brand-mid);
+      display: flex; align-items: center;
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    /* ========== ④ 底部双卡片 ========== */
+    .bottom-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .mini-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-card);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.22s;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+    }
+    .mini-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lg);
+    }
+    .mini-card:active { transform: scale(0.97); }
+
+    .mini-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .mini-card-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-3);
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mini-card-icon { font-size: 15px; }
+    .mini-card-arrow {
+      font-size: 16px;
+      color: var(--text-3);
+    }
+
+    /* 高光时刻卡片 */
+    .mini-card.highlight .mini-card-header { color: #C07A20; }
+    .highlight-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .highlight-quote {
+      font-size: 13px;
+      color: var(--text-1);
+      line-height: 1.5;
+      font-style: italic;
+      font-weight: 500;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .highlight-source {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    /* 情绪快照卡片 */
+    .emotion-snapshot {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .emotion-emoji {
+      font-size: 36px;
+      margin-bottom: 6px;
+      transition: transform 0.3s;
+    }
+    .mini-card:hover .emotion-emoji { transform: scale(1.15); }
+    .emotion-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-1);
+      margin-bottom: 3px;
+    }
+    .emotion-desc {
+      font-size: 11px;
+      color: var(--text-3);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* 无记录状态 */
+    .emotion-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .emotion-empty-emoji { font-size: 28px; margin-bottom: 6px; opacity: 0.5; }
+    .emotion-empty-text { font-size: 12px; color: var(--text-3); line-height: 1.4; }
+
+    /* ========== 底部间距（给 Tab Bar 留空） ========== */
+    .bottom-spacer { height: 80px; flex-shrink: 0; }
+
+    /* ========== Tab Bar ========== */
+    .tab-bar {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 72px;
+      background: rgba(255, 250, 243, 0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding: 0 8px;
+      padding-bottom: 16px;
+    }
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.2s;
+      padding-top: 8px;
+    }
+    .tab-item.active { transform: translateY(-2px); }
+    .tab-item .emoji { font-size: 22px; opacity: 0.45; transition: all 0.2s; }
+    .tab-item.active .emoji { opacity: 1; filter: drop-shadow(0 0 6px rgba(232, 148, 74, 0.5)); }
+    .tab-item .label { font-size: 11px; color: var(--text-3); font-weight: 500; transition: all 0.2s; }
+    .tab-item.active .label { color: var(--brand); font-weight: 700; }
+
+    /* ========== 半屏弹窗（点击星球弹出） ========== */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(60, 40, 20, 0.45);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: flex-end;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .modal-sheet {
+      width: 100%;
+      background: linear-gradient(180deg, #FFFCF7, #FFF8F0);
+      border-radius: 28px 28px 0 0;
+      padding: 20px 20px 40px;
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -8px 40px rgba(100, 70, 30, 0.2);
+      transform: translateY(100%);
+      transition: transform 0.38s cubic-bezier(0.32, 1.5, 0.64, 1);
+    }
+    .modal-overlay.open .modal-sheet { transform: translateY(0); }
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: #D4C4B0;
+      border-radius: 2px;
+      margin: 0 auto 18px;
+    }
+    .modal-habit-icon { font-size: 48px; text-align: center; margin-bottom: 8px; }
+    .modal-habit-name { font-size: 20px; font-weight: 700; color: var(--text-1); text-align: center; margin-bottom: 4px; }
+    .modal-habit-meta { font-size: 13px; color: var(--text-2); text-align: center; margin-bottom: 20px; }
+    .modal-actions { display: flex; flex-direction: column; gap: 10px; }
+    .modal-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: var(--radius-btn);
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .modal-btn.primary {
+      background: linear-gradient(135deg, #FFD080, #FFB347);
+      color: #6B3A10;
+      box-shadow: 0 4px 16px rgba(255, 180, 60, 0.4);
+    }
+    .modal-btn.primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 180, 60, 0.5); }
+    .modal-btn.primary:active { transform: scale(0.97); }
+    .modal-btn.ghost {
+      background: transparent;
+      color: var(--text-2);
+      border: 1.5px solid var(--border);
+    }
+    .modal-btn.ghost:hover { background: var(--brand-light); border-color: var(--brand-mid); color: var(--brand); }
+    .modal-completed-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px;
+      background: var(--green-light);
+      border-radius: var(--radius-btn);
+      border: 1.5px solid rgba(91, 175, 122, 0.3);
+    }
+    .modal-completed-badge span:first-child { font-size: 20px; }
+    .modal-completed-badge span:last-child { font-size: 15px; font-weight: 700; color: #2D7A4A; }
+
+    /* ========== 切换孩子弹窗 ========== */
+    .child-switch-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(60, 40, 20, 0.45);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: flex-end;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .child-switch-overlay.open { opacity: 1; pointer-events: all; }
+    .child-switch-sheet {
+      width: 100%;
+      background: linear-gradient(180deg, #FFFCF7, #FFF8F0);
+      border-radius: 28px 28px 0 0;
+      padding: 20px 20px 48px;
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -8px 40px rgba(100, 70, 30, 0.2);
+      transform: translateY(100%);
+      transition: transform 0.38s cubic-bezier(0.32, 1.5, 0.64, 1);
+    }
+    .child-switch-overlay.open .child-switch-sheet { transform: translateY(0); }
+    .child-switch-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.2s;
+      border: 1.5px solid transparent;
+    }
+    .child-switch-item:hover { background: var(--brand-light); }
+    .child-switch-item.active { background: var(--brand-light); border-color: var(--brand-mid); }
+    .child-switch-item .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #FFD4A3, #FFB347); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .child-switch-item .name { font-size: 15px; font-weight: 700; color: var(--text-1); }
+    .child-switch-item .sub { font-size: 12px; color: var(--text-2); }
+    .child-switch-item .check { margin-left: auto; font-size: 18px; color: var(--brand); }
+
+    /* ========== 说明区 ========== */
+    .desc-area {
+      width: 390px;
+      margin-top: 24px;
+      padding: 20px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+    .desc-area h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #3D2B1F;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .desc-area ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .desc-area li {
+      font-size: 13px;
+      color: #5D4037;
+      line-height: 1.6;
+      display: flex;
+      gap: 8px;
+    }
+    .desc-area li::before { content: '•'; color: #E8944A; font-weight: 700; flex-shrink: 0; }
+    .desc-area li strong { color: #3D2B1F; font-weight: 600; }
+    .desc-area .version-note {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(180,155,120,0.2);
+      font-size: 12px;
+      color: #B5A090;
+      line-height: 1.6;
+    }
+
+    /* 完成动画 */
+    .complete-flash {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-card);
+      background: rgba(91, 175, 122, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .complete-flash.show { animation: flashAnim 0.8s forwards; }
+    @keyframes flashAnim {
+      0% { opacity: 0; }
+      20% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 说明区 -->
+<div class="desc-area">
+  <h3>📋 功能对照说明</h3>
+  <ul>
+    <li><strong>① 顶部问候区</strong> — 对应现有 `index.tsx` 的问候语 + `ChildSelect.tsx` 的孩子切换 + `useDeviceStore` 的设备状态（30秒轮询）</li>
+    <li><strong>② 今日习惯星图</strong> — 替代现有 `ProgressRing + todoHabits` 列表，来自 `habit/index.tsx` 的打卡数据，点击进入 `habit/detail/[id].tsx`</li>
+    <li><strong>③ AI成长伙伴寄语</strong> — 融合对话系统和习惯系统的新模块，触发条件来自今日完成情况 + 对话情绪分析</li>
+    <li><strong>④ 高光时刻卡片</strong> — 调用 `favorite-quotes.tsx` 数据，展示今日最新一条"童言无忌"</li>
+    <li><strong>④ 情绪快照卡片</strong> — 调用 `emotion/history.tsx` 数据，展示今日情绪标签，点击跳转 `emotion/history.tsx`</li>
+    <li><strong>半屏弹窗</strong> — 点击任意星球弹出，来自现有习惯打卡逻辑的快速标记完成功能</li>
+  </ul>
+  <div class="version-note">
+    设计规格：主色暖橙 <code>#E8944A</code> | 辅色浅绿 <code>#5BAF7A</code> | 辅色浅蓝 <code>#6BA3D6</code> | 背景米白 <code>#F8F5F0</code> | 卡片圆角 20px | 按钮圆角 24px | 边距 20px | 间距 16px
+  </div>
+</div>
+
+<!-- 手机框架 -->
+<div class="phone-frame">
+
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <div class="status-time" id="statusTime">20:56</div>
+    <div class="status-icons">
+      <span>📶</span><span>🔋</span>
+    </div>
+  </div>
+
+  <!-- 页面标题 -->
+  <div class="page-header">
+    <div class="page-title">
+      <span class="page-title-icon">🌻</span>
+      今日
+    </div>
+  </div>
+
+  <!-- 滚动内容 -->
+  <div class="content">
+
+    <!-- ========== ① 顶部问候区 ========== -->
+    <div class="greeting-section">
+      <div class="greeting-main">
+        下午好，妈妈 <span class="wave">👋</span>
+      </div>
+      <div class="greeting-sub">
+        乐乐今天能量满满 ☀️ 离"刷牙小卫士"成就就差今天了！
+      </div>
+      <div class="greeting-row">
+        <!-- 孩子头像 -->
+        <div class="child-avatar-wrap" onclick="toggleChildSwitch()">
+          <div class="child-avatar">👧</div>
+          <div>
+            <div class="child-name">乐乐</div>
+            <div class="child-switch">切换 ›</div>
+          </div>
+        </div>
+        <!-- 设备状态 -->
+        <div class="device-status">
+          <div class="device-dot"></div>
+          <div>
+            <div class="device-text">小智在线</div>
+            <div class="device-battery">电量 78%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== ② 今日习惯星图 ========== -->
+    <div class="star-map-section">
+      <div class="section-label">
+        <span class="section-label-icon">✨</span>
+        今日习惯星图
+      </div>
+      <div class="star-map-card">
+        <div class="star-map-bg"></div>
+        <!-- 完成时闪光 -->
+        <div class="complete-flash" id="completeFlash">✨</div>
+
+        <div class="star-map-header">
+          <div class="star-map-title">🌱 今日成长</div>
+          <div class="star-map-stats">
+            <span>3</span>/6 颗星球绽放 · 连续 7 天
+          </div>
+        </div>
+
+        <div class="star-map-grid">
+          <!-- 轨道 -->
+          <div class="orbit orbit-1"></div>
+          <div class="orbit orbit-2"></div>
+          <div class="orbit orbit-3"></div>
+
+          <!-- 中心孩子 -->
+          <div class="center-icon">👧</div>
+
+          <!-- 星球1: 已完成 -->
+          <div class="star-node done star-node-1" onclick="openModal('🦷','刷牙小卫士','已完成 08:00','done', 1)">
+            <div class="star-core">
+              🦷
+              <div class="star-progress"></div>
+              <div class="star-check">✓</div>
+            </div>
+            <div class="star-label">刷牙小卫士</div>
+          </div>
+
+          <!-- 星球2: 进行中 -->
+          <div class="star-node active star-node-2" onclick="openModal('🏃','户外运动','⏰ 16:00 提醒中','active', 2)">
+            <div class="star-core">🏃</div>
+            <div class="star-label">户外运动</div>
+          </div>
+
+          <!-- 星球3: 待完成 -->
+          <div class="star-node pending star-node-3" onclick="openModal('📚','阅读时光','⏰ 20:00','pending', 3)">
+            <div class="star-core">📚</div>
+            <div class="star-label">阅读时光</div>
+          </div>
+
+          <!-- 星球4: 已完成 -->
+          <div class="star-node done star-node-4" onclick="openModal('🗑️','整理房间','已完成 17:30','done', 4)">
+            <div class="star-core">
+              🗑️
+              <div class="star-progress"></div>
+              <div class="star-check">✓</div>
+            </div>
+            <div class="star-label">整理房间</div>
+          </div>
+
+          <!-- 星球5: 待完成 -->
+          <div class="star-node pending star-node-5" onclick="openModal('💤','早睡早起','⏰ 21:00','pending', 5)">
+            <div class="star-core">💤</div>
+            <div class="star-label">早睡早起</div>
+          </div>
+
+          <!-- 星球6: 进行中 -->
+          <div class="star-node active star-node-6" onclick="openModal('🥗','好好吃饭','⏰ 18:00 提醒中','active', 6)">
+            <div class="star-core">🥗</div>
+            <div class="star-label">好好吃饭</div>
+          </div>
+        </div>
+
+        <div class="star-map-footer">
+          点击星球快速打卡 › 进入 <span>习惯详情</span> › 查看完整记录
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== ③ AI成长伙伴寄语 ========== -->
+    <div class="ai-tip-section">
+      <div class="ai-tip-card" onclick="showToast('跳转至习惯/情绪详情页')">
+        <div class="ai-avatar">🌟</div>
+        <div class="ai-content">
+          <div class="ai-label">成长伙伴小智 · 今日寄语</div>
+          <div class="ai-message">
+            乐乐离「刷牙小卫士」成就就差今天了，睡前记得鼓励TA哦～ 今天是连续第 7 天，再坚持一下！
+          </div>
+          <div class="ai-time">今天 18:30 · 基于今日数据分析</div>
+        </div>
+        <div class="ai-arrow">›</div>
+      </div>
+    </div>
+
+    <!-- ========== ④ 底部双卡片 ========== -->
+    <div class="bottom-cards">
+      <!-- 高光时刻 -->
+      <div class="mini-card highlight" onclick="showToast('跳转至收藏页 /favorite-quotes')">
+        <div class="mini-card-header">
+          <div class="mini-card-label">
+            <span class="mini-card-icon">💎</span>
+            高光时刻
+          </div>
+          <div class="mini-card-arrow">›</div>
+        </div>
+        <div class="highlight-content">
+          <div class="highlight-quote">
+            "妈妈，你知道吗？恐龙是因为吃得太多了才灭绝的！"
+          </div>
+          <div class="highlight-source">今天 14:30 · 已被收藏</div>
+        </div>
+      </div>
+
+      <!-- 情绪快照 -->
+      <div class="mini-card" onclick="showToast('跳转至情绪历史 /emotion/history')">
+        <div class="mini-card-header">
+          <div class="mini-card-label">
+            <span class="mini-card-icon">💭</span>
+            情绪快照
+          </div>
+          <div class="mini-card-arrow">›</div>
+        </div>
+        <!-- 有记录 -->
+        <div class="emotion-snapshot" id="emotionSnapshot">
+          <div class="emotion-emoji">😄</div>
+          <div class="emotion-label">今天很开心</div>
+          <div class="emotion-desc">和妈妈逛公园啦！</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部间距 -->
+    <div class="bottom-spacer"></div>
+  </div>
+
+  <!-- ========== Tab Bar ========== -->
+  <div class="tab-bar">
+    <div class="tab-item active" onclick="showToast('当前页面')">
+      <div class="emoji">🌻</div>
+      <div class="label">今日</div>
+    </div>
+    <div class="tab-item" onclick="showToast('跳转至 习惯Tab /habit/index')">
+      <div class="emoji">📋</div>
+      <div class="label">习惯</div>
+    </div>
+    <div class="tab-item" onclick="showToast('跳转至 陪伴Tab /chat')">
+      <div class="emoji">💬</div>
+      <div class="label">陪伴</div>
+    </div>
+    <div class="tab-item" onclick="showToast('跳转至 我的Tab /settings')">
+      <div class="emoji">🏠</div>
+      <div class="label">小智的家</div>
+    </div>
+  </div>
+
+  <!-- ========== 星球弹窗 ========== -->
+  <div class="modal-overlay" id="habitModal">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-habit-icon" id="modalIcon">🦷</div>
+      <div class="modal-habit-name" id="modalName">刷牙小卫士</div>
+      <div class="modal-habit-meta" id="modalMeta">已完成 08:00</div>
+      <div class="modal-actions" id="modalActions">
+        <!-- 动态填充 -->
+      </div>
+      <button class="modal-btn ghost" style="margin-top:8px" onclick="closeModal()">取消</button>
+    </div>
+  </div>
+
+  <!-- ========== 切换孩子弹窗 ========== -->
+  <div class="child-switch-overlay" id="childSwitchOverlay">
+    <div class="child-switch-sheet" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div style="font-size:17px;font-weight:700;color:var(--text-1);margin-bottom:14px;text-align:center">
+        切换孩子
+      </div>
+
+      <div class="child-switch-item active" onclick="switchChild('乐乐', '👧')">
+        <div class="avatar">👧</div>
+        <div>
+          <div class="name">乐乐</div>
+          <div class="sub">7岁 · 2个习惯 · 在线</div>
+        </div>
+        <div class="check">✓</div>
+      </div>
+
+      <div class="child-switch-item" onclick="switchChild('阳阳', '👦')">
+        <div class="avatar">👦</div>
+        <div>
+          <div class="name">阳阳</div>
+          <div class="sub">5岁 · 1个习惯 · 离线</div>
+        </div>
+        <div class="check" style="visibility:hidden">✓</div>
+      </div>
+
+      <div class="child-switch-item" onclick="showToast('打开新增孩子页面 /children/profile')" style="border: 1.5px dashed var(--border); background: transparent;">
+        <div class="avatar" style="background: #F0EBE5; font-size: 20px;">+</div>
+        <div>
+          <div class="name" style="color: var(--brand)">添加孩子</div>
+          <div class="sub">管理孩子的成长档案</div>
+        </div>
+        <div class="check" style="visibility:hidden">✓</div>
+      </div>
+
+      <button class="modal-btn ghost" style="margin-top:12px" onclick="toggleChildSwitch()">取消</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ========== 弹窗逻辑 ==========
+  let currentHabitDone = false;
+  let currentHabitId = null;
+
+  function openModal(icon, name, meta, status, id) {
+    currentHabitId = id;
+    currentHabitDone = status === 'done';
+
+    document.getElementById('modalIcon').textContent = icon;
+    document.getElementById('modalName').textContent = name;
+    document.getElementById('modalMeta').textContent = meta;
+
+    const actions = document.getElementById('modalActions');
+    if (status === 'done') {
+      actions.innerHTML = `
+        <div class="modal-completed-badge">
+          <span>✅</span>
+          <span>已完成 · 连续 7 天</span>
+        </div>
+        <button class="modal-btn ghost" onclick="showToast('跳转至习惯详情 /habit/detail/${id}')">查看详情</button>
+      `;
+    } else {
+      actions.innerHTML = `
+        <button class="modal-btn primary" onclick="markComplete('${name}')">
+          🎯 标记完成
+        </button>
+        <button class="modal-btn ghost" onclick="showToast('跳转至习惯详情 /habit/detail/${id}')">查看详情</button>
+      `;
+    }
+
+    document.getElementById('habitModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('habitModal').classList.remove('open');
+  }
+
+  function markComplete(name) {
+    // 播放完成动画
+    const flash = document.getElementById('completeFlash');
+    flash.classList.remove('show');
+    void flash.offsetWidth; // reflow
+    flash.classList.add('show');
+
+    // 更新弹窗
+    document.getElementById('modalMeta').textContent = '✅ 已完成';
+    document.getElementById('modalActions').innerHTML = `
+      <div class="modal-completed-badge">
+        <span>✨</span>
+        <span>太棒了！</span>
+      </div>
+      <button class="modal-btn ghost" onclick="showToast('跳转至习惯详情 /habit/detail/' + currentHabitId)">查看详情</button>
+    `;
+
+    // 更新星球状态（模拟）
+    setTimeout(() => {
+      closeModal();
+      showToast(`🎉 "${name}" 已标记完成！`);
+    }, 600);
+  }
+
+  // ========== 切换孩子 ==========
+  function toggleChildSwitch() {
+    const overlay = document.getElementById('childSwitchOverlay');
+    overlay.classList.toggle('open');
+  }
+
+  function switchChild(name, emoji) {
+    showToast(`已切换为 ${name}`);
+    document.getElementById('childSwitchOverlay').classList.remove('open');
+    // 更新界面孩子名
+    document.querySelector('.child-name').textContent = name;
+    document.querySelector('.center-icon').textContent = emoji;
+    document.querySelector('.child-avatar').textContent = emoji;
+    // 更新高亮
+    document.querySelectorAll('.child-switch-item').forEach(el => {
+      el.classList.remove('active');
+      el.querySelector('.check').style.visibility = 'hidden';
+    });
+    event.currentTarget.classList.add('active');
+    event.currentTarget.querySelector('.check').style.visibility = 'visible';
+  }
+
+  // ========== Toast 提示 ==========
+  let toastTimer = null;
+  function showToast(msg) {
+    const existing = document.getElementById('toast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.style.cssText = `
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(60, 40, 20, 0.88);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 999;
+      pointer-events: none;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      animation: toastIn 0.3s ease;
+    `;
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.3s';
+      setTimeout(() => toast.remove(), 300);
+    }, 2000);
+  }
+
+  // 添加 toast 动画
+  const style = document.createElement('style');
+  style.textContent = `@keyframes toastIn { from { opacity:0; transform: translateX(-50%) translateY(10px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }`;
+  document.head.appendChild(style);
+
+  // 点击遮罩关闭弹窗
+  document.getElementById('habitModal').addEventListener('click', closeModal);
+  document.getElementById('childSwitchOverlay').addEventListener('click', toggleChildSwitch);
+
+  // 实时时间
+  function updateTime() {
+    const now = new Date();
+    document.getElementById('statusTime').textContent =
+      now.getHours().toString().padStart(2, '0') + ':' +
+      now.getMinutes().toString().padStart(2, '0');
+  }
+  updateTime();
+  setInterval(updateTime, 1000);
+</script>
+</body>
+</html>

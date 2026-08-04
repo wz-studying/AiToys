@@ -1,12 +1,12 @@
 /**
  * (tabs) 路由组 - Tab 导航
  *
- * 五个温暖 Tab：
+ * 五个温暖 Tab（Phase 1 骨架）：
  *   🌱 成长 - 家长端首页（成长看板）
  *   📋 习惯 - 习惯管理
  *   🏠 小智的家 - 我的
- *   💬 聊天 - 童言无忌 / 对话列表
- *   ⭐ 积分 - 勋章 / 积分商城
+ *   💬 陪伴 - Tab 占位中（Phase 2 接管）
+ *   ⭐ 积分 - 预留（Phase 2/3 启用）
  *
  * 风格：
  *   - 选中态使用温暖橙 #FF8A65 + emoji 高亮
@@ -159,6 +159,15 @@ export default function TabsLayout() {
           title: '小智的家',
           tabBarIcon: ({ focused }) => (
             <TabIcon emoji="🏠" label="小智的家" focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="chat"
+        options={{
+          title: '陪伴',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon emoji="💬" label="陪伴" focused={focused} />
           ),
         }}
       />

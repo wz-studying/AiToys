@@ -5,13 +5,6 @@
 
 export { useChildStore } from './useChildStore';
 export { useDeviceStore } from './useDeviceStore';
-// 注意：V2 store 内部导出名也叫 useDeviceStore/useHabitStore
-// 为了避免同模块重复 import 报错，在 V2 内部已经把 reset 方法暴露过
-// 这里用 alias 仅做 re-export
-import { useDeviceStore as useDeviceStoreV2 } from './useDeviceStoreV2';
-import { useHabitStore as useHabitStoreV2 } from './useHabitStoreV2';
-export { useDeviceStoreV2, useHabitStoreV2 };
-
 export { useHabitStore } from './useHabitStore';
 export { usePointsStore } from './usePointsStore';
 export { useAlertStore } from './useAlertStore';

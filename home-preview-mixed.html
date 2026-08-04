@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家长端首页 - 混合方案预览</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    .page-title {
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .page-subtitle {
+      color: #94a3b8;
+      font-size: 13px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #fff;
+      border-radius: 40px;
+      overflow: hidden;
+      border: 12px solid #1a1a1a;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ============ 顶部问候栏 ============ */
+    .header {
+      padding: 16px 20px 12px;
+      background: linear-gradient(180deg, #fef9f3 0%, #fff 100%);
+    }
+    .greeting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .greeting-text h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    .greeting-text p {
+      font-size: 13px;
+      color: #888;
+      margin-top: 4px;
+    }
+    .header-icons {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      width: 36px; height: 36px;
+      background: #fff;
+      border-radius: 18px;
+      display: flex; justify-content: center; align-items: center;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      position: relative;
+    }
+    .icon-btn .badge {
+      position: absolute;
+      top: -2px; right: -2px;
+      min-width: 16px; height: 16px;
+      padding: 0 4px;
+      background: #ef4444;
+      border-radius: 8px;
+      border: 2px solid #fff;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .icon-btn .badge.dot {
+      min-width: 10px; height: 10px;
+      padding: 0;
+      border-radius: 5px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.7; }
+    }
+    .proactive-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #c2691e;
+      font-weight: 500;
+    }
+
+    /* ============ 滚动内容区 ============ */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 8px;
+      background: #fff;
+    }
+    .content::-webkit-scrollbar { display: none; }
+
+    /* ============ 电量预警条 ============ */
+    .battery-alert {
+      background: #FFEEEE;
+      border-left: 4px solid #FF4D4F;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #1a1a1a;
+      font-weight: 500;
+    }
+    .battery-alert .arrow {
+      margin-left: auto;
+      color: #94a3b8;
+      font-size: 18px;
+    }
+
+    /* ============ 设备状态卡(精简) ============ */
+    .device-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 16px;
+      margin-top: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .device-emoji {
+      width: 48px; height: 48px;
+      background: #E8F5E9;
+      border-radius: 24px;
+      display: flex; justify-content: center; align-items: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+    .device-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .device-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 2px;
+    }
+    .device-subtitle {
+      font-size: 12px;
+      color: #888;
+    }
+    .device-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #16a34a;
+    }
+    .device-status .dot {
+      width: 6px; height: 6px;
+      background: #34C759;
+      border-radius: 3px;
+    }
+
+    /* ============ 一键通话大按钮 ============ */
+    .call-section {
+      margin-top: 12px;
+      background: linear-gradient(135deg, #ff8a65 0%, #ff6b6b 100%);
+      border-radius: 20px;
+      padding: 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 6px 20px rgba(255, 138, 101, 0.3);
+      cursor: pointer;
+    }
+    .call-icon {
+      width: 48px; height: 48px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .call-text h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .call-text p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    /* ============ 进度环 ============ */
+    .progress-card {
+      margin-top: 16px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 18px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .progress-ring-wrap {
+      width: 88px;
+      height: 88px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .progress-ring {
+      width: 88px;
+      height: 88px;
+      transform: rotate(-90deg);
+    }
+    .progress-ring-circle {
+      fill: none;
+      stroke-width: 8;
+    }
+    .progress-ring-bg {
+      stroke: #F3F4F6;
+    }
+    .progress-ring-fg {
+      stroke: #FF8A65;
+      stroke-linecap: round;
+      stroke-dasharray: 220;
+      stroke-dashoffset: 110;
+    }
+    .progress-ring-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 22px;
+      font-weight: 700;
+      color: #FF8A65;
+    }
+    .progress-ring-text small {
+      font-size: 12px;
+      color: #888;
+      font-weight: 500;
+    }
+    .progress-info {
+      flex: 1;
+    }
+    .progress-label {
+      font-size: 14px;
+      color: #888;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .progress-hint {
+      font-size: 13px;
+      color: #1a1a1a;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    /* ============ 童言无忌卡 ============ */
+    .chat-card {
+      margin-top: 16px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    .section-link {
+      font-size: 13px;
+      color: #EA580C;
+      font-weight: 600;
+    }
+    .bubble-row {
+      display: flex;
+      margin-bottom: 8px;
+    }
+    .bubble-row.kid { justify-content: flex-start; }
+    .bubble-row.ai { justify-content: flex-end; }
+    .bubble {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .bubble.kid {
+      background: #E3F2FD;
+      color: #0D47A1;
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.ai {
+      background: #FFE0B2;
+      color: #E65100;
+      border-bottom-right-radius: 4px;
+    }
+
+    /* ============ 情绪卡 ============ */
+    .emotion-card {
+      margin-top: 12px;
+      background: #FFFBF1;
+      border-left: 4px solid #FF8A65;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .emotion-emoji {
+      font-size: 36px;
+    }
+    .emotion-info {
+      flex: 1;
+    }
+    .emotion-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 2px;
+    }
+    .emotion-desc {
+      font-size: 12px;
+      color: #888;
+    }
+    .emotion-arrow {
+      font-size: 20px;
+      color: #94a3b8;
+    }
+
+    /* ============ 今日小惊喜 ============ */
+    .todo-card {
+      margin-top: 16px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .todo-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #F3F4F6;
+    }
+    .todo-row:last-child { border-bottom: none; }
+    .todo-icon {
+      font-size: 24px;
+      margin-right: 10px;
+    }
+    .todo-info {
+      flex: 1;
+    }
+    .todo-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .todo-time {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+    .todo-remind-btn {
+      background: #fff;
+      border: 1px solid #D0D5DD;
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-size: 11px;
+      color: #666;
+      font-weight: 500;
+    }
+
+    /* ============ 快捷入口 4宫格 ============ */
+    .quick-bar {
+      margin-top: 16px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 16px 8px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .quick-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 4px;
+      cursor: pointer;
+    }
+    .quick-icon {
+      width: 44px; height: 44px;
+      border-radius: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 22px;
+    }
+    .quick-icon.q1 { background: #FFF0E6; }
+    .quick-icon.q2 { background: #E3F2FD; }
+    .quick-icon.q3 { background: #FFF7E6; }
+    .quick-icon.q4 { background: #F3E8FF; }
+    .quick-label {
+      font-size: 11px;
+      color: #1a1a1a;
+      font-weight: 500;
+    }
+
+    /* ============ 底部 Tab ============ */
+    .tab-bar {
+      height: 64px;
+      background: #fff;
+      border-top: 0.5px solid #F0E0D0;
+      display: flex;
+      padding: 6px 0 8px;
+    }
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .tab-item .emoji {
+      font-size: 22px;
+    }
+    .tab-item .label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #999;
+    }
+    .tab-item.active .label {
+      color: #FF8A65;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-title">家长端首页 · 混合方案预览</div>
+  <div class="page-subtitle">保留现有 7 个区块 + 新增 4 个点（顶部红点 / 设备精简 / 一键通话 / 快捷入口）</div>
+
+  <div class="phone-frame">
+    <!-- ============ 顶部问候栏 ============ -->
+    <div class="header">
+      <div class="greeting-row">
+        <div class="greeting-text">
+          <h1>晚上好，妈妈</h1>
+          <p>🌱 陪伴小明 第 215 天</p>
+        </div>
+        <div class="header-icons">
+          <!-- 🔔 通知红点（数字 3） -->
+          <div class="icon-btn">🔔
+            <div class="badge">3</div>
+          </div>
+          <!-- 📱 设备异常红点（脉冲） -->
+          <div class="icon-btn">📱
+            <div class="badge dot"></div>
+          </div>
+        </div>
+      </div>
+      <!-- 主动问候（保留） -->
+      <div class="proactive-hint">📣 今天小智主动问候了 5 次</div>
+    </div>
+
+    <!-- ============ 滚动内容区 ============ -->
+    <div class="content">
+      <!-- 电量预警条（保留，条件渲染） -->
+      <div class="battery-alert">
+        <span>🔋</span>
+        <span>小智电量偏低（25%），记得抽空充电哦</span>
+        <span class="arrow">›</span>
+      </div>
+
+      <!-- 设备状态卡（精简：去电量环） -->
+      <div class="device-card">
+        <div class="device-emoji">🤖</div>
+        <div class="device-info">
+          <div class="device-title">小智正在陪小明</div>
+          <div class="device-subtitle">⏱ 等小明回家 · 5 分钟前</div>
+          <div class="device-status">
+            <span class="dot"></span>
+            刚刚更新
+          </div>
+        </div>
+      </div>
+
+      <!-- 🎯 一键通话大按钮（新增） -->
+      <div class="call-section">
+        <div class="call-icon">📞</div>
+        <div class="call-text">
+          <h3>一键通话</h3>
+          <p>听到小明的声音</p>
+        </div>
+      </div>
+
+      <!-- 进度环（保留） -->
+      <div class="progress-card">
+        <div class="progress-ring-wrap">
+          <svg class="progress-ring" viewBox="0 0 88 88">
+            <circle class="progress-ring-circle progress-ring-bg" cx="44" cy="44" r="40"/>
+            <circle class="progress-ring-circle progress-ring-fg" cx="44" cy="44" r="40"/>
+          </svg>
+          <div class="progress-ring-text">2<small>/4</small></div>
+        </div>
+        <div class="progress-info">
+          <div class="progress-label">今日完成度</div>
+          <div class="progress-hint">今天还有 2 件小惊喜在等小明 ✨</div>
+        </div>
+      </div>
+
+      <!-- 童言无忌（保留，纵向气泡） -->
+      <div class="chat-card">
+        <div class="section-header">
+          <div class="section-title">❤️ 童言无忌</div>
+          <div class="section-link">查看全部 5 条 ›</div>
+        </div>
+        <div class="bubble-row kid">
+          <div class="bubble kid">小智小智，我今天在幼儿园画了一只恐龙！</div>
+        </div>
+        <div class="bubble-row ai">
+          <div class="bubble ai">哇真的吗？那你下次能画给我看吗？🦕</div>
+        </div>
+      </div>
+
+      <!-- 情绪卡（保留） -->
+      <div class="emotion-card">
+        <div class="emotion-emoji">😊</div>
+        <div class="emotion-info">
+          <div class="emotion-title">今天的心情：开心</div>
+          <div class="emotion-desc">因为幼儿园画了恐龙</div>
+        </div>
+        <div class="emotion-arrow">›</div>
+      </div>
+
+      <!-- 今日小惊喜（保留） -->
+      <div class="todo-card">
+        <div class="section-header">
+          <div class="section-title">✨ 今天的小惊喜</div>
+          <div class="section-link">展开 2 项 →</div>
+        </div>
+        <div class="todo-row">
+          <div class="todo-icon">🦷</div>
+          <div class="todo-info">
+            <div class="todo-title">刷牙</div>
+            <div class="todo-time">⏰ 19:30</div>
+          </div>
+          <div class="todo-remind-btn">💬 让小智去说</div>
+        </div>
+        <div class="todo-row">
+          <div class="todo-icon">📚</div>
+          <div class="todo-info">
+            <div class="todo-title">阅读时间</div>
+            <div class="todo-time">⏰ 20:00</div>
+          </div>
+          <div class="todo-remind-btn">💬 让小智去说</div>
+        </div>
+      </div>
+
+      <!-- ⑥ 快捷入口 4宫格（新增） -->
+      <div class="quick-bar">
+        <div class="quick-item">
+          <div class="quick-icon q1">💬</div>
+          <div class="quick-label">童言</div>
+        </div>
+        <div class="quick-item">
+          <div class="quick-icon q2">📱</div>
+          <div class="quick-label">设备</div>
+        </div>
+        <div class="quick-item">
+          <div class="quick-icon q3">🏆</div>
+          <div class="quick-label">勋章</div>
+        </div>
+        <div class="quick-item">
+          <div class="quick-icon q4">💭</div>
+          <div class="quick-label">情绪</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 底部 Tab ============ -->
+    <div class="tab-bar">
+      <div class="tab-item active">
+        <div class="emoji">🌱</div>
+        <div class="label">成长</div>
+      </div>
+      <div class="tab-item">
+        <div class="emoji">💬</div>
+        <div class="label">聊天</div>
+      </div>
+      <div class="tab-item">
+        <div class="emoji">📋</div>
+        <div class="label">习惯</div>
+      </div>
+      <div class="tab-item">
+        <div class="emoji">🏠</div>
+        <div class="label">小智的家</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
