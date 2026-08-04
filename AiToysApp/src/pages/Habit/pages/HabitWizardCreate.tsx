@@ -48,15 +48,66 @@ import { useRouter } from 'expo-router';
 import { useChildStore, useHabitStore, toast } from '@/store';
 import { palette, spacing, radius, fontSize, fontWeight } from '@/styles/designTokens';
 
-// ---------- 预设模板 ----------
-const HABIT_TEMPLATES = [
-  { id: 'wake', name: '起床', icon: '🛏️' },
-  { id: 'brush', name: '刷牙', icon: '🪥' },
-  { id: 'read', name: '读书', icon: '📚' },
-  { id: 'exercise', name: '运动', icon: '🏃' },
-  { id: 'tidy', name: '整理玩具', icon: '🧸' },
-  { id: 'story', name: '睡前故事', icon: '📖' },
-] as const;
+// ---------- 习惯模板分类 ----------
+export type HabitCategory = 'life' | 'study' | 'health' | 'eyeCare' | 'custom';
+
+export interface HabitTemplate {
+  id: string;
+  name: string;
+  icon: string;
+  /** 适用年龄段：3-6岁 / 7-12岁 / 13+岁，空=全部 */
+  ageRange?: '3-6' | '7-12' | '13+';
+  /** 分类 */
+  category: HabitCategory;
+  /** 温馨提醒文案 */
+  tip?: string;
+}
+
+// ---------- 预设模板（扩展版）----------
+export const HABIT_TEMPLATES: HabitTemplate[] = [
+  // === 生活类 ===
+  { id: 'wake', name: '起床', icon: '🛏️', category: 'life', tip: '早睡早起身体好' },
+  { id: 'brush', name: '刷牙', icon: '🪥', category: 'life', tip: '每天两次远离蛀牙' },
+  { id: 'wash', name: '洗手', icon: '🧼', category: 'life', ageRange: '3-6', tip: '小手洗得干干净净' },
+  { id: 'tidy', name: '整理玩具', icon: '🧸', category: 'life', ageRange: '3-6', tip: '玩具也要回家睡觉' },
+  { id: 'bedtime', name: '按时睡觉', icon: '🌙', category: 'life', tip: '充足睡眠助力成长' },
+  { id: 'drink', name: '多喝水', icon: '💧', category: 'life', tip: '每天八杯水' },
+
+  // === 学习类 ===
+  { id: 'read', name: '读书', icon: '📚', category: 'study', tip: '腹有诗书气自华' },
+  { id: 'homework', name: '完成作业', icon: '✏️', category: 'study', ageRange: '7-12', tip: '今日事今日毕' },
+  { id: 'practice', name: '练习乐器', icon: '🎵', category: 'study', tip: '台上一分钟台下十年功' },
+  { id: 'paint', name: '画画', icon: '🎨', category: 'study', ageRange: '3-6', tip: '用画笔描绘世界' },
+  { id: 'puzzle', name: '玩益智游戏', icon: '🧩', category: 'study', ageRange: '3-6', tip: '越玩越聪明' },
+
+  // === 健康运动类 ===
+  { id: 'exercise', name: '运动', icon: '🏃', category: 'health', tip: '每天运动一小时' },
+  { id: 'outdoor', name: '户外活动', icon: '🌳', category: 'health', tip: '拥抱阳光和新鲜空气' },
+  { id: 'eyeExercise', name: '做眼保健操', icon: '👁️', category: 'eyeCare', tip: '让眼睛休息一下' },
+  { id: 'lookFar', name: '远眺放松', icon: '🏞️', category: 'eyeCare', tip: '看看窗外保护视力' },
+
+  // === 护眼类 ===
+  { id: 'screenLimit', name: '控制屏幕时间', icon: '📵', category: 'eyeCare', tip: '少看屏幕多看世界' },
+
+  // === 睡前故事 ===
+  { id: 'story', name: '睡前故事', icon: '📖', category: 'life', tip: '故事伴我入梦乡' },
+];
+
+// ---------- 分类配置 ----------
+export const CATEGORY_CONFIG: Record<HabitCategory, { label: string; icon: string; color: string }> = {
+  life: { label: '生活', icon: '🏠', color: '#FFF7F0' },
+  study: { label: '学习', icon: '📚', color: '#F0F7FF' },
+  health: { label: '健康', icon: '💪', color: '#F0FFF7' },
+  eyeCare: { label: '护眼', icon: '👀', color: '#F5F0FF' },
+  custom: { label: '自定义', icon: '✨', color: '#FFF0F5' },
+};
+
+// ---------- 年龄段配置 ----------
+export const AGE_RANGE_CONFIG = {
+  '3-6': { label: '3-6岁', hint: '幼儿' },
+  '7-12': { label: '7-12岁', hint: '小学' },
+  '13+': { label: '13岁+', hint: '中学' },
+} as const;
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -364,7 +415,7 @@ export default function HabitWizardCreate() {
   );
 }
 
-// ============== Step 1: 选择类型 ==============
+// ============== Step 1: 选择类型（分类筛选版）==============
 function Step1({
   form,
   setForm,
@@ -374,6 +425,35 @@ function Step1({
   setForm: (updater: (prev: FormState) => FormState) => void;
   step1Done: boolean;
 }) {
+  const [activeCategory, setActiveCategory] = useState<HabitCategory | 'all'>('all');
+  const [activeAge, setActiveAge] = useState<string>('all');
+
+  // 筛选模板
+  const filteredTemplates = useMemo(() => {
+    return HABIT_TEMPLATES.filter(t => {
+      if (activeCategory !== 'all' && t.category !== activeCategory) return false;
+      if (activeAge !== 'all' && t.ageRange && t.ageRange !== activeAge) return false;
+      return true;
+    });
+  }, [activeCategory, activeAge]);
+
+  const categories: Array<{ id: HabitCategory | 'all'; label: string; icon: string }> = [
+    { id: 'all', label: '全部', icon: '📋' },
+    ...Object.entries(CATEGORY_CONFIG).map(([id, cfg]) => ({
+      id: id as HabitCategory,
+      label: cfg.label,
+      icon: cfg.icon,
+    })),
+  ];
+
+  const ageOptions = [
+    { id: 'all', label: '全部' },
+    ...Object.entries(AGE_RANGE_CONFIG).map(([id, cfg]) => ({
+      id,
+      label: cfg.label,
+    })),
+  ];
+
   return (
     <View>
       <Text style={styles.sectionTitle}>步骤 1 · 选择习惯类型</Text>
@@ -381,9 +461,46 @@ function Step1({
         从常用模板中选择，或自定义一个属于孩子的习惯
       </Text>
 
+      {/* 分类筛选 */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}>
+        <View style={styles.filterRow}>
+          {categories.map(cat => (
+            <TouchableOpacity
+              key={cat.id}
+              style={[styles.filterChip, activeCategory === cat.id && styles.filterChipActive]}
+              onPress={() => setActiveCategory(cat.id)}
+            >
+              <Text style={styles.filterChipIcon}>{cat.icon}</Text>
+              <Text style={[styles.filterChipText, activeCategory === cat.id && styles.filterChipTextActive]}>
+                {cat.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* 年龄段筛选 */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}>
+        <View style={styles.filterRow}>
+          {ageOptions.map(age => (
+            <TouchableOpacity
+              key={age.id}
+              style={[styles.ageChip, activeAge === age.id && styles.ageChipActive]}
+              onPress={() => setActiveAge(age.id)}
+            >
+              <Text style={[styles.ageChipText, activeAge === age.id && styles.ageChipTextActive]}>
+                {age.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* 模板网格 */}
       <View style={styles.templateGrid}>
-        {HABIT_TEMPLATES.map(t => {
+        {filteredTemplates.map(t => {
           const active = form.selectedTemplateId === t.id;
+          const catCfg = CATEGORY_CONFIG[t.category];
           return (
             <TouchableOpacity
               key={t.id}
@@ -397,7 +514,9 @@ function Step1({
                 }))
               }
             >
-              <Text style={styles.templateIcon}>{t.icon}</Text>
+              <View style={[styles.templateIconWrap, { backgroundColor: catCfg.color }]}>
+                <Text style={styles.templateIcon}>{t.icon}</Text>
+              </View>
               <Text
                 style={[
                   styles.templateName,
@@ -406,9 +525,20 @@ function Step1({
               >
                 {t.name}
               </Text>
+              {t.tip && (
+                <Text style={styles.templateTip} numberOfLines={1}>{t.tip}</Text>
+              )}
             </TouchableOpacity>
           );
         })}
+        {filteredTemplates.length === 0 && (
+          <View style={styles.emptyFilter}>
+            <Text style={styles.emptyFilterText}>暂无符合条件的模板</Text>
+            <TouchableOpacity onPress={() => { setActiveCategory('all'); setActiveAge('all'); }}>
+              <Text style={styles.emptyFilterReset}>重置筛选</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       <View style={styles.divider} />
@@ -811,28 +941,110 @@ const styles = StyleSheet.create({
     marginHorizontal: -spacing.xs,
   },
   templateCell: {
-    width: '33.333%',
+    width: '50%',
     paddingHorizontal: spacing.xs,
     marginBottom: spacing.sm,
+    alignItems: 'center',
   },
   templateCellActive: {},
-  templateIcon: {
-    fontSize: 36,
-    textAlign: 'center',
-    paddingVertical: spacing.sm,
-    backgroundColor: palette.bg.card,
-    borderRadius: radius.md,
+  templateIconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
     borderWidth: 1.5,
     borderColor: palette.border.light,
+  },
+  templateIcon: {
+    fontSize: 32,
+  },
+  templateTip: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    textAlign: 'center',
+    marginTop: 2,
   },
   templateName: {
     fontSize: fontSize.sm,
     textAlign: 'center',
     color: palette.text.primary,
-    marginTop: 4,
     fontWeight: fontWeight.medium,
   },
   templateNameActive: { color: palette.brand, fontWeight: fontWeight.semibold },
+
+  // 筛选相关样式
+  filterScroll: {
+    marginVertical: spacing.sm,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.xs,
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.pill,
+    marginRight: spacing.sm,
+    borderWidth: 1,
+    borderColor: palette.border.light,
+  },
+  filterChipActive: {
+    backgroundColor: palette.brandLight,
+    borderColor: palette.brand,
+  },
+  filterChipIcon: {
+    fontSize: 16,
+    marginRight: 4,
+  },
+  filterChipText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+  },
+  filterChipTextActive: {
+    color: palette.brand,
+    fontWeight: fontWeight.semibold,
+  },
+  ageChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.pill,
+    marginRight: spacing.sm,
+    borderWidth: 1,
+    borderColor: palette.border.light,
+  },
+  ageChipActive: {
+    backgroundColor: palette.gentleLight,
+    borderColor: palette.gentle,
+  },
+  ageChipText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+  },
+  ageChipTextActive: {
+    color: palette.gentle,
+    fontWeight: fontWeight.semibold,
+  },
+  emptyFilter: {
+    width: '100%',
+    paddingVertical: spacing.xl,
+    alignItems: 'center',
+  },
+  emptyFilterText: {
+    fontSize: fontSize.md,
+    color: palette.text.secondary,
+    marginBottom: spacing.sm,
+  },
+  emptyFilterReset: {
+    fontSize: fontSize.sm,
+    color: palette.brand,
+    fontWeight: fontWeight.medium,
+  },
 
   divider: {
     height: 1,

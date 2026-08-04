@@ -96,6 +96,15 @@ export function useMessages(
 
   // 切换会话 → 重置 + 加载第一页
   useEffect(() => {
+    if (!sessionId) {
+      // 没有 sessionId 时直接清空并停止 loading，避免骨架屏卡死
+      setLoading(false);
+      setMessages([]);
+      setSession(null);
+      setHasMore(false);
+      setPage(1);
+      return;
+    }
     setLoading(true);
     setMessages([]);
     setSession(null);

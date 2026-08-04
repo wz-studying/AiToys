@@ -16,9 +16,15 @@ export const useDeviceStore = create<DeviceState>()(
       batteryLevel: 78,
       firmwareVersion: 'v2.1.3',
       lastSyncTime: null,
+      activity: '',
+      activityUpdatedAt: null,
 
       setDeviceStatus: (status: DeviceStatus, battery: number) => {
         set({ deviceStatus: status, batteryLevel: battery, lastSyncTime: Date.now() });
+      },
+
+      setDeviceActivity: (activity: string) => {
+        set({ activity, activityUpdatedAt: Date.now() });
       },
 
       refreshDeviceStatus: () => {

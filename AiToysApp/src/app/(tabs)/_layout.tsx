@@ -14,9 +14,9 @@
  *   - 顶部毛玻璃式渐变
  */
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { Tabs } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Text, View, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const TAB_ACTIVE = '#FF8A65';
@@ -31,6 +31,26 @@ function TabIcon({
   label: string;
   focused: boolean;
 }) {
+  // 切换动画：选中时 emoji 放大+弹出，取消选中时收缩
+  const scaleAnim = useRef(new Animated.Value(focused ? 1 : 0.85)).current;
+  const opacityAnim = useRef(new Animated.Value(focused ? 1 : 0.7)).current;
+
+  React.useEffect(() => {
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
+        toValue: focused ? 1 : 0.85,
+        friction: 8,
+        tension: 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: focused ? 1 : 0.7,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [focused, scaleAnim, opacityAnim]);
+
   // 「小智的家」专用：只显示文字（不显示 emoji 占位），其余 Tab 保留 emoji + label
   if (!emoji) {
     return (
@@ -62,15 +82,16 @@ function TabIcon({
         paddingTop: 4,
       }}
     >
-      <Text
+      <Animated.Text
         style={{
-          fontSize: focused ? 26 : 22,
+          fontSize: 26,
           marginBottom: 2,
-          opacity: focused ? 1 : 0.7,
+          transform: [{ scale: scaleAnim }],
+          opacity: opacityAnim,
         }}
       >
         {emoji}
-      </Text>
+      </Animated.Text>
       <Text
         style={{
           fontSize: 11,

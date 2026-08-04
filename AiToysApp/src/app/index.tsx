@@ -18,6 +18,7 @@ import React, {
   useState,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Svg, { Circle } from 'react-native-svg';
 import {
   View,
   Text,
@@ -30,9 +31,11 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { palette, shadow, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useAuthStore, useChildStore, useAlertStore } from '@/store';
+import { homeStyles as styles } from './styles';
 import {
   dashboardApi,
   EMOTION_META,
@@ -41,43 +44,34 @@ import {
 import { calculateAge, type ChildListItem } from '@/api/child';
 import { pointsApi } from '@/api/points';
 import { alert as dialog } from '@/store/useDialogStore';
+import { useActivityLogStore } from '@/store/useActivityLogStore';
 import { SkeletonCard } from '@/components/common/Skeleton';
 import { PageLoading } from '@/components/common/PageLoading';
 import { AlertBanner } from '@/components/common/AlertBanner';
 import { useAchievementWatcher } from '@/hooks/useAchievementWatcher';
 import { AchievementUnlockModal } from '@/components/common/AchievementUnlockModal';
 import { useWeeklyReportStore } from '@/pages/WeeklyReport/store';
+import { useSessionList } from '@/pages/Chat/hooks/useSessionList';
+import { useMessages } from '@/pages/Chat/hooks/useMessages';
+import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
+import { formatToday, formatDateParam } from '@/utils/homeUtils';
 
 const TABS = [
+  { key: 'growth', label: '成长档案', icon: '🌱', route: '/growth' },
   { key: 'today-checkin', label: '今日打卡', icon: '📋', route: '/habits' },
   { key: 'emotion', label: '情绪日记', icon: '📖', route: '/emotion' },
   { key: 'weekly', label: '周报', icon: '📊', route: '/reports/weekly' },
+  { key: 'weekly-history', label: '历史周报', icon: '📜', route: '/reports/history' },
   { key: 'medal', label: '勋章墙', icon: '🏅', route: '/MedalWall' },
 ];
 
-const formatToday = () => {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const w = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
-  return `${y}年${m}月${day}日 ${w}`;
-};
-
-const formatDateParam = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
-};
-
-// ========== 环形进度条 ==========
+// ========== 环形进度条（SVG 实现，跨平台一致）==========
 function RingProgress({
   progress,
   size = 92,
   strokeWidth = 8,
-  trackColor = '#E5E7EB',
-  color = '#007AFF',
+  trackColor = palette.border.default,
+  color = palette.calm,
   centerText,
   subText,
 }: {
@@ -89,59 +83,37 @@ function RingProgress({
   centerText: string;
   subText?: string;
 }) {
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - Math.max(0, Math.min(1, progress)));
+  const r = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * r;
+  const clampedProgress = Math.max(0, Math.min(1, progress));
+  const strokeDashoffset = circumference * (1 - clampedProgress);
 
-  if (Platform.OS === 'web') {
-    const r = radius;
-    return (
-      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={trackColor}
-            strokeWidth={strokeWidth}
-            fill="none"
-          />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={color}
-            strokeWidth={strokeWidth}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          />
-        </svg>
-        <View style={styles.ringCenter}>
-          <Text style={styles.ringText}>{centerText}</Text>
-          {subText ? <Text style={styles.ringSubText}>{subText}</Text> : null}
-        </View>
-      </View>
-    );
-  }
-
-  // 原生：用 View 模拟（用 Animated 平滑转动）
   return (
-    <View style={{ width: size, height: size }}>
-      <View
-        style={[
-          styles.ringHalf,
-          {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            borderWidth: strokeWidth,
-            borderColor: trackColor,
-          },
-        ]}
-      />
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size}>
+        {/* 背景轨道 */}
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={trackColor}
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        {/* 进度弧 */}
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
       <View style={[styles.ringCenter, { width: size, height: size }]}>
         <Text style={styles.ringText}>{centerText}</Text>
         {subText ? <Text style={styles.ringSubText}>{subText}</Text> : null}
@@ -167,6 +139,92 @@ function buildDeviceSummary(d: any): DeviceSummary | null {
     battery: typeof d.battery === 'number' ? d.battery : undefined,
     modeLabel: `${guessDeviceMode(d)} · 习惯教练`,
   };
+}
+
+// ============ 子组件：今日主动沟通提示 ============
+/**
+ * 「活人感」——家长应该看到"今天小智主动问候了 N 次"
+ * 即使是 0 次也展示，让家长感知到「主动沟通」这条线索。
+ */
+function ProactiveHint({ childId }: { childId: number | null }) {
+  const byChild = useActivityLogStore((s) => s.byChild);
+  if (childId == null) return null;
+  const list = byChild[childId] ?? [];
+  const todayKey = (() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  })();
+  const count = list.filter((e) => e.at.startsWith(todayKey)).length;
+  return (
+    <Text style={styles.proactiveHint}>
+      📣 今天小智主动问候了 {count} 次
+    </Text>
+  );
+}
+
+// ============ 子组件：童言无忌预览 ============
+function QuotesPreview({ childId }: { childId: number | null }) {
+  const { list: sessionList } = useSessionList(childId);
+  const latestSessionId = sessionList[0]?.id ?? null;
+  const { messages: latestMessages } = useMessages(latestSessionId, childId);
+  const { byChild: quotesByChild, hydrate: hydrateQuotes } = useFavoriteQuoteStore();
+
+  // 进入页面时拉取收藏（用于标记的实时同步）
+  React.useEffect(() => {
+    hydrateQuotes();
+  }, [hydrateQuotes]);
+
+  const favoriteQuotes = React.useMemo(() => {
+    if (!childId) return [];
+    return (quotesByChild[childId] ?? [])
+      .slice()
+      .sort((a, b) => (a.markedAt < b.markedAt ? 1 : -1));
+  }, [quotesByChild, childId]);
+
+  const previewMessages = React.useMemo(
+    () => (latestMessages ?? []).slice(-2).reverse(),
+    [latestMessages],
+  );
+
+  if (favoriteQuotes.length === 0 && previewMessages.length === 0) {
+    return (
+      <View style={styles.quotesEmpty}>
+        <Text style={styles.quotesEmptyEmoji}>🌱</Text>
+        <Text style={styles.quotesEmptyText}>今天还没和小智说悄悄话</Text>
+        <Text style={styles.quotesEmptySub}>聊聊天，有趣对话会出现在这里 ✨</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      {favoriteQuotes.slice(0, 2).map((q) => (
+        <View key={q.id} style={styles.quoteRow}>
+          <Text style={styles.quoteEmoji}>❤️</Text>
+          <Text style={styles.quoteContent} numberOfLines={2}>"{q.content}"</Text>
+        </View>
+      ))}
+      {previewMessages.map((m) => {
+        const isKid = m.role === 'user';
+        return (
+          <View
+            key={m.id}
+            style={[styles.bubbleRow, isKid ? styles.bubbleKid : styles.bubbleAi]}
+          >
+            <View style={[styles.bubble, isKid ? styles.bubbleKidBg : styles.bubbleAiBg]}>
+              <Text style={[styles.bubbleText, isKid ? styles.bubbleKidText : styles.bubbleAiText]}>
+                {isKid ? '👶 ' : '🧸 '}
+                {m.content}
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
 }
 
 export default function HomeScreen() {
@@ -350,7 +408,7 @@ export default function HomeScreen() {
   }, [currentChild, router]);
 
   const goAlerts = useCallback(() => {
-    if (currentChild) router.push('/alerts' as any);
+    if (currentChild) router.push('/alerts/center' as any);
   }, [currentChild, router]);
 
   const habitProgress = useMemo(() => {
@@ -374,10 +432,15 @@ export default function HomeScreen() {
   if (!isLoggedIn) {
     return (
       <View style={styles.fullCenter}>
-        <Text style={styles.emptyEmoji}>🔐</Text>
-        <Text style={styles.emptyText}>请先登录查看孩子的今日概况</Text>
+        <View style={styles.emptyIconCircle}>
+          <Text style={styles.emptyEmoji}>🤖</Text>
+        </View>
+        <Text style={styles.emptyTitle}>欢迎来到小智的世界</Text>
+        <Text style={styles.emptyText}>
+          登录后，和孩子一起开启温暖的成长之旅吧
+        </Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={navigateLogin}>
-          <Text style={styles.primaryBtnText}>去登录</Text>
+          <Text style={styles.primaryBtnText}>开始旅程</Text>
         </TouchableOpacity>
       </View>
     );
@@ -387,14 +450,18 @@ export default function HomeScreen() {
   if (children.length === 0 && !loading) {
     return (
       <View style={styles.fullCenter}>
-        <Text style={styles.emptyEmoji}>👶</Text>
-        <Text style={styles.emptyText}>还没有添加任何孩子</Text>
-        <Text style={styles.emptySubText}>添加孩子后即可查看今日概况</Text>
+        <View style={styles.emptyIconCircle}>
+          <Text style={styles.emptyEmoji}>👶</Text>
+        </View>
+        <Text style={styles.emptyTitle}>还没有添加小宝贝</Text>
+        <Text style={styles.emptySubText}>
+          添加孩子后，小智就能陪伴他/她成长啦
+        </Text>
         <TouchableOpacity
           style={styles.primaryBtn}
           onPress={() => router.push('/ChildManage')}
         >
-          <Text style={styles.primaryBtnText}>添加孩子</Text>
+          <Text style={styles.primaryBtnText}>✨ 添加孩子</Text>
         </TouchableOpacity>
       </View>
     );
@@ -500,8 +567,8 @@ export default function HomeScreen() {
                   {ageLabel || '未填生日'}
                 </Text>
               </View>
-              <TouchableOpacity onPress={goProfile} hitSlop={8}>
-                <Text style={styles.detailLink}>详情 ›</Text>
+              <TouchableOpacity onPress={() => router.push('/growth')} hitSlop={8}>
+                <Text style={styles.detailLink}>成长档案 ›</Text>
               </TouchableOpacity>
             </View>
             <Text style={styles.todayDate}>{formatToday()}</Text>
@@ -512,8 +579,8 @@ export default function HomeScreen() {
             <View style={styles.statItem}>
               <RingProgress
                 progress={habitProgress}
-                color="#007AFF"
-                trackColor="#E6F0FF"
+                color={palette.calm}
+                trackColor={palette.calmLight}
                 centerText={
                   habitSummary
                     ? `${habitSummary.completedCount}/${habitSummary.totalDue}`
@@ -571,11 +638,26 @@ export default function HomeScreen() {
         {/* ====== 预警横幅（统一组件：与我的页面、详情页共用同一 store） ====== */}
         <AlertBanner />
 
-        {/* ====== 快捷入口 ====== */}
+        {/* ====== 快捷入口（卡片式设计）=====*/}
         <View style={styles.quickGrid}>
           {TABS.map((t) => {
             // 周报有未读 → 显示红点
             const showBadge = t.key === 'weekly' && weeklyHasUnread;
+            // 打卡进度
+            const isHabit = t.key === 'today-checkin';
+            // 情绪状态
+            const isEmotion = t.key === 'emotion';
+            const hasEmotion = !!emotion;
+
+            // 卡片背景色
+            const cardBgMap: Record<string, string> = {
+              'today-checkin': '#FFF7F0',
+              'emotion': hasEmotion ? '#F0F7FF' : '#FFF7E8',
+              'weekly': '#F5F0FF',
+              'medal': '#F0FFF7',
+            };
+            const cardBg = cardBgMap[t.key] || '#F8F8F8';
+
             return (
               <TouchableOpacity
                 key={t.key}
@@ -589,17 +671,76 @@ export default function HomeScreen() {
                     markReadWeekly(currentChild.id);
                   }
                 }}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
               >
-                <View style={styles.quickIconWrap}>
+                <View style={[styles.quickIconWrap, { backgroundColor: cardBg }]}>
                   <Text style={styles.quickIcon}>{t.icon}</Text>
                   {showBadge ? <View style={styles.quickBadge} /> : null}
                 </View>
                 <Text style={styles.quickLabel}>{t.label}</Text>
+
+                {/* 打卡进度条 */}
+                {isHabit && habitSummary && habitSummary.totalDue > 0 && (
+                  <View style={styles.quickProgress}>
+                    <View
+                      style={[
+                        styles.quickProgressFill,
+                        {
+                          width: `${habitProgress * 100}%`,
+                          backgroundColor: habitProgress >= 1 ? palette.success : palette.brand,
+                        },
+                      ]}
+                    />
+                  </View>
+                )}
+                {isHabit && habitSummary && (
+                  <Text style={styles.quickSubLabel}>
+                    {habitSummary.completedCount}/{habitSummary.totalDue} 完成
+                  </Text>
+                )}
+
+                {/* 情绪状态 */}
+                {isEmotion && (
+                  <Text style={styles.quickSubLabel}>
+                    {hasEmotion ? '已记录' : '点击记录'}
+                  </Text>
+                )}
+
+                {/* 周报状态 */}
+                {t.key === 'weekly' && (
+                  <Text style={styles.quickSubLabel}>
+                    {weeklyHasUnread ? '有新周报' : '查看历史'}
+                  </Text>
+                )}
+
+                {/* 勋章状态 */}
+                {t.key === 'medal' && (
+                  <Text style={styles.quickSubLabel}>我的勋章</Text>
+                )}
               </TouchableOpacity>
             );
           })}
         </View>
+
+        {/* ====== P0-2 电量预警条（顶部常驻提醒）====== */}
+        {device && device.isOnline && typeof device.battery === 'number' && device.battery > 0 && device.battery <= 30 ? (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => router.push('/DeviceBind')}
+            style={[
+              styles.batteryAlertBar,
+              device.battery <= 20 ? styles.batteryAlertBarDanger : styles.batteryAlertBarWarn,
+            ]}
+          >
+            <Text style={styles.batteryAlertEmoji}>🔋</Text>
+            <Text style={styles.batteryAlertText}>
+              {device.battery <= 20
+                ? `小智电量仅剩 ${device.battery}%，请尽快充电！`
+                : `小智电量偏低（${device.battery}%），记得抽空充电哦`}
+            </Text>
+            <Text style={styles.batteryAlertArrow}>›</Text>
+          </TouchableOpacity>
+        ) : null}
 
         {/* ====== 设备状态卡片 ====== */}
         {device ? (
@@ -616,12 +757,12 @@ export default function HomeScreen() {
                 <View
                   style={[
                     styles.onlineDot,
-                    { backgroundColor: device.isOnline ? '#34C759' : '#FF3B30' },
+                    { backgroundColor: device.isOnline ? palette.success : palette.danger },
                   ]}
                 />
                 <Text style={[
                   styles.onlineText,
-                  { color: device.isOnline ? '#34C759' : '#FF3B30' }
+                  { color: device.isOnline ? palette.success : palette.danger }
                 ]}>
                   {device.isOnline ? '在线' : '离线'}
                 </Text>
@@ -642,10 +783,22 @@ export default function HomeScreen() {
           </TouchableOpacity>
         ) : null}
 
+        {/* ====== P0-4 主动沟通提示 ====== */}
+        <View style={styles.proactiveHintBox}>
+          <ProactiveHint childId={currentChild?.id ?? null} />
+        </View>
+
+        {/* ====== P0-3 童言无忌预览 ====== */}
+        <View style={styles.quotesSection}>
+          <Text style={styles.quotesSectionTitle}>❤️ 童言无忌 · 今天小明说了啥？</Text>
+          <View style={styles.quotesCard}>
+            <QuotesPreview childId={currentChild?.id ?? null} />
+          </View>
+        </View>
+
         <View style={{ height: 24 }} />
       </ScrollView>
 
-      {/* ====== 儿童切换下拉 ====== */}
       <Modal
         visible={switcherOpen}
         transparent
@@ -716,374 +869,3 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F4F7' },
-  scroll: { paddingBottom: 24 },
-
-  fullCenter: {
-    flex: 1,
-    backgroundColor: '#F2F4F7',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  emptyEmoji: { fontSize: 64, marginBottom: 16 },
-  emptyText: { fontSize: 16, color: '#0F172A', marginBottom: 6, fontWeight: '600' },
-  emptySubText: { fontSize: 14, color: '#6B7280', marginBottom: 24 },
-  primaryBtn: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 10,
-  },
-  primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-
-  // ===== App Bar =====
-  appBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 12,
-    backgroundColor: '#F2F4F7',
-  },
-  appBarLeft: { flexDirection: 'row', alignItems: 'center' },
-  logo: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#007AFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoText: { fontSize: 18 },
-  appName: { fontSize: 17, fontWeight: '700', marginLeft: 6, color: '#0F172A' },
-
-  childSwitcher: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#fff',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    marginHorizontal: 8,
-    maxWidth: 180,
-    ...Platform.select({
-      web: { boxShadow: '0 1px 4px rgba(15, 23, 42, 0.08)' },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.06,
-        shadowRadius: 2,
-        elevation: 1,
-      },
-    }),
-  },
-  childSwitcherName: {
-    fontSize: 14,
-    color: '#0F172A',
-    fontWeight: '600',
-    maxWidth: 130,
-  },
-  childSwitcherArrow: {
-    fontSize: 10,
-    color: '#6B7280',
-    marginLeft: 6,
-  },
-
-  appBarRight: { flexDirection: 'row', alignItems: 'center' },
-  bellBtn: { padding: 4, marginRight: 8, position: 'relative' },
-  bellIcon: { fontSize: 22 },
-  bellBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#FF3B30',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  userAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#FF9500',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  userAvatarText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-
-  // ===== 今日概况 =====
-  todayCard: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 16,
-    padding: 16,
-    ...Platform.select({
-      web: { boxShadow: '0 6px 20px rgba(15, 23, 42, 0.06)' },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 12,
-        elevation: 3,
-      },
-    }),
-  },
-  todayHeader: { marginBottom: 16 },
-  childRow: { flexDirection: 'row', alignItems: 'center' },
-  childAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFF1E8',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  childAvatarEmoji: { fontSize: 22 },
-  childName: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
-  childMeta: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  detailLink: { fontSize: 13, color: '#007AFF', fontWeight: '500' },
-  todayDate: {
-    fontSize: 12,
-    color: '#9AA3B2',
-    marginTop: 6,
-    textAlign: 'right',
-  },
-
-  todayStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 8,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statDivider: {
-    width: 1,
-    height: 50,
-    backgroundColor: '#E5E7EB',
-  },
-  statLabel: {
-    fontSize: 11,
-    color: '#9AA3B2',
-    marginTop: 6,
-  },
-
-  ringHalf: { position: 'absolute' },
-  ringCenter: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ringText: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
-  ringSubText: { fontSize: 10, color: '#9AA3B2', marginTop: 1 },
-
-  emotionEmoji: {
-    fontSize: 28,
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    textAlign: 'center',
-    lineHeight: 52,
-  },
-  emotionEmpty: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#F3F4F6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emotionEmptyEmoji: { fontSize: 26 },
-  emotionLabel: {
-    fontSize: 14,
-    color: '#0F172A',
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  tapHint: {
-    fontSize: 10,
-    color: '#007AFF',
-    marginTop: 2,
-  },
-
-  pointsEmoji: { fontSize: 28, marginBottom: 4 },
-  pointsValue: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FF9500',
-  },
-
-  // ===== 快捷入口 =====
-  quickGrid: {
-    flexDirection: 'row',
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderRadius: 16,
-    padding: 8,
-    ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)' },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        elevation: 2,
-      },
-    }),
-  },
-  quickItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  quickIconWrap: {
-    position: 'relative',
-  },
-  quickBadge: {
-    position: 'absolute',
-    top: -2,
-    right: -6,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FF3B30',
-    borderWidth: 1.5,
-    borderColor: '#fff',
-  },
-  quickIcon: { fontSize: 28, marginBottom: 4 },
-  quickLabel: { fontSize: 12, color: '#0F172A' },
-
-  // ===== 设备卡 =====
-  deviceCard: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 12,
-    borderRadius: 16,
-    padding: 14,
-    position: 'relative',
-    ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)' },
-      default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-        elevation: 2,
-      },
-    }),
-  },
-  deviceHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  deviceTitleRow: { flexDirection: 'row', alignItems: 'center' },
-  deviceName: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
-  deviceStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  onlineDot: { width: 8, height: 8, borderRadius: 4, marginRight: 4 },
-  onlineText: { fontSize: 12, fontWeight: '500' },
-  deviceArrow: {
-    position: 'absolute',
-    right: 0,
-    top: 14,
-    fontSize: 18,
-    color: '#9AA3B2',
-  },
-  deviceBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  deviceBadge: {
-    backgroundColor: '#E8F2FF',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  deviceBadgeText: { fontSize: 12, color: '#007AFF', fontWeight: '600' },
-  batteryRow: { flexDirection: 'row', alignItems: 'center' },
-  batteryIcon: { fontSize: 14, marginRight: 4 },
-  batteryText: { fontSize: 13, color: '#0F172A', fontWeight: '600' },
-
-  // ===== 切换面板 =====
-  modalMask: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'flex-end',
-  },
-  switcherSheet: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 24,
-  },
-  switcherHandle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#E5E7EB',
-    marginVertical: 8,
-  },
-  switcherTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0F172A',
-    paddingVertical: 12,
-  },
-  switcherRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    borderRadius: 10,
-  },
-  switcherRowActive: { backgroundColor: '#E8F2FF' },
-  switcherAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FFF1E8',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  switcherAvatarText: { fontSize: 16, fontWeight: '600', color: '#FF9500' },
-  switcherName: { fontSize: 15, color: '#0F172A', fontWeight: '600' },
-  switcherMeta: { fontSize: 12, color: '#9AA3B2', marginTop: 2 },
-  switcherCheck: { fontSize: 18, color: '#007AFF', fontWeight: '700' },
-  switcherAdd: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    marginTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-  },
-  switcherAddIcon: {
-    fontSize: 18,
-    color: '#007AFF',
-    marginRight: 6,
-    fontWeight: '700',
-  },
-  switcherAddText: { fontSize: 14, color: '#007AFF', fontWeight: '600' },
-});

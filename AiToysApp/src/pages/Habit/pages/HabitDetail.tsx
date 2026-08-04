@@ -324,15 +324,38 @@ export default function HabitDetail() {
   if (!habit) {
     return (
       <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={handleBack}
+            hitSlop={10}
+            style={styles.headerIcon}
+          >
+            <Text style={styles.headerBack}>‹</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>习惯详情</Text>
+          <View style={{ width: 32 }} />
+        </View>
         <View style={styles.emptyWrap}>
-          <Text style={styles.emptyEmoji}>🤔</Text>
-          <Text style={styles.emptyText}>未找到该习惯</Text>
+          <View style={styles.emptyIconCircle}>
+            <Text style={styles.emptyEmoji}>🌱</Text>
+          </View>
+          <Text style={styles.emptyTitle}>小智还在等小明的好习惯</Text>
+          <Text style={styles.emptyText}>
+            帮孩子设定一个小目标，一起见证成长的力量吧！
+          </Text>
           <TouchableOpacity
             style={styles.emptyBtn}
+            onPress={() => router.push('/habit/task/wizard' as any)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.emptyBtnText}>✨ 创建第一个习惯</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.emptyBtnSecondary}
             onPress={handleBack}
             activeOpacity={0.8}
           >
-            <Text style={styles.emptyBtnText}>返回</Text>
+            <Text style={styles.emptyBtnSecondaryText}>返回</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -827,21 +850,48 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
-  emptyEmoji: { fontSize: 48, marginBottom: spacing.md },
+  emptyIconCircle: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: palette.brandLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+  },
+  emptyEmoji: { fontSize: 56 },
+  emptyTitle: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+    marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
   emptyText: {
-    fontSize: fontSize.base,
+    fontSize: fontSize.md,
     color: palette.text.secondary,
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
+    textAlign: 'center',
+    lineHeight: 24,
   },
   emptyBtn: {
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     backgroundColor: palette.brand,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
+    marginBottom: spacing.sm,
   },
   emptyBtnText: {
     color: '#fff',
-    fontSize: fontSize.base,
+    fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
+  },
+  emptyBtnSecondary: {
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+  },
+  emptyBtnSecondaryText: {
+    color: palette.text.secondary,
+    fontSize: fontSize.md,
   },
 });

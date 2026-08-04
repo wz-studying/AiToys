@@ -15,8 +15,17 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { getSyncClient } from './syncClient';
 import { useSyncStore } from '@/store/useSyncStore';
-import { useDeviceStore } from '@/store/useDeviceStoreV2';
+import { useDeviceStore } from '@/store/useDeviceStore';
+import { useActivityLogStore } from '@/store/useActivityLogStore';
+import { useChildStore } from '@/store/useChildStore';
 import { useAuthStore } from '@/store/useAuthStore';
+import {
+  notifyDeviceLowBattery,
+  notifyDeviceOffline,
+  notifyMedalUnlocked,
+  notifyHabitCompleted,
+  notifyFunnyQuote,
+} from '@/services/notification/notifiers';
 import { toast } from '@/store/useToastStore';
 import { haptic } from '@/utils/haptic';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
@@ -41,25 +50,50 @@ export function SyncHost() {
     // ============ 设备状态变化 ============
     const offDevice = client.on('device:status', (event) => {
       const p = event.payload || {};
+      const isOnline = p.status === 'online';
       const cur = useDeviceStore.getState();
-      cur.setDeviceStatus(p.status === 'online' ? 'online' : 'offline', cur.batteryLevel);
+      const prevOnline = cur.currentDevice?.isOnline === 1;
+      cur.setDeviceStatus({ isOnline, battery: cur.currentDevice?.battery });
+      // ===== 任务规范：推送真实通知（边沿：在线 → 离线）=====
+      if (prevOnline && !isOnline) {
+        void notifyDeviceOffline();
+      }
     });
 
     const offBattery = client.on('device:battery', (event) => {
       const p = event.payload || {};
+      const battery = typeof p.battery === 'number' ? p.battery : 0;
       const cur = useDeviceStore.getState();
-      const status = p.battery <= 5 ? 'offline' : 'online';
-      cur.setDeviceStatus(status, p.battery);
-      if (p.battery <= 15) {
-        toast.warning('设备电量低', `电量仅剩 ${p.battery}%`);
+      const prevBattery = cur.currentDevice?.battery;
+      cur.setDeviceStatus({ battery });
+      // ===== 任务规范：推送真实通知 =====
+      // 边沿检测：仅在"刚跨过低电阈值"时通知，避免重复
+      if (
+        typeof prevBattery === 'number' &&
+        prevBattery > 20 &&
+        battery <= 20
+      ) {
+        void notifyDeviceLowBattery({ battery });
+      }
+      if (battery <= 20) {
+        toast.warning('设备电量低', `电量仅剩 ${battery}%`);
         haptic.warning();
       }
     });
 
     const offActivity = client.on('device:activity', (event) => {
       const p = event.payload || {};
-      // 可扩展：写入 useDeviceStore.activity
-      if (__DEV__) console.log('[sync] device activity:', p.activity);
+      const activity = typeof p.activity === 'string' ? p.activity : '';
+      if (activity) {
+        useDeviceStore.getState().setDeviceActivity(activity);
+        // ===== 任务规范：记录"小智主动沟通日志" =====
+        // 只在主动型动作（问候/聊天/讲故事等）入库；待机/睡眠不计入
+        const childId = useChildStore.getState().currentChild?.id;
+        if (childId != null) {
+          useActivityLogStore.getState().record(childId, activity);
+        }
+      }
+      if (__DEV__) console.log('[sync] device activity:', activity);
     });
 
     // ============ 习惯完成 ============
@@ -78,6 +112,17 @@ export function SyncHost() {
       // 3) Toast 提示
       toast.success('🎉 习惯已完成', `${p.childName || '孩子'} 完成了「${p.habitName}」`);
       haptic.success();
+      // 4) ===== 任务规范：推送真实通知 =====
+      if (p.habitId && p.habitName) {
+        void notifyHabitCompleted({
+          habitId: String(p.habitId),
+          habitName: p.habitName,
+          habitIcon: p.habitIcon,
+          childName: p.childName || '孩子',
+          points: p.points,
+          streak: p.streak,
+        });
+      }
     });
 
     const offHabitCreated = client.on('habit:created', () => {
@@ -102,6 +147,13 @@ export function SyncHost() {
       toast.success('🏆 获得勋章', p.reason || '解锁新勋章');
       haptic.success();
       useSyncStore.getState().refreshHabits();
+      // ===== 任务规范：推送真实通知 =====
+      const childName = useChildStore.getState().currentChild?.name;
+      void notifyMedalUnlocked({
+        medalId: p.medalId ?? '',
+        medalName: p.reason || '新勋章',
+        childName: childName || '孩子',
+      });
     });
 
     const offPoints = client.on('points:changed', () => {

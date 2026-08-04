@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"aitoys/aitoysapi/hub"
+
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 )
@@ -42,6 +44,11 @@ type incomingMsg struct {
 	Payload json.RawMessage `json:"payload,omitempty"`
 }
 
+// subscribePayload 客户端订阅消息 payload
+type subscribePayload struct {
+	UserID int64 `json:"userId"`
+}
+
 // ServeWs 将 HTTP 连接升级为 WebSocket，开始读/写 pump
 func (h *SyncHandler) ServeWs(c *gin.Context) {
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
@@ -51,8 +58,9 @@ func (h *SyncHandler) ServeWs(c *gin.Context) {
 	}
 
 	sess := &wsSession{
-		conn: conn,
-		done: make(chan struct{}),
+		conn:   conn,
+		done:   make(chan struct{}),
+		userID: 0, // 初始为 0，收到 subscribe 后更新
 	}
 
 	go sess.writePump()
@@ -60,16 +68,20 @@ func (h *SyncHandler) ServeWs(c *gin.Context) {
 
 	// readPump 退出后 cleanup
 	close(sess.done)
+	if sess.userID > 0 {
+		hub.GetHub().Unregister(sess.userID)
+	}
 	conn.Close()
 }
 
 // wsSession WebSocket 连接会话状态
 type wsSession struct {
-	conn *websocket.Conn
-	done chan struct{}
+	conn   *websocket.Conn
+	done   chan struct{}
+	userID int64 // 订阅的用户 ID
 }
 
-// readPump 处理客户端消息：ping→pong；超时/异常时退出
+// readPump 处理客户端消息：ping→pong / subscribe→注册 Hub
 func (s *wsSession) readPump() {
 	defer func() {
 		if r := recover(); r != nil {
@@ -100,8 +112,22 @@ func (s *wsSession) readPump() {
 		switch msg.Type {
 		case "ping":
 			s.writePong()
-		// 未来扩展：客户端主动订阅 childId 等
-		// case "subscribe": ...
+
+		case "subscribe":
+			// 客户端上报自己的 userId，注册到 Hub
+			var sub subscribePayload
+			if err := json.Unmarshal(msg.Payload, &sub); err != nil {
+				log.Printf("[sync] subscribe payload parse error: %v", err)
+				continue
+			}
+			if sub.UserID <= 0 {
+				log.Printf("[sync] invalid userId: %d", sub.UserID)
+				continue
+			}
+			s.userID = sub.UserID
+			hub.GetHub().Register(sub.UserID, s.conn)
+			log.Printf("[sync] user %d subscribed", sub.UserID)
+
 		default:
 			log.Printf("[sync] unknown msg type: %s", msg.Type)
 		}
@@ -109,7 +135,7 @@ func (s *wsSession) readPump() {
 }
 
 // writePump 处理服务端主动推送（心跳 + 业务事件）
-// 当前仅心跳，每 30s 发一次 ping；业务推送通过 broadcastCh 注入
+// 心跳走 conn.WriteMessage；业务事件走 Hub send channel
 func (s *wsSession) writePump() {
 	defer func() {
 		if r := recover(); r != nil {
@@ -120,15 +146,43 @@ func (s *wsSession) writePump() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
+	// Hub send channel（收到 subscribe 后会写入 session）
+	var sendCh <-chan []byte
+
 	for {
 		select {
 		case <-s.done:
 			return
+
 		case <-ticker.C:
 			s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
 			if err := s.conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				log.Printf("[sync] heartbeat write failed: %v", err)
 				return
+			}
+
+		case msg, ok := <-sendCh:
+			// Hub send channel 未设置（userID==0），跳过
+			if sendCh == nil {
+				continue
+			}
+			if !ok {
+				// channel 已关闭
+				return
+			}
+			s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+			if err := s.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
+				log.Printf("[sync] business msg write failed: %v", err)
+				return
+			}
+
+		default:
+			// 每轮检查是否刚收到 subscribe（userID 变为非 0）
+			if sendCh == nil && s.userID > 0 {
+				if ch, ok := hub.GetHub().GetSendChan(s.userID); ok {
+					sendCh = ch
+					log.Printf("[sync] writePump attached to user %d", s.userID)
+				}
 			}
 		}
 	}

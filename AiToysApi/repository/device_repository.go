@@ -303,6 +303,34 @@ func (r *DeviceRepository) UpdateMode(ctx context.Context, id int64, mode entity
 		Updates(updates).Error
 }
 
+// UpdateBattery 更新设备电量
+func (r *DeviceRepository) UpdateBattery(ctx context.Context, id int64, battery int, operatorID *int64) error {
+	updates := map[string]interface{}{
+		"battery":    battery,
+		"updated_at": time.Now(),
+	}
+	if operatorID != nil {
+		updates["updated_by"] = *operatorID
+	}
+	return r.db.WithContext(ctx).
+		Model(&entity.DeviceDOEntity{}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		Updates(updates).Error
+}
+
+// UpdateActivity 更新设备当前动作（存入 ext_data JSONB，不持久化到独立字段）
+func (r *DeviceRepository) UpdateActivity(ctx context.Context, id int64, activity string) error {
+	return r.db.WithContext(ctx).
+		Exec(
+			`UPDATE devices
+			 SET ext_data = ext_data || ?::jsonb, updated_at = ?
+			 WHERE id = ? AND deleted_at IS NULL`,
+			`{"current_activity": "`+activity+`"}`,
+			time.Now(),
+			id,
+		).Error
+}
+
 // UpdateVisionSettings 更新视觉设置
 func (r *DeviceRepository) UpdateVisionSettings(ctx context.Context, id int64, settings *VisionSettings, operatorID *int64) error {
 	updates := map[string]interface{}{

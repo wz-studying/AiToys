@@ -16,7 +16,7 @@
  *  - completedAt     ↔ habit_record.finish_time
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { habitStyles } from '../styles';
@@ -68,6 +68,8 @@ export const TaskItem = React.memo(function TaskItem({
   checking,
 }: Props) {
   const router = useRouter();
+  const [pressed, setPressed] = useState(false);
+
   const handleCardPress = () => {
     if (taskId == null) return;
     router.push(`/habit/detail/${taskId}` as any);
@@ -77,7 +79,13 @@ export const TaskItem = React.memo(function TaskItem({
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={handleCardPress}
-      style={habitStyles.taskCard}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[
+        habitStyles.taskCard,
+        pressed && habitStyles.taskCardPressed,
+        isCompleted && habitStyles.taskCardCompleted,
+      ]}
     >
       {/* 图标 */}
       <View style={habitStyles.taskIconWrap}>
@@ -107,7 +115,7 @@ export const TaskItem = React.memo(function TaskItem({
           <View>
             <View style={habitStyles.taskStatusDone}>
               <Text style={{ fontSize: 16 }}>✅</Text>
-              <Text style={habitStyles.taskStatusDoneText}>已完成</Text>
+              <Text style={habitStyles.taskStatusDoneText}>完成啦</Text>
             </View>
             {!!completedAt && (
               <Text style={habitStyles.taskStatusDoneTime}>
@@ -117,7 +125,7 @@ export const TaskItem = React.memo(function TaskItem({
           </View>
         ) : (
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={habitStyles.taskPendingText}>⏳ 待完成</Text>
+            <Text style={habitStyles.taskPendingText}>小目标</Text>
             <TouchableOpacity
               style={[
                 habitStyles.taskCheckinBtn,
@@ -128,7 +136,7 @@ export const TaskItem = React.memo(function TaskItem({
               disabled={checking}
             >
               <Text style={habitStyles.taskCheckinBtnText}>
-                {checking ? '打卡中…' : '我完成啦！'}
+                {checking ? '打卡中…' : '打卡 ✨'}
               </Text>
             </TouchableOpacity>
           </View>

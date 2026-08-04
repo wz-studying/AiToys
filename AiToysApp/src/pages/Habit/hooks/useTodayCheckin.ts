@@ -34,7 +34,7 @@ export interface UseTodayCheckinResult {
 
 export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult {
   const [data, setData] = useState<TodayCheckin | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // 初始 true 已在 constructor 阶段设定
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const currentChild = useChildStore((s) => s.currentChild);
@@ -47,6 +47,8 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
         setError(false);
       } catch {
         setError(true);
+      } finally {
+        setLoading(false);
       }
     },
     [childId],
@@ -59,8 +61,7 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
   }, [load]);
 
   useEffect(() => {
-    setLoading(true);
-    load(true).finally(() => setLoading(false));
+    void load(true);
   }, [load]);
 
   const submitCheckin = useCallback(

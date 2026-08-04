@@ -13,7 +13,7 @@
  *  - 进度数据：completionRate = COUNT(DISTINCT is_finish=true) / COUNT(DISTINCT task_id)
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -22,6 +22,8 @@ import {
   TouchableOpacity,
   Modal,
   Pressable,
+  Animated,
+  Easing,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { habitStyles } from '../styles';
@@ -103,6 +105,34 @@ function ChangeBadge({
 }
 
 /**
+ * 积分数字滚动动画
+ * 打卡加分后，数字从旧值平滑过渡到新值
+ */
+function AnimatedNumberDisplay({ value, style }: { value: number; style?: any }) {
+  const animValue = useRef(new Animated.Value(0)).current;
+  const displayRef = useRef(value);
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    if (value === displayRef.current) return;
+    animValue.setValue(displayRef.current);
+    const listener = animValue.addListener(({ value: v }) => {
+      displayRef.current = Math.round(v);
+      setDisplay(Math.round(v));
+    });
+    Animated.timing(animValue, {
+      toValue: value,
+      duration: 500,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start(() => animValue.removeListener(listener));
+    return () => animValue.removeListener(listener);
+  }, [value, animValue]);
+
+  return <Text style={[style]}>{formatPoints(display)}</Text>;
+}
+
+/**
  * 激励文案（任务规范 #4）
  * 仅当本周对比上周有数据时才显示
  */
@@ -142,8 +172,14 @@ export function TodayTab({ childId }: TodayTabProps) {
   const { markHabitAlertsResolved } = useAlertStore();
   const { showPoints } = useFloatingPoints();
   const { data, loading, refreshing, refresh, submitCheckin } = useTodayCheckin(childId);
+
   const [submittingId, setSubmittingId] = useState<number | null>(null);
   const [emotionModalOpen, setEmotionModalOpen] = useState(false);
+
+  // ===== 进度数据（内联计算，避免条件性 hooks） =====
+  const completed = data?.completedCount ?? 0;
+  const total = data?.totalDue ?? 0;
+  const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
 
   // ===== 统计概览数据 =====
   const { data: monthData } = useMonthCalendar(childId);
@@ -336,10 +372,6 @@ export function TodayTab({ childId }: TodayTabProps) {
     );
   }
 
-  const completed = data?.completedCount ?? 0;
-  const total = data?.totalDue ?? 0;
-  const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
-
   return (
     <View style={habitStyles.container}>
       <ScrollView
@@ -473,28 +505,28 @@ export function TodayTab({ childId }: TodayTabProps) {
         <View style={habitStyles.pointsCard}>
           {/* 顶部：💰 总积分 */}
           <View style={habitStyles.pointsHeader}>
-            <Text style={habitStyles.pointsTitle}>
-              💰 总积分 {formatPoints(totalPoints)} 分
-            </Text>
+            <Text style={habitStyles.pointsTitle}>💰 总积分 </Text>
+            <AnimatedNumberDisplay value={totalPoints} />
+            <Text style={habitStyles.pointsTitle}> 分</Text>
           </View>
           {/* 三标签：可用 / 已使用 / 可兑换 */}
           <View style={habitStyles.pointsTagsRow}>
             <View style={[habitStyles.pointsTag, habitStyles.pointsTagAvailable]}>
               <Text style={habitStyles.pointsTagLabel}>可用</Text>
               <Text style={habitStyles.pointsTagValue}>
-                {formatPoints(availablePoints)} 分
+                <AnimatedNumberDisplay value={availablePoints} /> 分
               </Text>
             </View>
             <View style={[habitStyles.pointsTag, habitStyles.pointsTagUsed]}>
               <Text style={habitStyles.pointsTagLabel}>已使用</Text>
               <Text style={habitStyles.pointsTagValue}>
-                {formatPoints(usedPoints)} 分
+                <AnimatedNumberDisplay value={usedPoints} /> 分
               </Text>
             </View>
             <View style={[habitStyles.pointsTag, habitStyles.pointsTagRedeem]}>
               <Text style={habitStyles.pointsTagLabel}>可兑换</Text>
               <Text style={habitStyles.pointsTagValue}>
-                {formatPoints(availablePoints)} 分
+                <AnimatedNumberDisplay value={availablePoints} /> 分
               </Text>
             </View>
           </View>

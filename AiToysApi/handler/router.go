@@ -131,6 +131,12 @@ func (r *RouterRegister) RegisterRoutes(rg *gin.RouterGroup) {
 		task.GET("/child/:childId/active", r.TaskHandler.GetActiveTasks)
 	}
 
+	// 习惯提醒路由（独立于 /tasks）
+	habit := rg.Group("/habit")
+	{
+		habit.POST("/remind", r.TaskHandler.SendReminder)
+	}
+
 	// 打卡路由
 	record := rg.Group("/records")
 	{

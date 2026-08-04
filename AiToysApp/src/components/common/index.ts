@@ -6,4 +6,4 @@ export { Button } from './Button';
 export { Input } from './Input';
 export { CustomModal as Modal } from './Modal';
 export { Loading } from './Loading';
-export { EmptyState } from './EmptyState';
+// EmptyState removed — unused, replaced by ScenarioEmpty

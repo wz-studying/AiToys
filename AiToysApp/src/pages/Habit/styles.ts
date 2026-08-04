@@ -337,6 +337,16 @@ export const habitStyles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...shadow.light,
   },
+  taskCardPressed: {
+    transform: [{ scale: 0.97 }],
+    opacity: 0.88,
+    ...shadow.card,
+  },
+  taskCardCompleted: {
+    backgroundColor: '#FFFBF0', // 暖金色背景，完成感
+    borderWidth: 1,
+    borderColor: '#FFE0A0',
+  },
   taskIconWrap: {
     width: 44,
     height: 44,
@@ -397,18 +407,20 @@ export const habitStyles = StyleSheet.create({
   },
   taskPendingText: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: palette.brand,
     marginBottom: 4,
+    fontWeight: fontWeight.medium,
   },
   taskCheckinBtn: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
-    borderRadius: radius.button,
+    borderRadius: radius.pill,
     backgroundColor: palette.brand,
+    ...shadow.light,
   },
   taskCheckinBtnText: {
     color: palette.white,
-    fontSize: fontSize.xs,
+    fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
   },
 

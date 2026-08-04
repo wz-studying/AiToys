@@ -118,6 +118,7 @@ export interface PointsProduct {
   icon: string;
   cost: number;
   stock: number;
+  category?: string;
 }
 
 export interface RedeemResult {
@@ -137,13 +138,30 @@ function formatYmd(d: Date): string {
 
 // ===== Mock 生成器 =====
 const MOCK_PRODUCTS: PointsProduct[] = [
-  { id: 1, name: '小玩偶', icon: '🧸', cost: 500, stock: 50 },
-  { id: 2, name: '故事书', icon: '📚', cost: 150, stock: 100 },
-  { id: 3, name: '彩笔套装', icon: '🎨', cost: 300, stock: 80 },
-  { id: 4, name: '特殊勋章', icon: '⭐', cost: 800, stock: 30 },
-  { id: 5, name: '贴纸包', icon: '🌟', cost: 80, stock: 200 },
-  { id: 6, name: '拼图', icon: '🧩', cost: 400, stock: 60 },
+  { id: 1, name: '小玩偶', icon: '🧸', cost: 500, stock: 50, category: 'toy' },
+  { id: 2, name: '故事书', icon: '📚', cost: 150, stock: 100, category: 'book' },
+  { id: 3, name: '彩笔套装', icon: '🎨', cost: 300, stock: 80, category: 'art' },
+  { id: 4, name: '特殊勋章', icon: '⭐', cost: 800, stock: 30, category: 'medal' },
+  { id: 5, name: '贴纸包', icon: '🌟', cost: 80, stock: 200, category: 'toy' },
+  { id: 6, name: '拼图', icon: '🧩', cost: 400, stock: 60, category: 'toy' },
+  { id: 7, name: '儿童手表', icon: '⌚', cost: 2000, stock: 10, category: 'toy' },
+  { id: 8, name: '文具套装', icon: '✏️', cost: 200, stock: 90, category: 'stationery' },
+  { id: 9, name: '儿童背包', icon: '🎒', cost: 600, stock: 40, category: 'toy' },
+  { id: 10, name: '运动装备', icon: '⚽', cost: 450, stock: 35, category: 'sports' },
 ];
+
+// 商品分类配置
+export const PRODUCT_CATEGORIES = {
+  all: { label: '全部', icon: '📋' },
+  toy: { label: '玩具', icon: '🧸' },
+  book: { label: '图书', icon: '📚' },
+  art: { label: '文具', icon: '🎨' },
+  medal: { label: '勋章', icon: '⭐' },
+  stationery: { label: '学习用品', icon: '✏️' },
+  sports: { label: '运动', icon: '⚽' },
+} as const;
+
+export type ProductCategory = keyof typeof PRODUCT_CATEGORIES;
 
 const MOCK_TITLES: Record<PointsType, string[]> = {
   TASK_REWARD: [

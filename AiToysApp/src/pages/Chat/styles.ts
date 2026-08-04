@@ -284,6 +284,10 @@ export const sessionCardStyles = StyleSheet.create({
     color: palette.brand,
     marginLeft: spacing.xs,
   },
+  favDot: {
+    fontSize: fontSize.sm,
+    marginLeft: spacing.xs,
+  },
   previewText: {
     fontSize: fontSize.sm,
     color: palette.text.secondary,

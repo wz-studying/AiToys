@@ -25,11 +25,13 @@ import { toast } from '@/store/useToastStore';
 import { SkeletonList } from '@/components/common/Skeleton';
 import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
 import { commonStyles } from './styles';
-import { pointsApi, type PointsProduct, type PointsRecord } from './api';
+import { pointsApi, type PointsProduct, type PointsRecord, PRODUCT_CATEGORIES } from './api';
+import type { ProductCategory } from './api';
 import { usePointsOverview } from './hooks/usePointsOverview';
 import { ProductCard } from './components/ProductCard';
 import { RedeemConfirmModal } from './components/RedeemConfirmModal';
 import { formatTimeShort } from './utils';
+import { ScrollView as RNScrollView } from 'react-native';
 
 export default function RedeemScreen() {
   const router = useRouter();
@@ -41,6 +43,7 @@ export default function RedeemScreen() {
   const [products, setProducts] = useState<PointsProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<ProductCategory>('all');
 
   const [confirmProduct, setConfirmProduct] = useState<PointsProduct | null>(
     null,
@@ -51,6 +54,18 @@ export default function RedeemScreen() {
   const [historyLoading, setHistoryLoading] = useState(false);
 
   const available = overview?.availablePoints ?? 0;
+
+  // 筛选后的商品
+  const filteredProducts = useMemo(() => {
+    if (activeCategory === 'all') return products;
+    return products.filter(p => p.category === activeCategory);
+  }, [products, activeCategory]);
+
+  // 计算积分缺口
+  const pointsGap = useMemo(() => {
+    const minCost = products.length > 0 ? Math.min(...products.map(p => p.cost)) : 0;
+    return Math.max(0, minCost - available);
+  }, [products, available]);
 
   // ===== 商品加载 =====
   const loadProducts = useCallback(async () => {
@@ -181,20 +196,72 @@ export default function RedeemScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
+        {/* 积分不足引导 */}
+        {available < 80 && products.length > 0 && (
+          <View style={commonStyles.guideBanner}>
+            <Text style={commonStyles.guideBannerEmoji}>💪</Text>
+            <Text style={commonStyles.guideBannerText}>
+              再攒 {pointsGap} 分就能兑换「贴纸包」啦！
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.push('/(tabs)/habits' as any)}
+              activeOpacity={0.7}
+            >
+              <Text style={commonStyles.guideBannerLink}>去打卡赚积分 ›</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* 分类筛选 */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginBottom: 12 }}
+          contentContainerStyle={{ paddingHorizontal: 16 }}
+        >
+          {Object.entries(PRODUCT_CATEGORIES).map(([key, cfg]) => {
+            const isActive = activeCategory === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  backgroundColor: isActive ? '#FF8A65' : '#F5F5F5',
+                  borderRadius: 16,
+                  marginRight: 8,
+                }}
+                onPress={() => setActiveCategory(key as ProductCategory)}
+              >
+                <Text style={{ fontSize: 14, marginRight: 4 }}>{cfg.icon}</Text>
+                <Text style={{
+                  fontSize: 13,
+                  color: isActive ? '#FFFFFF' : '#666666',
+                  fontWeight: isActive ? '600' : '400',
+                }}>
+                  {cfg.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
         {/* 商品网格 */}
         {loading && products.length === 0 ? (
           <View style={{ padding: 16 }}>
             <SkeletonList rows={4} rowHeight={180} />
           </View>
-        ) : products.length === 0 ? (
+        ) : filteredProducts.length === 0 ? (
           <ScenarioEmpty
             icon="🎁"
-            title="商品暂未上架"
-            description="更多精彩礼品正在准备中，敬请期待！"
+            title="该分类暂无商品"
+            description="试试切换到其他分类看看"
           />
         ) : (
           <View style={commonStyles.productGrid}>
-            {products.map((p) => (
+            {filteredProducts.map((p) => (
               <ProductCard
                 key={p.id}
                 product={p}

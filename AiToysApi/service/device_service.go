@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"log"
 
+	"aitoys/aitoysapi/hub"
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
 )
@@ -129,13 +131,83 @@ func (s *DeviceService) UnbindDevice(ctx context.Context, deviceID, operatorID i
 	return s.deviceRepo.UnbindDevice(ctx, deviceID, &operatorID)
 }
 
-// UpdateOnlineStatus 更新设备在线状态
+// UpdateOnlineStatus 更新设备在线状态 + 推送 WebSocket 事件给家长
 func (s *DeviceService) UpdateOnlineStatus(ctx context.Context, deviceID int64, isOnline entity.DeviceOnlineStatus) error {
-	_, err := s.deviceRepo.GetByID(ctx, deviceID)
+	device, err := s.deviceRepo.GetByID(ctx, deviceID)
 	if err != nil {
 		return errors.New("设备不存在")
 	}
-	return s.deviceRepo.UpdateOnlineStatus(ctx, deviceID, isOnline)
+
+	prevOnline := device.IsOnline
+	if err := s.deviceRepo.UpdateOnlineStatus(ctx, deviceID, isOnline); err != nil {
+		return err
+	}
+
+	// 仅在状态真正变化（从在线→离线，或从离线→在线）时推送
+	if prevOnline != isOnline && device.UserID != nil {
+		payload := map[string]interface{}{
+			"deviceId":   deviceID,
+			"deviceName": s.deviceNameStr(device.DeviceName),
+			"status":     map[bool]string{true: "online", false: "offline"}[isOnline == entity.DeviceOnline],
+		}
+		hub.GetHub().Broadcast(*device.UserID, hub.EventDeviceStatus, payload)
+		log.Printf("[device] publish device:status to user %d: %v", *device.UserID, payload)
+	}
+	return nil
+}
+
+// UpdateBattery 更新设备电量 + 推送 WebSocket 事件给家长
+func (s *DeviceService) UpdateBattery(ctx context.Context, deviceID int64, battery int, operatorID *int64) error {
+	device, err := s.deviceRepo.GetByID(ctx, deviceID)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+
+	if err := s.deviceRepo.UpdateBattery(ctx, deviceID, battery, operatorID); err != nil {
+		return err
+	}
+
+	// 电量变化即推送（家长端实时感知）
+	if device.UserID != nil {
+		payload := map[string]interface{}{
+			"deviceId": deviceID,
+			"battery":  battery,
+		}
+		hub.GetHub().Broadcast(*device.UserID, hub.EventDeviceBattery, payload)
+		log.Printf("[device] publish device:battery to user %d: %v", *device.UserID, payload)
+	}
+	return nil
+}
+
+// deviceNameStr 安全取设备名
+func (s *DeviceService) deviceNameStr(name *string) string {
+	if name != nil {
+		return *name
+	}
+	return "小智机器人"
+}
+
+// UpdateActivity 更新设备当前动作文案 + 推送 WebSocket 事件给家长
+func (s *DeviceService) UpdateActivity(ctx context.Context, deviceID int64, activity string) error {
+	device, err := s.deviceRepo.GetByID(ctx, deviceID)
+	if err != nil {
+		return errors.New("设备不存在")
+	}
+
+	if err := s.deviceRepo.UpdateActivity(ctx, deviceID, activity); err != nil {
+		return err
+	}
+
+	// 动作变化即推送（让家长实时看到"小智此刻在……"）
+	if device.UserID != nil {
+		payload := map[string]interface{}{
+			"deviceId": deviceID,
+			"activity": activity,
+		}
+		hub.GetHub().Broadcast(*device.UserID, hub.EventDeviceActivity, payload)
+		log.Printf("[device] publish device:activity to user %d: %v", *device.UserID, payload)
+	}
+	return nil
 }
 
 // DeleteDevice 删除设备

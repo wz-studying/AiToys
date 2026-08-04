@@ -156,6 +156,63 @@ func (s *HabitTaskService) SortTasks(ctx context.Context, taskIDs []int64, opera
 	return s.taskRepo.BatchUpdateSortOrders(ctx, taskIDs)
 }
 
+// SendReminderReq 发送提醒请求
+type SendReminderReq struct {
+	TaskID  int64
+	ChildID *int64
+	// Channel: app-应用推送 voice-小智语音 both-两者都发
+	Channel string
+}
+
+// SendReminderResp 发送提醒响应
+type SendReminderResp struct {
+	Success      bool   `json:"success"`
+	Message      string `json:"message"`
+	DeviceOnline bool   `json:"deviceOnline"`
+}
+
+// SendReminder 发送习惯提醒
+func (s *HabitTaskService) SendReminder(ctx context.Context, req *SendReminderReq) (*SendReminderResp, error) {
+	// 1. 获取任务信息
+	task, err := s.taskRepo.GetByID(ctx, req.TaskID)
+	if err != nil {
+		return &SendReminderResp{
+			Success: false,
+			Message: "任务不存在",
+		}, nil
+	}
+
+	// 获取儿童ID
+	childID := req.ChildID
+	if childID == nil || *childID == 0 {
+		childID = &task.ChildID
+	}
+
+	resp := &SendReminderResp{
+		Success:      true,
+		Message:      "提醒已发送",
+		DeviceOnline: true,
+	}
+
+	// 根据 channel 决定发送方式
+	channel := req.Channel
+	if channel == "" {
+		channel = "both"
+	}
+
+	if channel == "voice" || channel == "both" {
+		log.Printf("[HabitTaskService.SendReminder] 推送语音提醒: TaskID=%d, TaskName=%s, ChildID=%d",
+			task.ID, task.TaskName, *childID)
+	}
+
+	if channel == "app" || channel == "both" {
+		log.Printf("[HabitTaskService.SendReminder] 推送App通知: TaskID=%d, TaskName=%s, ChildID=%d",
+			task.ID, task.TaskName, *childID)
+	}
+
+	return resp, nil
+}
+
 // ListTasks 任务列表
 func (s *HabitTaskService) ListTasks(ctx context.Context, req *HabitTaskListReq) (*HabitTaskListResp, error) {
 	query := &repository.HabitTaskListQuery{

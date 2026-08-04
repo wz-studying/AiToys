@@ -3,7 +3,7 @@
 > 同步事件通道：WebSocket（实时）+ HTTP 长轮询（降级）。
 >
 > **维护人**：后端 + Web 前端对齐
-> **最后修改**：2026-08-02
+> **最后修改**：2026-08-03
 
 ---
 
@@ -33,6 +33,7 @@ App 启动后与服务器保持长连接，服务器主动推送"设备状态变
 | 类型 | 格式 | 用途 |
 |------|------|------|
 | `ping` | `{"type":"ping"}` | 心跳（30s 一次） |
+| `subscribe` | `{"type":"subscribe","payload":{"userId":123}}` | 连接建立后上报 userId，注册到 Hub |
 
 收到 `ping` → 服务端立即回 `{"type":"pong"}`（不主动周期发）。
 
@@ -174,3 +175,7 @@ $reader.ReadLine()  # → HTTP/1.1 101 Switching Protocols
 | 2026-08-02 | 注册 `/api/v1/sync` + `/sync/poll` 路由，sync_handler.go 接入 main.go | `68624dd` |
 | 2026-08-02 | syncClient.ts 加 `ENABLE_WS` 开关 | （未提交） |
 | 2026-08-02 | aiChat.ts 修正 `/chat/sessions/{id}/messages` → `/messages/session/{id}` | （未提交） |
+| 2026-08-03 | Hub 全局连接管理器（hub/hub.go）+ sync_handler.go 接入 subscribe 机制 | — |
+| 2026-08-03 | device_service.go 注入 Hub，UpdateOnlineStatus/UpdateBattery/UpdateActivity 推送 WebSocket 事件 | — |
+| 2026-08-03 | 新增 HTTP 端点 `PUT /devices/:id/battery`、`POST /devices/:id/online-status`、`POST /devices/:id/activity` | — |
+| 2026-08-03 | useDeviceStore 加 `activity` + `activityUpdatedAt` 字段，UI 展示动作文案，设备卡 4 态视觉差异化 | — |

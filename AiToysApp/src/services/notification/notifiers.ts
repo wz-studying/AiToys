@@ -9,6 +9,7 @@
  */
 
 import { useSettingStore } from '@/store/useSettingStore';
+import { Platform } from 'react-native';
 import { presentLocal, scheduleLocal } from './notificationService';
 import type { NotificationPayload } from './types';
 
@@ -124,6 +125,14 @@ interface DeviceLowBatteryParams {
 
 export async function notifyDeviceLowBattery(p: DeviceLowBatteryParams) {
   if (!shouldNotify('device')) return;
+  // Web 端：用 toast 兜底，让浏览器里也能看到"真实通知"的反馈
+  if (Platform.OS === 'web') {
+    try {
+      const { toast } = await import('@/store/useToastStore');
+      toast.warning(`🔋 小智电量提醒：只剩 ${p.battery}%，该充电啦`, '低电量预警');
+    } catch {}
+    return;
+  }
   const payload: NotificationPayload = {
     category: 'device_low_battery',
     title: '🔋 小智电量提醒',
@@ -138,6 +147,13 @@ export async function notifyDeviceLowBattery(p: DeviceLowBatteryParams) {
 
 export async function notifyDeviceOffline() {
   if (!shouldNotify('device')) return;
+  if (Platform.OS === 'web') {
+    try {
+      const { toast } = await import('@/store/useToastStore');
+      toast.error('小智离线了', '设备离线通知');
+    } catch {}
+    return;
+  }
   const payload: NotificationPayload = {
     category: 'device_offline',
     title: '小智离线了',

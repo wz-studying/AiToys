@@ -11,6 +11,8 @@ import type {
   CheckInStatus,
 } from '@/api/habit';
 import { habitApi, isTaskDueToday } from '@/api/habit';
+import type { SendReminderRequest } from '@/api/habitApi';
+import { habitApi as habitApiV2 } from '@/api/habitApi';
 import { saveHabitTasks, getHabitTasks } from '@/utils/storage';
 
 interface HabitState {
@@ -21,6 +23,11 @@ interface HabitState {
   isLoading: boolean;
   isSubmitting: boolean;
   error: string | null;
+
+  /** 今日已发送提醒的任务ID集合 */
+  remindedToday: Set<number>;
+  /** 最后提醒时间 Map<taskId, timestamp> */
+  lastRemindAt: Record<number, number>;
 
   fetchTasks: (childId?: number) => Promise<void>;
   fetchTask: (taskId: number) => Promise<TaskListItem | null>;
@@ -34,6 +41,12 @@ interface HabitState {
   setCurrentTask: (task: TaskListItem | null) => void;
   clearError: () => void;
   reset: () => void;
+  /** 发送提醒并记录到历史 */
+  sendReminder: (taskId: number, childId?: number) => Promise<boolean>;
+  /** 检查任务今日是否已提醒 */
+  isRemindedToday: (taskId: number) => boolean;
+  /** 重置今日提醒记录（每天调用） */
+  resetDailyReminders: () => void;
 
   // 派生
   getTodayProgress: () => { completed: number; total: number };
@@ -49,6 +62,8 @@ const initialState = {
   isLoading: false,
   isSubmitting: false,
   error: null as string | null,
+  remindedToday: new Set<number>(),
+  lastRemindAt: {} as Record<number, number>,
 };
 
 export const useHabitStore = create<HabitState>((set, get) => ({
@@ -214,7 +229,50 @@ export const useHabitStore = create<HabitState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 
-  reset: () => set(initialState),
+  reset: () => set({
+    ...initialState,
+    remindedToday: new Set<number>(),
+    lastRemindAt: {},
+  }),
+
+  /** 发送提醒并记录到历史 */
+  sendReminder: async (taskId: number, childId?: number) => {
+    set({ isSubmitting: true, error: null });
+    try {
+      const req: SendReminderRequest = { taskId, childId, channel: 'both' };
+      const result = await habitApiV2.sendReminder(req);
+
+      if (result.success) {
+        // 记录提醒时间
+        const newRemindedToday = new Set(get().remindedToday);
+        newRemindedToday.add(taskId);
+        const newLastRemindAt = { ...get().lastRemindAt, [taskId]: Date.now() };
+        set({ remindedToday: newRemindedToday, lastRemindAt: newLastRemindAt, isSubmitting: false });
+        return true;
+      } else {
+        set({ error: result.message ?? '提醒发送失败', isSubmitting: false });
+        return false;
+      }
+    } catch (error: any) {
+      set({ error: error?.message ?? '提醒发送失败', isSubmitting: false });
+      return false;
+    }
+  },
+
+  /** 检查任务今日是否已提醒 */
+  isRemindedToday: (taskId: number) => {
+    const lastRemind = get().lastRemindAt[taskId];
+    if (!lastRemind) return false;
+    // 检查是否是今天提醒的
+    const remindDate = new Date(lastRemind).toDateString();
+    const today = new Date().toDateString();
+    return remindDate === today;
+  },
+
+  /** 重置每日提醒记录 */
+  resetDailyReminders: () => {
+    set({ remindedToday: new Set<number>(), lastRemindAt: {} });
+  },
 
   // ============ 派生方法 ============
   getTodayProgress: () => {

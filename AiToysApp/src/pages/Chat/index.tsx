@@ -35,6 +35,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
+import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
 import { listStyles, sectionHeaderStyles } from './styles';
 import { useSessionList } from './hooks/useSessionList';
 import { useSessionStats } from './hooks/useSessionStats';
@@ -181,11 +182,11 @@ export default function ChatListScreen() {
     void loadPreview();
   }, [loadPreview]);
 
-  // ===== 加载每个会话的"最新消息预览" + "是否含音频"（用于任务规范 #3、#4） =====
+  // ===== 加载每个会话的"最新消息预览" + "是否含音频" + "是否有珍藏"（用于任务规范 #3、#4） =====
   const [sessionMeta, setSessionMeta] = useState<
     Record<
       string,
-      { preview?: string; hasAudio?: boolean }
+      { preview?: string; hasAudio?: boolean; hasFavorites?: boolean }
     >
   >({});
 
@@ -198,7 +199,7 @@ export default function ChatListScreen() {
     const targets = list.slice(0, 20);
     const results: Record<
       string,
-      { preview?: string; hasAudio?: boolean }
+      { preview?: string; hasAudio?: boolean; hasFavorites?: boolean }
     > = {};
     for (const s of targets) {
       try {
@@ -215,6 +216,10 @@ export default function ChatListScreen() {
           hasAudio: msgs.some(
             (m) => !!m.audioUrl && m.audioUrl.length > 0,
           ),
+          hasFavorites: msgs.some((m) => {
+            const fav = useFavoriteQuoteStore.getState();
+            return fav.isMarked(childId, m.id);
+          }),
         };
       } catch {
         // 失败仍保留卡片，只是不显示预览/音频
@@ -339,6 +344,7 @@ export default function ChatListScreen() {
           session={item}
           previewText={meta?.preview}
           hasAudio={meta?.hasAudio}
+          hasFavorites={meta?.hasFavorites}
           onPress={() => openSession(item)}
           onLongPress={() => openRename(item)}
         />

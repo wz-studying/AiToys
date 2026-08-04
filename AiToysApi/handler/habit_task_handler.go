@@ -3,6 +3,7 @@ package handler
 import (
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/service"
+	"log"
 
 	"github.com/gin-gonic/gin"
 )
@@ -155,6 +156,30 @@ func (h *HabitTaskHandler) SortTasks(c *gin.Context) {
 	}
 
 	Success(c, nil)
+}
+
+// SendReminder 发送习惯提醒
+func (h *HabitTaskHandler) SendReminder(c *gin.Context) {
+	var req service.SendReminderReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	log.Printf("[HabitTaskHandler.SendReminder] 收到请求: TaskID=%d, ChildID=%v, Channel=%s",
+		req.TaskID, req.ChildID, req.Channel)
+
+	resp, err := h.taskSvc.SendReminder(c.Request.Context(), &req)
+	if err != nil {
+		log.Printf("[HabitTaskHandler.SendReminder] 业务错误: %v", err)
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	log.Printf("[HabitTaskHandler.SendReminder] 返回: Success=%v, Message=%s, DeviceOnline=%v",
+		resp.Success, resp.Message, resp.DeviceOnline)
+
+	Success(c, resp)
 }
 
 // ListTasks 任务列表

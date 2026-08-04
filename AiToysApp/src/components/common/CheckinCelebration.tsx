@@ -23,7 +23,7 @@
  *  t=2.4  卸载
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -251,7 +251,7 @@ function Confetti({
   );
 }
 
-/* ── 便捷 hook：自动管理 props ──────────────── */
+/* ── 便捷 hook：自动管理 props，支持队列连击 ──────── */
 interface ShowParams {
   phrase: string;
   points: number;
@@ -263,9 +263,39 @@ export function useCheckinCelebration() {
     phrase: string;
     points: number;
   }>({ visible: false, phrase: '', points: 0 });
+  // 庆典队列：支持连续打卡多次触发
+  const queueRef = useRef<ShowParams[]>([]);
+  const isShowingRef = useRef(false);
 
-  const show = (params: ShowParams) => setState({ ...params, visible: true });
-  const hide = () => setState(s => ({ ...s, visible: false }));
+  const playNext = () => {
+    if (queueRef.current.length === 0) {
+      isShowingRef.current = false;
+      setState({ visible: false, phrase: '', points: 0 });
+      return;
+    }
+    isShowingRef.current = true;
+    const next = queueRef.current.shift()!;
+    setState({ visible: true, phrase: next.phrase, points: next.points });
+  };
+
+  const hide = () => {
+    // 关闭当前 → 播放下一个
+    isShowingRef.current = false;
+    setState(s => ({ ...s, visible: false }));
+    // 延迟播放下一个，等 Modal unmount
+    setTimeout(playNext, 300);
+  };
+
+  const show = (params: ShowParams) => {
+    if (!isShowingRef.current) {
+      // 当前无庆典，立即播放
+      isShowingRef.current = true;
+      setState({ visible: true, phrase: params.phrase, points: params.points });
+    } else {
+      // 已有庆典在播放，加入队列
+      queueRef.current.push(params);
+    }
+  };
 
   return {
     isVisible: state.visible,

@@ -159,16 +159,21 @@ export default function FavoriteQuotesPage() {
       <ScrollView contentContainerStyle={styles.scroll}>
         {quotes.length === 0 ? (
           <View style={styles.emptyWrap}>
-            <Text style={styles.emptyEmoji}>📖</Text>
-            <Text style={styles.emptyTitle}>还没有收藏</Text>
+            <View style={styles.emptyIconCircle}>
+              <Text style={styles.emptyEmoji}>💝</Text>
+            </View>
+            <Text style={styles.emptyTitle}>
+              {childName}还没收藏过童言
+            </Text>
             <Text style={styles.emptyDesc}>
-              在聊天中点❤️， 孩子有趣的话都会收藏在这里
+              在和小智的对话中，长按有趣的对话就能收藏哦{"\n"}
+              每一句都是珍贵的成长足迹
             </Text>
             <TouchableOpacity
               style={styles.primaryBtn}
               onPress={() => router.push('/chat' as any)}
             >
-              <Text style={styles.primaryBtnText}>💬 去聊天</Text>
+              <Text style={styles.primaryBtnText}>💬 去收集童言</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -254,30 +259,50 @@ const styles = StyleSheet.create({
     paddingTop: 80,
     paddingHorizontal: 32,
   },
-  emptyEmoji: { fontSize: 56, marginBottom: 12 },
+  emptyIconCircle: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: '#FFF7E6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  emptyEmoji: { fontSize: 48 },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#0F172A',
-    marginBottom: 6,
+    marginBottom: 8,
+    textAlign: 'center',
   },
   emptyDesc: {
     fontSize: 14,
     color: '#6B7280',
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 22,
     marginBottom: 24,
   },
   primaryBtn: {
     backgroundColor: '#FF8A65',
-    paddingHorizontal: 24,
+    paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 24,
+    ...Platform.select({
+      web: { boxShadow: '0 4px 12px rgba(255, 138, 101, 0.3)' },
+      default: {
+        shadowColor: '#FF8A65',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 4,
+      },
+    }),
   },
   primaryBtnText: {
     color: '#fff',
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '600',
   },
 
   statsBar: {

@@ -26,6 +26,10 @@ interface DeviceState {
   error: string | null;
   /** 最近一次设备状态同步时间（ms 时间戳） */
   lastSyncTime: number | null;
+  /** 小智此刻的动作文案（由 device:activity 推送更新） */
+  activity: string;
+  /** 动作最后更新时间 */
+  activityUpdatedAt: number | null;
 
   // 操作
   fetchDevices: () => Promise<void>;
@@ -33,6 +37,8 @@ interface DeviceState {
   refreshDeviceStatus: () => Promise<boolean>;
   /** 推送/Host 实时更新设备状态（不请求接口） */
   setDeviceStatus: (status: { isOnline?: boolean; battery?: number }) => void;
+  /** 更新小智当前动作文案 */
+  setDeviceActivity: (activity: string) => void;
   fetchDevice: (deviceId: number) => Promise<DeviceDetail | null>;
   registerDevice: (deviceSn: string, deviceName?: string) => Promise<DeviceDetail | null>;
   updateDevice: (data: Parameters<typeof deviceApi.updateDevice>[0]) => Promise<boolean>;
@@ -59,6 +65,8 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   isRefreshing: false,
   error: null,
   lastSyncTime: null,
+  activity: '',
+  activityUpdatedAt: null,
 
   fetchDevices: async () => {
     set({ isLoading: true, error: null });
@@ -99,7 +107,11 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     }
   },
 
-  /** 推送/Host 实时更新设备状态（不请求接口） */
+  /** 推送/Host 实时更新设备状态（不请求接口）
+   *
+   * 兜底：当 currentDevice 和 devices 都为空（无后端 / 未绑定）时，
+   * 自动生成一个 demo 设备，让长按模拟和预览卡片正常工作。
+   */
   setDeviceStatus: ({ isOnline, battery }) => {
     const { currentDevice, devices } = get();
     const now = Date.now();
@@ -138,10 +150,38 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
         return dd;
       });
       set({ devices: list as DeviceListItem[], lastSyncTime: now });
+      // 第一次为虚拟设备构建 currentDevice，让通知/预览也走边沿检测
+      if ((typeof isOnline === 'boolean' && prevIsOnline !== undefined) ||
+          (typeof battery === 'number' && prevBattery !== undefined)) {
+        // 只在已有"上一次"的状态下才检测边沿
+      }
     } else {
-      // 没有设备时仅记录时间
-      set({ lastSyncTime: now });
+      // 兜底：构造一个 demo currentDevice，让模拟/通知可以工作
+      const demo: DeviceDetail = {
+        id: 0,
+        deviceSn: 'DEMO-SN',
+        deviceName: '小智机器人',
+        childId: 0,
+        isOnline: typeof isOnline === 'boolean' ? (isOnline ? 1 : 0) : 1,
+        battery: typeof battery === 'number' ? Math.max(0, Math.min(100, battery)) : 80,
+        status: 1,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      } as unknown as DeviceDetail;
+      set({ currentDevice: demo, lastSyncTime: now });
+      // 首次构造 demo，prev 为 undefined，直接触发通知
+      if (typeof battery === 'number' && battery < 20) {
+        void notifyDeviceLowBattery({ battery });
+      }
+      if (typeof isOnline === 'boolean' && !isOnline) {
+        void notifyDeviceOffline();
+      }
     }
+  },
+
+  /** 更新小智当前动作文案（由 device:activity 推送触发） */
+  setDeviceActivity: (activity) => {
+    set({ activity, activityUpdatedAt: Date.now() });
   },
 
   fetchDevice: async (deviceId: number) => {

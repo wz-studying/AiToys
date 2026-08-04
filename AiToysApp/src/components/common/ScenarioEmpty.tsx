@@ -114,7 +114,7 @@ export const EMPTY_SCENARIOS = {
   },
   chat: {
     icon: '💬',
-    iconBg: palette.primary,
+    iconBg: palette.calm,
     title: '还没有对话记录',
     description: '当孩子和AI玩具聊天后，对话会在这里显示',
   },
@@ -134,7 +134,7 @@ export const EMPTY_SCENARIOS = {
   },
   weeklyReport: {
     icon: '📊',
-    iconBg: palette.primary,
+    iconBg: palette.calm,
     title: '本周还没有数据',
     description: '陪伴孩子多互动，下周再来看看周报吧',
   },
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   secondary: {
     marginTop: spacing.md,
     fontSize: fontSize.sm,
-    color: palette.primary,
+    color: palette.calm,
     fontWeight: fontWeight.medium,
   },
 });

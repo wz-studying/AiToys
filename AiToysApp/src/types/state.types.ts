@@ -19,7 +19,12 @@ export interface DeviceState {
   batteryLevel: number;
   firmwareVersion: string;
   lastSyncTime: number | null;
+  /** 小智此刻的动作文案（如"正在讲故事"、"待机中"） */
+  activity: string;
+  /** 动作最后更新时间 */
+  activityUpdatedAt: number | null;
   setDeviceStatus: (status: DeviceStatus, battery: number) => void;
+  setDeviceActivity: (activity: string) => void;
   getStatusText: () => string;
   getBatteryColor: () => string;
   getBatteryEstimate: () => string;

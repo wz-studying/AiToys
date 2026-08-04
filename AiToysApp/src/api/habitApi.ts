@@ -113,6 +113,22 @@ export interface CheckinResult {
   completedAt: string;
 }
 
+/** 发送提醒请求 */
+export interface SendReminderRequest {
+  taskId: number;
+  childId?: number;
+  /** 提醒方式：app-应用推送 voice-小智语音 */
+  channel?: 'app' | 'voice' | 'both';
+}
+
+/** 发送提醒响应 */
+export interface SendReminderResult {
+  success: boolean;
+  message?: string;
+  /** 设备是否在线 */
+  deviceOnline?: boolean;
+}
+
 // ===== 情绪 =====
 
 export type EmotionType = 'happy' | 'calm' | 'sad' | 'angry' | 'scared';
@@ -484,6 +500,24 @@ export const habitApi = {
         completedAt: new Date().toISOString(),
       };
     }
+  },
+
+  /** 发送提醒（小智语音/应用推送）
+   *  真实接口：POST /habit/remind { taskId, childId, channel }
+   *  后端应推送到设备端或发送App通知
+   */
+  sendReminder: async (req: SendReminderRequest): Promise<SendReminderResult> => {
+    const data = await apiClient.post<any>('/habit/remind', {
+      taskId: req.taskId,
+      childId: req.childId,
+      channel: req.channel ?? 'both',
+    });
+    const result = (data as any)?.data ?? data;
+    return {
+      success: result?.success ?? true,
+      message: result?.message ?? '提醒已发送',
+      deviceOnline: result?.deviceOnline ?? true,
+    };
   },
 
   /** 获取月度日历

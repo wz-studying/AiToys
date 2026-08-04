@@ -28,6 +28,7 @@ const ENABLE_WS = true;
 
 import { Platform } from 'react-native';
 import { API_BASE_URL } from '@/api/client';
+import { useAuthStore } from '@/store/useAuthStore';
 import type { SyncEvent, SyncEventType } from './syncTypes';
 
 // ============ 加载可选依赖 ============
@@ -192,6 +193,8 @@ export class SyncClient {
       this.stopPolling();
       this.flushBuffer();
       this.startHeartbeat();
+      // 连接建立后立即上报 userId，注册到后端 Hub
+      this.sendSubscribe();
     };
 
     this.ws.onmessage = (msg: any) => {
@@ -383,6 +386,15 @@ export class SyncClient {
       this.buffer.shift();
     }
     this.buffer.push(data);
+  }
+
+  // 连接建立后上报 userId，让后端 Hub 注册到对应用户频道
+  private sendSubscribe() {
+    const { user } = useAuthStore.getState();
+    const userId = user?.id;
+    if (!userId) return;
+    this.send({ type: 'subscribe', payload: { userId } });
+    console.log('[sync] sent subscribe for userId:', userId);
   }
 
   private flushBuffer() {

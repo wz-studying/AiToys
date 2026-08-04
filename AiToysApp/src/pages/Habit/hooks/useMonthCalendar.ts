@@ -55,8 +55,7 @@ export function useMonthCalendar(childId?: number | null): UseMonthCalendarResul
 
   // 加载当月
   useEffect(() => {
-    setLoading(true);
-    load(year, month).finally(() => setLoading(false));
+    void load(year, month);
   }, [year, month, load]);
 
   const goPrevMonth = useCallback(() => {

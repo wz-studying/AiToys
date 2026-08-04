@@ -206,6 +206,9 @@ func main() {
 	api.GET("/devices/:id", deviceHandler.GetDevice)
 	api.GET("/devices/sn/:sn", deviceHandler.GetDeviceBySN)
 	api.PUT("/devices/:id", deviceHandler.UpdateDevice)
+	api.POST("/devices/:id/battery", deviceHandler.UpdateBattery)
+	api.POST("/devices/:id/online-status", deviceHandler.UpdateOnlineStatus)
+	api.POST("/devices/:id/activity", deviceHandler.UpdateActivity)
 	api.POST("/devices/:id/bind", deviceHandler.BindDevice)
 	api.POST("/devices/:id/unbind", deviceHandler.UnbindDevice)
 	api.DELETE("/devices/:id", deviceHandler.DeleteDevice)
@@ -247,6 +250,9 @@ func main() {
 	api.POST("/tasks/sort", taskHandler.SortTasks)
 	api.GET("/tasks", taskHandler.ListTasks)
 	api.GET("/tasks/child/:childId/active", taskHandler.GetActiveTasks)
+
+	// 习惯提醒路由
+	api.POST("/habit/remind", taskHandler.SendReminder)
 
 	// 打卡路由
 	recordHandler := handler.NewHabitRecordHandler(recordSvc)

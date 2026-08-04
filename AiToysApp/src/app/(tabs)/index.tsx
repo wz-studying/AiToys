@@ -19,6 +19,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Modal,
+  Pressable,
   View,
   Text,
   ScrollView,
@@ -28,7 +30,6 @@ import {
   RefreshControl,
   Animated,
   Easing,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,8 +41,9 @@ import {
   fontWeight,
   shadow,
 } from '@/styles/designTokens';
-import { useChildStore, useDeviceStore } from '@/store';
+import { useChildStore, useDeviceStore, useHabitStore } from '@/store';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
+import { useActivityLogStore } from '@/store/useActivityLogStore';
 import { ProgressRing } from '@/pages/Habit/components/ProgressRing';
 import { useTodayCheckin } from '@/pages/Habit/hooks/useTodayCheckin';
 import { useEmotion } from '@/pages/Habit/hooks/useEmotion';
@@ -51,35 +53,35 @@ import { useMessages } from '@/pages/Chat/hooks/useMessages';
 import { SkeletonList } from '@/components/common/Skeleton';
 import { toast } from '@/store/useToastStore';
 import { eventBus, HabitEvents } from '@/utils/eventBus';
+import { getGreeting, getLifeDays, formatTimeSince, getDeviceCopy } from '@/utils/homeUtils';
 
-// ============ 孩子档案 ============
-// 真实项目中应来自 useChildStore.getChildProfile()（当前 store 仅有基础信息）
-const CHILD_PROFILE = {
-  name: '小明',
-  birthday: '2020-04-15', // null 时显示引导
-};
+// ============ 孩子档案（来自 useChildStore）===========
+// 使用 currentChild 替代硬编码数据
 
-// ============ 工具函数 ============
-function getGreeting(now: Date): string {
-  const h = now.getHours();
-  if (h >= 6 && h < 12) return '☀️ 早安，新的一天开始啦！';
-  if (h >= 12 && h < 18) return '🌤️ 下午好，今天过得开心吗？';
-  return '🌙 晚上好，小明的睡前故事时间到啦！';
-}
-
-function getLifeDays(birthday: string | null, now: Date): number | null {
-  if (!birthday) return null;
-  const birth = new Date(birthday);
-  if (isNaN(birth.getTime())) return null;
-  const ms = now.getTime() - birth.getTime();
-  if (ms < 0) return 0;
-  return Math.floor(ms / (1000 * 60 * 60 * 24));
-}
-
-function getDeviceCopy(online: boolean, battery: number): string {
-  if (!online) return '小智去休息了，等会儿再来吧 💤';
-  if (battery <= 20) return '小智有点困了，该充电啦 🔋';
-  return '小智正在陪小明，精神饱满 ✨';
+// ============ 子组件：今日主动沟通提示 ============
+/**
+ * 任务规范：「活人感」——家长应该看到"今天小智主动问候了 N 次"
+ * 即使是 0 次也要显示，让家长感知到「主动沟通」这条线索。
+ * 使用子组件 + 独立订阅 store，避免触发 HomeScreen 重渲染。
+ */
+function ProactiveHint({ childId }: { childId: number | null }) {
+  // 订阅 byChild，确保新增日志时即时刷新
+  const byChild = useActivityLogStore((s) => s.byChild);
+  if (childId == null) return null;
+  const list = byChild[childId] ?? [];
+  const todayKey = (() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  })();
+  const count = list.filter((e) => e.at.startsWith(todayKey)).length;
+  return (
+    <Text style={styles.proactiveHint}>
+      📣 今天小智主动问候了 {count} 次
+    </Text>
+  );
 }
 
 // ============ 组件 ============
@@ -105,7 +107,14 @@ export default function HomeScreen() {
     setDeviceStatus,
     lastSyncTime,
     isRefreshing: isDeviceRefreshing,
+    activity,
+    activityUpdatedAt,
   } = useDeviceStore();
+  const {
+    sendReminder,
+    isRemindedToday,
+    isSubmitting: isReminderSubmitting,
+  } = useHabitStore();
   const primaryDevice = getPrimaryDevice();
   const isOnline = primaryDevice?.isOnline === 1;
   const battery = getBatteryLevel();
@@ -234,36 +243,38 @@ export default function HomeScreen() {
   }, [lowBatteryAlert, lowBatterySlide]);
 
   // 长按设备卡 → 模拟状态变更（开发模式）
+  // 使用自定义 Modal 替代 Alert.alert：RN Web 上 Alert.alert 在某些版本不稳定
+  const [devSheetOpen, setDevSheetOpen] = useState(false);
   const handleDeviceCardLongPress = useCallback(() => {
-    Alert.alert(
-      '🧪 设备状态模拟',
-      '选择一个状态进行测试（仅开发模式）',
-      [
-        {
-          text: '在线 · 80% 电量',
-          onPress: () => {
-            setDeviceStatus({ isOnline: true, battery: 80 });
-            toast.success('已模拟：在线 + 80%');
-          },
-        },
-        {
-          text: '在线 · 15% 低电量',
-          onPress: () => {
-            setDeviceStatus({ isOnline: true, battery: 15 });
-            toast.warning('已模拟：低电量预警');
-          },
-        },
-        {
-          text: '离线',
-          onPress: () => {
-            setDeviceStatus({ isOnline: false });
-            toast.info('已模拟：离线');
-          },
-        },
-        { text: '取消', style: 'cancel' },
-      ],
-    );
-  }, [setDeviceStatus]);
+    setDevSheetOpen(true);
+  }, []);
+
+  const applyDeviceSim = useCallback(
+    (label: string, opts: {
+      isOnline?: boolean;
+      battery?: number;
+      activity?: string;
+    }) => {
+      if (typeof opts.isOnline === 'boolean' || typeof opts.battery === 'number') {
+        setDeviceStatus({
+          isOnline: opts.isOnline,
+          battery: opts.battery,
+        });
+      }
+      if (opts.activity) {
+        useDeviceStore.getState().setDeviceActivity(opts.activity);
+        // 同步写入 ActivityLog（用于首页"主动问候 N 次"计数）
+        // 仅当 childId 存在 & 文本像"主动型"时记入；useActivityLogStore 内部会去重
+        const childId = useChildStore.getState().currentChild?.id ?? null;
+        if (childId != null) {
+          useActivityLogStore.getState().record(childId, opts.activity);
+        }
+      }
+      toast.success(`已模拟：${label}`);
+      setDevSheetOpen(false);
+    },
+    [setDeviceStatus],
+  );
 
   // ===== 数据源 =====
   const { data, loading, refreshing, refresh } = useTodayCheckin(childId);
@@ -291,8 +302,9 @@ export default function HomeScreen() {
 
   const allDone = total > 0 && completed >= total;
 
+  const childName = currentChild?.name ?? currentChild?.childName ?? '宝贝';
   const greeting = useMemo(() => getGreeting(now), [now]);
-  const lifeDays = useMemo(() => getLifeDays(CHILD_PROFILE.birthday, now), [now]);
+  const lifeDays = useMemo(() => getLifeDays(currentChild?.birthDate ?? null, now), [now, currentChild]);
   const deviceCopy = useMemo(
     () => getDeviceCopy(isOnline, battery),
     [isOnline, battery],
@@ -393,16 +405,40 @@ export default function HomeScreen() {
     router.push('/chat' as any);
   }, [router]);
 
-  const handleRemind = useCallback((taskId: string, taskName: string) => {
+  /** 发送提醒给小智（小智会去提醒孩子） */
+  const handleRemind = useCallback(async (taskId: string, taskName: string) => {
+    const numericTaskId = Number(taskId);
     if (remindedId === taskId) return;
+
+    // 先显示loading状态
     setRemindedId(taskId);
-    toast.info(`小智已经去提醒 ${CHILD_PROFILE.name}：${taskName} 啦！`);
+    toast.info('小智正在提醒中...');
+
+    try {
+      const success = await sendReminder(numericTaskId, childId ?? undefined);
+
+      if (success) {
+        toast.success(
+          `小智已经去提醒 ${childName}：${taskName} 啦！`,
+          '提醒已送达'
+        );
+      } else {
+        toast.error(
+          `提醒发送失败`,
+          '请检查设备是否在线'
+        );
+      }
+    } catch (error) {
+      toast.error('提醒发送失败', '请稍后重试');
+    }
+
+    // 3秒后恢复按钮状态
     if (remindTimer.current) clearTimeout(remindTimer.current);
     remindTimer.current = setTimeout(() => {
       setRemindedId(null);
       remindTimer.current = null;
     }, 3000);
-  }, [remindedId]);
+  }, [remindedId, childName, childId, sendReminder]);
 
   // 长按进度环：模拟一次打卡完成 → 弹出庆祝弹窗（测试入口）
   const handleProgressRingLongPress = useCallback(() => {
@@ -416,7 +452,7 @@ export default function HomeScreen() {
     eventBus.emit(HabitEvents.COMPLETED, {
       habitName: pick.name,
       habitIcon: pick.icon,
-      childName: CHILD_PROFILE.name,
+      childName: childName,
       points: pick.points,
       streak: pick.streak,
       finishedAt: new Date().toISOString(),
@@ -438,6 +474,30 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
+        {/* ===== 0. 电量预警条（任务规范：提前预警，避免家长发现时已断电）=====
+            · 仅在低电量时显示，≤20% 红色 + 高优先级，21-30% 黄色 + 提醒
+            · 点击直接跳到设备绑定页 */}
+        {isOnline && battery > 0 && battery <= 30 ? (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => router.push('/devices' as any)}
+            style={[
+              styles.batteryAlertBar,
+              battery <= 20
+                ? styles.batteryAlertBarDanger
+                : styles.batteryAlertBarWarn,
+            ]}
+          >
+            <Text style={styles.batteryAlertEmoji}>🔋</Text>
+            <Text style={styles.batteryAlertText}>
+              {battery <= 20
+                ? `小智电量仅剩 ${battery}%，请尽快充电！`
+                : `小智电量偏低（${battery}%），记得抽空充电哦`}
+            </Text>
+            <Text style={styles.batteryAlertArrow}>›</Text>
+          </TouchableOpacity>
+        ) : null}
+
         {/* ===== 1. 顶部问候区 ===== */}
         <View
           style={[
@@ -448,12 +508,15 @@ export default function HomeScreen() {
           <Text style={styles.greetingText}>{greeting}</Text>
           {lifeDays !== null && (
             <Text style={styles.greetingMeta}>
-              🌱 陪伴 {CHILD_PROFILE.name} 第 {lifeDays} 天
+              🌱 陪伴 {childName} 第 {lifeDays} 天
             </Text>
           )}
+          {/* ===== 任务规范：「活人感」—— 今日小智主动沟通次数 ===== */}
+          <ProactiveHint childId={currentChild?.id ?? null} />
         </View>
 
         {/* ===== 1.5 设备状态卡 · 实时陪伴 ===== */}
+        {primaryDevice ? (
         <TouchableOpacity
           activeOpacity={0.85}
           onLongPress={handleDeviceCardLongPress}
@@ -461,6 +524,7 @@ export default function HomeScreen() {
           style={[
             styles.deviceCard,
             !isOnline && styles.deviceCardOffline,
+            isOnline && battery <= 20 && styles.deviceCardLowBattery,
             isDeviceRefreshing && styles.deviceCardRefreshing,
           ]}
         >
@@ -491,13 +555,17 @@ export default function HomeScreen() {
               style={[
                 styles.deviceEmojiWrap,
                 {
-                  backgroundColor: isOnline ? '#E8F5E9' : '#F0F1F4',
+                  backgroundColor: !isOnline
+                    ? '#F0F1F4'
+                    : battery <= 20
+                      ? '#FFF3E0'
+                      : '#E8F5E9',
                   transform: [{ scale: breatheAnim }],
                 },
               ]}
             >
               <Text style={styles.deviceEmoji}>
-                {isOnline ? '🤖' : '💤'}
+                {isOnline ? (battery <= 20 ? '⚠️' : '🤖') : '💤'}
               </Text>
             </Animated.View>
 
@@ -506,16 +574,18 @@ export default function HomeScreen() {
                 {isOnline
                   ? battery <= 20
                     ? '小智有点困了'
-                    : '小智正在陪小明'
+                    : activity
+                      ? `小智此刻在${activity}`
+                      : '小智正在陪小明'
                   : '小智去休息了'}
-                {isDeviceRefreshing ? ' · 刷新中…' : ''}
+                {isDeviceRefreshing ? ' · 刷新中…' : null}
               </Text>
               <Text style={styles.deviceCopy}>
                 {isOnline
                   ? battery <= 20
                     ? '小智有点困了，该充电啦 🔋'
-                    : '小智正在陪小明，精神饱满 ✨'
-                  : '小智去休息了，等会儿再来吧 💤'}
+                    : activity || '精神饱满 ✨'
+                  : '等会儿再来吧 💤'}
               </Text>
 
               {/* 同步时间行 */}
@@ -524,11 +594,13 @@ export default function HomeScreen() {
                   style={[
                     styles.syncDot,
                     {
-                      backgroundColor: isOnline
-                        ? syncTimeTooOld
-                          ? '#FFB020'
-                          : '#34C759'
-                        : '#9CA3AF',
+                      backgroundColor: !isOnline
+                        ? '#9CA3AF'
+                        : battery <= 20
+                          ? '#FF4D4F'
+                          : syncTimeTooOld
+                            ? '#FFB020'
+                            : '#34C759',
                     },
                   ]}
                 />
@@ -545,6 +617,18 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                 )}
               </View>
+
+              {/* 动作时间行（有动作时显示） */}
+              {isOnline && !!activity && (
+                <View style={styles.activityRow}>
+                  <Text style={styles.activityText}>⏱ {activity}</Text>
+                  {activityUpdatedAt && (
+                    <Text style={styles.activityTimeText}>
+                      {formatTimeSince(activityUpdatedAt)}
+                    </Text>
+                  )}
+                </View>
+              )}
             </View>
 
             {/* 电量环 */}
@@ -577,6 +661,30 @@ export default function HomeScreen() {
           {/* 电量估算 */}
           <Text style={styles.batteryHint}>{batteryHint}</Text>
         </TouchableOpacity>
+        ) : (
+        /* 无设备时的引导卡片：长按也能打开模拟面板（开发模式）*/
+        <TouchableOpacity
+          style={styles.deviceCard}
+          activeOpacity={0.85}
+          onPress={() => router.push('/devices' as any)}
+          onLongPress={handleDeviceCardLongPress}
+          delayLongPress={500}
+        >
+          <View style={styles.deviceRow}>
+            <View style={[styles.deviceEmojiWrap, { backgroundColor: '#FFF3E0' }]}>
+              <Text style={styles.deviceEmoji}>🏠</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.deviceTitle}>还没有绑定小智</Text>
+              <Text style={styles.deviceCopy}>绑定后可在首页看到小智的状态哦</Text>
+              <Text style={[styles.deviceCopy, { color: '#94A3B8', fontSize: 12, marginTop: 2 }]}>
+                ⤵ 长按此处打开【设备状态模拟】（开发模式）
+              </Text>
+            </View>
+            <Text style={styles.deviceCopy}>›</Text>
+          </View>
+        </TouchableOpacity>
+        )}
 
         {/* ===== 2. 今日进度环 ===== */}
         <TouchableOpacity
@@ -590,7 +698,7 @@ export default function HomeScreen() {
           <View style={styles.progressRingWrap}>
             <View style={styles.progressRingInner}>
               <Text style={styles.progressNumber}>
-                {completed}
+                <Text style={styles.progressNumber}>{completed}</Text>
                 <Text style={styles.progressTotal}> /{total}</Text>
               </Text>
             </View>
@@ -608,7 +716,9 @@ export default function HomeScreen() {
               ? '🧸 小智还不知道小明喜欢什么，来定个第一个小目标吧！'
               : allDone
               ? '🎉 今天的小惊喜全部完成啦！小明真棒！'
-              : `今天已完成 ${completed} 件，还有 ${remaining} 件小惊喜在等 ${CHILD_PROFILE.name} ✨`}
+              : remaining === 1
+              ? `今天还有最后 1 件小惊喜在等着 ${childName}，加油！✨`
+              : `今天已完成 ${completed} 件，还有 ${remaining} 件小惊喜在等 ${childName} ✨`}
           </Text>
           <Text style={styles.progressLink}>› 打开习惯 Tab</Text>
         </TouchableOpacity>
@@ -758,9 +868,9 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* ===== 5. 等小明的小事（折叠版待办） ===== */}
+        {/* ===== 5. 今天的小惊喜（折叠版待办） ===== */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>✨ 等小明的小事</Text>
+          <Text style={styles.sectionTitle}>✨ 今天的小惊喜</Text>
           <View style={styles.sectionCard}>
             {loading && tasks.length === 0 ? (
               <SkeletonList rows={2} rowHeight={56} spacing={10} />
@@ -826,7 +936,7 @@ export default function HomeScreen() {
                               isReminded && styles.todoRemindBtnTextActive,
                             ]}
                           >
-                            {isReminded ? '⏰ 已提醒' : '💬 提醒一下'}
+                            {isReminded ? '⏰ 已提醒' : '💬 让小智去说'}
                           </Text>
                         </TouchableOpacity>
                       </View>
@@ -852,12 +962,112 @@ export default function HomeScreen() {
                 onPress={goHabits}
                 activeOpacity={0.7}
               >
-                <Text style={styles.viewMoreText}>去习惯 Tab 看看全部 ›</Text>
+                <Text style={styles.viewMoreText}>去习惯 Tab 看看 ›</Text>
               </TouchableOpacity>
             )}
           </View>
         </View>
       </ScrollView>
+
+      {/* ===== 设备状态模拟面板（长按设备卡触发） ===== */}
+      <Modal
+        visible={devSheetOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDevSheetOpen(false)}
+        statusBarTranslucent
+      >
+        <Pressable style={styles.devSheetMask} onPress={() => setDevSheetOpen(false)}>
+          <Pressable style={styles.devSheet} onPress={(e) => e.stopPropagation?.()}>
+            <Text style={styles.devSheetTitle}>🧪 设备状态模拟</Text>
+            <Text style={styles.devSheetSub}>选择一个状态进行测试（仅开发模式）</Text>
+
+            <TouchableOpacity
+              style={[styles.devSheetItem, styles.devSheetItemDanger]}
+              onPress={() => applyDeviceSim('在线 · 15% 低电量', { isOnline: true, battery: 15 })}
+            >
+              <Text style={styles.devSheetItemEmoji}>🔋</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.devSheetItemTitle}>低电 20%</Text>
+                <Text style={styles.devSheetItemDesc}>触发低电量预警条 + 真实通知</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.devSheetItem, styles.devSheetItemMuted]}
+              onPress={() => applyDeviceSim('离线', { isOnline: false })}
+            >
+              <Text style={styles.devSheetItemEmoji}>💤</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.devSheetItemTitle}>离线</Text>
+                <Text style={styles.devSheetItemDesc}>触发离线通知 + 设备卡变灰</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.devSheetItem}
+              onPress={() => applyDeviceSim('在线 · 80% 电量', { isOnline: true, battery: 80 })}
+            >
+              <Text style={styles.devSheetItemEmoji}>✨</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.devSheetItemTitle}>在线 · 80% 电量</Text>
+                <Text style={styles.devSheetItemDesc}>恢复正常状态</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.devSheetItem}
+              onPress={() => applyDeviceSim('在线 · 讲故事', { isOnline: true, battery: 80, activity: '正在讲故事' })}
+            >
+              <Text style={styles.devSheetItemEmoji}>📖</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.devSheetItemTitle}>在线 · 讲故事</Text>
+                <Text style={styles.devSheetItemDesc}>记录一次主动问候 +1</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.devSheetItem}
+              onPress={() => applyDeviceSim('在线 · 问候小明', { isOnline: true, battery: 70, activity: '问候小明今天在学校怎么样' })}
+            >
+              <Text style={styles.devSheetItemEmoji}>👋</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.devSheetItemTitle}>在线 · 问候小明</Text>
+                <Text style={styles.devSheetItemDesc}>记录一次主动问候 +1</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.devSheetItem}
+              onPress={() => applyDeviceSim('在线 · 等小明回家', { isOnline: true, battery: 60, activity: '等小明回家' })}
+            >
+              <Text style={styles.devSheetItemEmoji}>🏠</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.devSheetItemTitle}>在线 · 等小明回家</Text>
+                <Text style={styles.devSheetItemDesc}>不计入主动问候</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.devSheetItem, styles.devSheetItemMuted]}
+              onPress={() => applyDeviceSim('在线 · 待机中', { isOnline: true, battery: 90, activity: '待机中' })}
+            >
+              <Text style={styles.devSheetItemEmoji}>😴</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.devSheetItemTitle}>在线 · 待机中</Text>
+                <Text style={styles.devSheetItemDesc}>不计入主动问候</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.devSheetCancel}
+              onPress={() => setDevSheetOpen(false)}
+            >
+              <Text style={styles.devSheetCancelText}>取消</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -896,6 +1106,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F6F8',
     borderColor: '#E5E7EB',
   },
+  deviceCardLowBattery: {
+    backgroundColor: '#FFF7E6',
+    borderColor: '#FFD180',
+  },
   deviceCardRefreshing: {
     backgroundColor: '#FFF8EE',
     borderColor: '#FFE0B2',
@@ -923,6 +1137,43 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
   },
+
+  // ===== 0. 电量预警条（顶部常驻提醒）=====
+  batteryAlertBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radius.card,
+    borderLeftWidth: 4,
+  },
+  batteryAlertBarWarn: {
+    backgroundColor: '#FFF8EE',
+    borderLeftColor: '#FFB020',
+  },
+  batteryAlertBarDanger: {
+    backgroundColor: '#FFEEEE',
+    borderLeftColor: '#FF4D4F',
+  },
+  batteryAlertEmoji: {
+    fontSize: 18,
+    marginRight: 8,
+  },
+  batteryAlertText: {
+    flex: 1,
+    fontSize: fontSize.sm,
+    color: palette.text.primary,
+    fontWeight: fontWeight.medium,
+  },
+  batteryAlertArrow: {
+    fontSize: 22,
+    color: palette.text.tertiary,
+    marginLeft: 4,
+  },
+
   deviceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -974,6 +1225,21 @@ const styles = StyleSheet.create({
     color: palette.warning,
     fontWeight: fontWeight.medium,
   },
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  activityText: {
+    fontSize: fontSize.xs,
+    color: '#4A90D9',
+    fontWeight: fontWeight.medium,
+  },
+  activityTimeText: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+  },
   batteryWrap: {
     marginLeft: spacing.sm,
   },
@@ -1021,6 +1287,12 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     color: palette.text.secondary,
     fontWeight: fontWeight.medium,
+  },
+  proactiveHint: {
+    fontSize: fontSize.sm,
+    color: '#C2691E',
+    fontWeight: fontWeight.medium,
+    marginTop: 4,
   },
 
   // ===== 2. 进度环大卡 =====
@@ -1188,6 +1460,79 @@ const styles = StyleSheet.create({
   viewMoreText: {
     fontSize: fontSize.sm,
     color: palette.brand,
+    fontWeight: fontWeight.medium,
+  },
+
+  // ===== 设备模拟面板（开发模式） =====
+  devSheetMask: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  devSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  devSheetTitle: {
+    fontSize: fontSize.md + 1,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  devSheetSub: {
+    fontSize: fontSize.xs,
+    color: palette.text.tertiary,
+    textAlign: 'center',
+    marginBottom: spacing.md,
+  },
+  devSheetItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: radius.card,
+    backgroundColor: '#F8FAFC',
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  devSheetItemDanger: {
+    backgroundColor: '#FFF1F0',
+    borderColor: '#FFA39E',
+  },
+  devSheetItemMuted: {
+    backgroundColor: '#F5F6F8',
+    borderColor: '#E5E7EB',
+  },
+  devSheetItemEmoji: {
+    fontSize: 22,
+    marginRight: spacing.sm,
+  },
+  devSheetItemTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+  },
+  devSheetItemDesc: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    marginTop: 2,
+  },
+  devSheetCancel: {
+    marginTop: spacing.sm,
+    paddingVertical: 12,
+    borderRadius: radius.card,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+  },
+  devSheetCancelText: {
+    fontSize: fontSize.md,
+    color: palette.text.primary,
     fontWeight: fontWeight.medium,
   },
 

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/service"
 
 	"github.com/gin-gonic/gin"
@@ -229,6 +230,77 @@ func (h *DeviceHandler) UpdateVisionSettings(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.UpdateVisionSettings(c.Request.Context(), id, &req, operatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// UpdateBattery 更新设备电量（由设备端或 App 调用）
+func (h *DeviceHandler) UpdateBattery(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		Battery int `json:"battery" binding:"required,min=0,max=100"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	operatorID := GetOperatorID(c)
+	if err := h.deviceSvc.UpdateBattery(c.Request.Context(), id, req.Battery, &operatorID); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// UpdateOnlineStatus 更新设备在线状态（由设备端或 App 调用）
+func (h *DeviceHandler) UpdateOnlineStatus(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		IsOnline int `json:"isOnline" binding:"required,min=0,max=1"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	status := entity.DeviceOnlineStatus(req.IsOnline)
+	if err := h.deviceSvc.UpdateOnlineStatus(c.Request.Context(), id, status); err != nil {
+		Fail(c, 50001, err.Error())
+		return
+	}
+
+	Success(c, nil)
+}
+
+// UpdateActivity 更新设备当前动作（由设备端上报）
+func (h *DeviceHandler) UpdateActivity(c *gin.Context) {
+	id, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var req struct {
+		Activity string `json:"activity" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	if err := h.deviceSvc.UpdateActivity(c.Request.Context(), id, req.Activity); err != nil {
 		Fail(c, 50001, err.Error())
 		return
 	}
