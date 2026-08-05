@@ -1,17 +1,15 @@
 /**
  * (tabs) 路由组 - Tab 导航
  *
- * 五个温暖 Tab（Phase 1 骨架）：
- *   🌱 成长 - 家长端首页（成长看板）
- *   📋 习惯 - 习惯管理
- *   🏠 小智的家 - 我的
- *   💬 陪伴 - Tab 占位中（Phase 2 接管）
- *   ⭐ 积分 - 预留（Phase 2/3 启用）
+ * 三个温暖 Tab：
+ *   🌱 今日 - 习惯养成指挥中心 + 孩子状态快照
+ *   💬 陪伴 - AI 对话记录 + 情绪趋势 + 童言无忌
+ *   🏠 小智的家 - 设备管理 + 儿童档案 + 设置
  *
  * 风格：
  *   - 选中态使用温暖橙 #FF8A65 + emoji 高亮
  *   - 底部安全区适配（useSafeAreaInsets）
- *   - 顶部毛玻璃式渐变
+ *   - emoji 切换 spring 动画（friction:8, tension:100）
  */
 
 import React, { useRef } from 'react';
@@ -138,27 +136,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '成长',
+          title: '今日',
           tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="🌱" label="成长" focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="habits"
-        options={{
-          title: '习惯',
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="📋" label="习惯" focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: '小智的家',
-          tabBarIcon: ({ focused }) => (
-            <TabIcon emoji="🏠" label="小智的家" focused={focused} />
+            <TabIcon emoji="🌱" label="今日" focused={focused} />
           ),
         }}
       />
@@ -168,6 +148,15 @@ export default function TabsLayout() {
           title: '陪伴',
           tabBarIcon: ({ focused }) => (
             <TabIcon emoji="💬" label="陪伴" focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: '小智的家',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon emoji="🏠" label="小智的家" focused={focused} />
           ),
         }}
       />

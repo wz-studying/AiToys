@@ -108,7 +108,7 @@ export default function SettingsPage() {
           <SettingsRow
             title="设备管理"
             arrow
-            onPress={() => router.push('/DeviceBind')}
+            onPress={() => router.push('/devices')}
           />
           <View style={styles.divider} />
           <SettingsRow
