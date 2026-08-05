@@ -45,7 +45,7 @@ const initialState = {
   hasMore: false,
 };
 
-export const usePointsStore = create<PointsState>((set, get) => ({
+export const usePointsStore = create<PointsState>()((set, get) => ({
   ...initialState,
 
   fetchAccount: async (childId) => {

@@ -180,7 +180,7 @@ function hashString(s: string): number {
   return h;
 }
 
-export const useWeeklyReportStore = create<WeeklyReportState>((set, get) => ({
+export const useWeeklyReportStore = create<WeeklyReportState>()((set, get) => ({
   ...initialState,
 
   hydrate: async () => {

@@ -56,7 +56,7 @@ const initialState = {
   modelName: null,
 };
 
-export const useChatStore = create<ChatState>((set, get) => ({
+export const useChatStore = create<ChatState>()((set, get) => ({
   ...initialState,
 
   initChat: async (childId: string, opts?: { conversationId?: string; deviceId?: string }) => {

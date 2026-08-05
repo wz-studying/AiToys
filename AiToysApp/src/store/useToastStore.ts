@@ -34,7 +34,7 @@ interface ToastState {
 
 let nextId = 1;
 
-export const useToastStore = create<ToastState>((set, get) => ({
+export const useToastStore = create<ToastState>()((set, get) => ({
   toasts: [],
 
   show: (toast) => {

@@ -66,7 +66,7 @@ const initialState = {
   lastRemindAt: {} as Record<number, number>,
 };
 
-export const useHabitStore = create<HabitState>((set, get) => ({
+export const useHabitStore = create<HabitState>()((set, get) => ({
   ...initialState,
 
   fetchTasks: async (childId?: number) => {

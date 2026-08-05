@@ -47,7 +47,7 @@ interface SyncState {
 
 const STORAGE_KEY_LAST = '@sync:lastSyncAt';
 
-export const useSyncStore = create<SyncState>((set, get) => ({
+export const useSyncStore = create<SyncState>()((set, get) => ({
   status: 'idle',
   lastSyncAt: null,
   lastRefreshAt: null,

@@ -39,7 +39,7 @@ const initialState = {
   hasMore: false,
 };
 
-export const useNoticeStore = create<NoticeState>((set, get) => ({
+export const useNoticeStore = create<NoticeState>()((set, get) => ({
   ...initialState,
 
   fetchNotices: async (query: NoticeQuery) => {

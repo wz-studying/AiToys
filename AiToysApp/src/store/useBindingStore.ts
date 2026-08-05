@@ -14,7 +14,7 @@ interface BindingState {
   loadSkippedBinding: () => Promise<void>;
 }
 
-export const useBindingStore = create<BindingState>((set) => ({
+export const useBindingStore = create<BindingState>()((set) => ({
   skippedBinding: false,
 
   setSkippedBinding: async (v: boolean) => {

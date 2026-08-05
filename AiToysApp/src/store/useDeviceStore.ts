@@ -56,7 +56,7 @@ interface DeviceState {
   getBatteryColor: () => string;
 }
 
-export const useDeviceStore = create<DeviceState>((set, get) => ({
+export const useDeviceStore = create<DeviceState>()((set, get) => ({
   devices: [],
   currentDevice: null,
   isLoading: false,

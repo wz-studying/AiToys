@@ -20,7 +20,7 @@ interface DialogState {
   hide: () => void;
 }
 
-export const useDialogStore = create<DialogState>((set) => ({
+export const useDialogStore = create<DialogState>()((set) => ({
   visible: false,
   title: '',
   message: '',

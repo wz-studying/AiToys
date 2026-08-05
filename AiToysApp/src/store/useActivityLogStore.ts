@@ -78,7 +78,7 @@ async function persist(byChild: Record<number, ActivityEntry[]>) {
   }
 }
 
-export const useActivityLogStore = create<ActivityLogState>((set, get) => ({
+export const useActivityLogStore = create<ActivityLogState>()((set, get) => ({
   byChild: {},
 
   hydrate: async () => {

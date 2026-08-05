@@ -73,7 +73,7 @@ async function persist(byChild: Record<number, MarkedQuote[]>) {
   }
 }
 
-export const useFavoriteQuoteStore = create<FavoriteState>((set, get) => ({
+export const useFavoriteQuoteStore = create<FavoriteState>()((set, get) => ({
   ...initialState,
 
   hydrate: async () => {

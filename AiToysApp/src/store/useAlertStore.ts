@@ -157,7 +157,7 @@ function normalizeAlerts(res: unknown): AlertListItem[] {
   return Array.isArray(list) ? (list as AlertListItem[]) : [];
 }
 
-export const useAlertStore = create<AlertStoreState>((set, get) => ({
+export const useAlertStore = create<AlertStoreState>()((set, get) => ({
   ...initialState,
 
   fetchAlerts: async (childId?: number) => {

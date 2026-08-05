@@ -58,5 +58,6 @@ example
 # 本地 backups 目录（兜底，万一以后必须临时放本地）
 /backups/
 
-# AI 自动产物
-ts_files.txt
+.claude/
+.expo/
+.vscode/

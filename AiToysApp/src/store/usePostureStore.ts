@@ -36,7 +36,7 @@ const initialState = {
   hasMore: false,
 };
 
-export const usePostureStore = create<PostureState>((set, get) => ({
+export const usePostureStore = create<PostureState>()((set, get) => ({
   ...initialState,
 
   fetchRealTimeStatus: async (deviceId: string) => {

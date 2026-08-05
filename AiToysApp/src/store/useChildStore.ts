@@ -58,7 +58,7 @@ interface ChildState {
   clearChildren: () => void;
 }
 
-export const useChildStore = create<ChildState>((set, get) => ({
+export const useChildStore = create<ChildState>()((set, get) => ({
   children: [],
   currentChild: null,
   isLoading: false,
