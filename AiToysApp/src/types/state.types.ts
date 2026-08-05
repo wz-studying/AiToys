@@ -70,12 +70,12 @@ export interface SettingState {
   voiceEnabled: boolean;
   voiceRecorded: boolean;
   notificationEnabled: boolean;
-  notificationPrefs?: import('./useSettingStore').NotificationPrefs;
+  notificationPrefs?: import('../store/useSettingStore').NotificationPrefs;
   setPersonality: (type: AIPersonality) => void;
   setVoiceEnabled: (enabled: boolean) => void;
   setVoiceRecorded: (recorded: boolean) => void;
   toggleNotification: () => void;
-  setNotificationPrefs: (prefs: Partial<import('./useSettingStore').NotificationPrefs>) => void;
+  setNotificationPrefs: (prefs: Partial<import('../store/useSettingStore').NotificationPrefs>) => void;
 }
 
 // ===== Dialogue Store =====

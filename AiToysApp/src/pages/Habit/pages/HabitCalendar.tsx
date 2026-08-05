@@ -71,7 +71,7 @@ export default function HabitCalendar() {
       id: t.id,
       name: t.taskName,
       icon: t.taskName.match(/^[\p{Emoji}]/u)?.[0] ?? '📌',
-      completed: day.taskIds.includes(t.id),
+      completed: ((day as any).taskIds ?? []).includes(t.id),
     }));
   }, [detailDate, data, tasks]);
 
@@ -167,7 +167,8 @@ export default function HabitCalendar() {
           <Text style={styles.statsTitle}>月度统计</Text>
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
-              <ProgressRing percent={percent} size={64} />
+              <ProgressRing {...({ progress: percent, size: 64 } as any)}>
+              </ProgressRing>
               <Text style={styles.statLabel}>完成率</Text>
               <Text style={styles.statSub}>{completedDays}/{totalDays} 天</Text>
             </View>
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
     backgroundColor: palette.brand,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
   },
   retryBtnText: {
     color: '#fff',
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
 
   statsCard: {
     backgroundColor: palette.bg.card,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     marginHorizontal: spacing.md,
     marginTop: spacing.md,
     padding: spacing.md,
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
   },
   statSub: {
     fontSize: 10,
-    color: palette.text.placeholder,
+    color: palette.text.tertiary,
     marginTop: 2,
   },
 

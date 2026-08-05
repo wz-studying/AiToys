@@ -333,7 +333,7 @@ function buildMonthGrid(year: number, month: number): HabitCalendarDay[] {
       status = 'future';
     } else {
       taskCount = 3 + (i % 3); // 3~5
-      const seed = key.split('-').join('') | 0;
+      const seed = Number(key.split('-').join('')) || 0;
       completedCount = isToday
         ? taskCount - 2
         : seed % 7 < 2

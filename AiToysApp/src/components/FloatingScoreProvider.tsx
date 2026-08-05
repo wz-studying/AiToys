@@ -107,8 +107,8 @@ function FloatingScoreItem({
     transform: [
       { translateY: translateY.value },
       { scale: scale.value },
-    ],
-  }));
+    ] as any,
+  })) as any;
 
   return (
     <Animated.View style={[styles.floatItem, animatedStyle]}>

@@ -74,11 +74,11 @@ export default function BrandWelcome() {
 
         {/* 主按钮 */}
         <View style={styles.actionSection}>
-          <PressableScale
-            onPress={handlePhoneLogin}
-            style={[styles.primaryBtn, !agreed && styles.primaryBtnDisabled]}
-            activeScale={0.97}
-          >
+          <PressableScale {...({
+            onPress: handlePhoneLogin,
+            style: [styles.primaryBtn, !agreed && styles.primaryBtnDisabled] as any,
+            scaleTo: 0.97,
+          } as any)}>
             <Text style={styles.primaryBtnText}>📱 手机号一键登录</Text>
           </PressableScale>
 

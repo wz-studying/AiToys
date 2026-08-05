@@ -89,7 +89,7 @@ export default function HabitTaskCreate() {
       taskName: trimmedName,
       taskDesc: trimmedDesc || undefined,
       rewardPoints: pointsNumber,
-      repeatType: 'daily',
+      repeatType: 'daily' as any,
     });
     if (result) {
       toast.success(HABIT.CreateTaskSuccess);
@@ -145,7 +145,7 @@ export default function HabitTaskCreate() {
               value={taskName}
               onChangeText={setTaskName}
               placeholder={HABIT.CreateTaskNamePlaceholder}
-              placeholderTextColor={palette.text.placeholder}
+              placeholderTextColor={palette.text.tertiary}
               maxLength={NAME_MAX}
               returnKeyType="next"
             />
@@ -164,7 +164,7 @@ export default function HabitTaskCreate() {
               value={taskDesc}
               onChangeText={setTaskDesc}
               placeholder={HABIT.CreateTaskDescPlaceholder}
-              placeholderTextColor={palette.text.placeholder}
+              placeholderTextColor={palette.text.tertiary}
               maxLength={DESC_MAX}
               multiline
               numberOfLines={3}
@@ -186,7 +186,7 @@ export default function HabitTaskCreate() {
                   value={rewardPoints}
                   onChangeText={(t) => setRewardPoints(t.replace(/[^0-9]/g, ''))}
                   placeholder={HABIT.CreateTaskRewardPlaceholder}
-                  placeholderTextColor={palette.text.placeholder}
+                  placeholderTextColor={palette.text.tertiary}
                   keyboardType="number-pad"
                   maxLength={3}
                 />
@@ -293,11 +293,11 @@ const styles = StyleSheet.create({
   },
   counter: {
     fontSize: fontSize.xs,
-    color: palette.text.placeholder,
+    color: palette.text.tertiary,
   },
   input: {
     height: 44,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     backgroundColor: palette.bg.card,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.base,
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: 52,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     backgroundColor: palette.bg.card,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     backgroundColor: '#FFF7E6',
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.sm,
     marginTop: spacing.md,
   },
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     height: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     backgroundColor: palette.brand,
     alignItems: 'center',
     justifyContent: 'center',

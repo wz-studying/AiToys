@@ -318,8 +318,8 @@ export default function WeeklyReportPage() {
         {currentReport.emotionDist.some((e) => e.count > 0) && (
           <Section title="📈 本周情绪趋势" subtitle="周一到周日，心情曲线">
             <EmotionTrendChart
-              history={emotionHistory}
-              childName={currentReport.childName ?? '孩子'}
+              history={emotionHistory as any}
+              childName={(currentReport as any).childName ?? '孩子'}
             />
             <View style={styles.emotionList}>
               {currentReport.emotionDist

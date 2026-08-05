@@ -385,7 +385,7 @@ export default function WeeklyReportPage() {
               history={weekDays
                 .filter((d) => !!d.emotionType)
                 .map((d) => ({
-                  emotionType: d.emotionType as string,
+                  emotionType: d.emotionType as unknown as 'happy' | 'calm' | 'sad' | 'angry' | 'scared',
                   recordedAt: d.date + 'T12:00:00Z',
                 }))}
               childName={currentChild?.childName ?? '孩子'}
@@ -686,7 +686,7 @@ function summarizeEmotionKeywords(
   dist: Record<EmotionKey, number>,
 ): string {
   const parts: string[] = [];
-  const order: EmotionKey[] = ['happy', 'calm', 'sad', 'angry', 'scared'];
+  const order: EmotionKey[] = [1, 2, 3, 4, 5];
   for (const k of order) {
     const n = dist[k] || 0;
     if (n > 0) parts.push(`${EMOTION_KEY_MAP[k].label}${n}次`);

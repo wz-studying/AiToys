@@ -123,8 +123,11 @@ export class AIAgent {
     const response = await chatStore.sendMessage(cleanedContent);
     
     if (response) {
+      const r = response as any;
       return {
         ...response,
+        message: r.message ?? r.content ?? '',
+        pointsAwarded: r.pointsAwarded ?? 0,
         taskCompleted: taskCompletion?.completed ? {
           taskId: taskCompletion.taskId,
           taskName: taskCompletion.taskName,

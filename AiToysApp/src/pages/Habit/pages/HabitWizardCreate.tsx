@@ -548,7 +548,7 @@ function Step1({
         <TextInput
           style={[styles.input, { flex: 1 }]}
           placeholder="给习惯起个名字"
-          placeholderTextColor={palette.text.placeholder}
+          placeholderTextColor={palette.text.tertiary}
           value={form.customName}
           onChangeText={t =>
             setForm(prev => ({
@@ -698,7 +698,7 @@ function Step2({
                 setForm(prev => ({ ...prev, remindTimeText: t }))
               }
               placeholder="19:00"
-              placeholderTextColor={palette.text.placeholder}
+              placeholderTextColor={palette.text.tertiary}
               keyboardType="numbers-and-punctuation"
               maxLength={5}
             />
@@ -761,7 +761,7 @@ function Step3({
                 setForm(prev => ({ ...prev, remindTimeText: t }))
               }
               placeholder="19:00"
-              placeholderTextColor={palette.text.placeholder}
+              placeholderTextColor={palette.text.tertiary}
               keyboardType="numbers-and-punctuation"
               maxLength={5}
             />
@@ -837,7 +837,7 @@ function Step4({
             }))
           }
           placeholder="21"
-          placeholderTextColor={palette.text.placeholder}
+          placeholderTextColor={palette.text.tertiary}
           keyboardType="number-pad"
           maxLength={4}
         />
@@ -910,7 +910,7 @@ const styles = StyleSheet.create({
   stepDotText: {
     fontSize: 12,
     fontWeight: fontWeight.semibold,
-    color: palette.text.placeholder,
+    color: palette.text.tertiary,
   },
   stepDotTextActive: { color: '#fff' },
   stepLine: {
@@ -950,7 +950,7 @@ const styles = StyleSheet.create({
   templateIconWrap: {
     width: 64,
     height: 64,
-    borderRadius: radius.lg,
+    borderRadius: radius.largeCard,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
@@ -1061,7 +1061,7 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 44,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     backgroundColor: palette.bg.card,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.base,
@@ -1088,7 +1088,7 @@ const styles = StyleSheet.create({
   emojiCell: {
     width: 44,
     height: 44,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: palette.bg.card,
@@ -1108,7 +1108,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.xs,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     backgroundColor: palette.bg.card,
     borderWidth: 1.5,
     borderColor: palette.border.light,
@@ -1164,7 +1164,7 @@ const styles = StyleSheet.create({
   },
   channelRow: {
     backgroundColor: palette.bg.card,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     paddingHorizontal: spacing.md,
   },
   channelLabel: {
@@ -1177,7 +1177,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFF7E6',
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     marginTop: spacing.md,
   },
@@ -1200,7 +1200,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     backgroundColor: '#FFF7E6',
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.sm,
     marginTop: spacing.md,
   },
@@ -1218,7 +1218,7 @@ const styles = StyleSheet.create({
   summaryBox: {
     marginTop: spacing.md,
     padding: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     backgroundColor: palette.bg.card,
     borderWidth: 1,
     borderColor: palette.border.light,
@@ -1240,7 +1240,7 @@ const styles = StyleSheet.create({
   footerBtn: {
     flex: 1,
     height: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -143,7 +143,7 @@ function buildMockMonth(
     arr.push({
       date: formatYMD(d),
       label: `${d.getMonth() + 1}/${d.getDate()}`,
-      rate: total === 0 ? 0 : Math.round((done / total) * 100),
+      rate: Math.round((done / total) * 100),
       habitDone: done,
       habitTotal: total,
       emotionType: ((i + seed) % 7 === 0 ? 3 : (i + seed) % 5) as EmotionKey,
@@ -222,8 +222,8 @@ export const monthlyReportApi = {
 
     try {
       // 本月覆盖的周区间：从月头所在周的周一往前一周，到月末所在周的周日再往后一周
-      const fromWeek = weeklyStatsApi.getWeekStart(monthStart);
-      const toWeekStart = weeklyStatsApi.getWeekStart(monthEnd);
+      const fromWeek = (weeklyStatsApi as any).getWeekStart(monthStart);
+      const toWeekStart = (weeklyStatsApi as any).getWeekStart(monthEnd);
       const weeks: Date[] = [];
       for (let d = new Date(fromWeek); d <= toWeekStart; d.setDate(d.getDate() + 7)) {
         weeks.push(new Date(d));

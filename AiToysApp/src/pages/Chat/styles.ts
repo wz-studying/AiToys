@@ -147,65 +147,6 @@ export const listStyles = StyleSheet.create({
     fontWeight: fontWeight.medium,
   },
 
-  // ===== 对话预览（最新一条 user + assistant 气泡） =====
-  previewCard: {
-    marginHorizontal: spacing.md,
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-    backgroundColor: palette.bg.card,
-    borderRadius: radius.card,
-    padding: spacing.md,
-    ...shadow.light,
-  },
-  bubbleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    marginVertical: 6,
-  },
-  bubbleRowLeft: {
-    justifyContent: 'flex-start',
-  },
-  bubbleRowRight: {
-    justifyContent: 'flex-end',
-  },
-  bubble: {
-    maxWidth: '75%',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 16,
-  },
-  bubbleUser: {
-    backgroundColor: '#DCEAFF',
-    borderBottomLeftRadius: 4,
-  },
-  bubbleAssistant: {
-    backgroundColor: '#FFE4D6',
-    borderBottomRightRadius: 4,
-  },
-  bubbleUserText: {
-    color: '#1E40AF',
-    fontSize: fontSize.base,
-    lineHeight: 22,
-  },
-  bubbleAssistantText: {
-    color: '#9A3412',
-    fontSize: fontSize.base,
-    lineHeight: 22,
-  },
-  bubbleAvatar: {
-    fontSize: 22,
-    marginHorizontal: 6,
-  },
-  previewFooter: {
-    marginTop: spacing.sm,
-    alignItems: 'center',
-  },
-  previewLink: {
-    fontSize: fontSize.sm,
-    color: palette.brand,
-    fontWeight: fontWeight.medium,
-  },
-
   // 筛选条
   filterStrip: {
     flexDirection: 'row',
@@ -253,7 +194,7 @@ export const sessionCardStyles = StyleSheet.create({
   titleUntitled: {
     color: palette.text.tertiary ?? '#9AA3B2',
     fontStyle: 'italic',
-    fontWeight: fontWeight.normal,
+    fontWeight: fontWeight.regular,
   },
   renameHint: {
     fontSize: fontSize.xs,

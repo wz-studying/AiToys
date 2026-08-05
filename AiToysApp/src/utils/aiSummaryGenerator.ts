@@ -30,7 +30,7 @@
 
 import {
   WeeklyStats,
-  DailyStats,
+  DayStats as DailyStats,
   EMOTION_KEY_MAP,
   EmotionKey,
 } from '@/api/weeklyStats';

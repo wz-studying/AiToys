@@ -14,7 +14,7 @@
 
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { EmptyState as BaseEmptyState } from './EmptyState';
+import { EmptyState as BaseEmptyState } from './EmptyStateV2';
 import { palette, spacing, fontSize, fontWeight, radius, shadow } from '@/styles/designTokens';
 
 // ============ 习惯列表空状态 ============
@@ -168,4 +168,4 @@ const styles = StyleSheet.create({
 });
 
 // 重新导出基础组件
-export { BaseEmptyState as EmptyStateBase } from './EmptyState';
+export { EmptyState as BaseEmptyState } from './EmptyStateV2';

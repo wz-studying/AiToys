@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: fontSize.xxxl + 4,
+    fontSize: fontSize.xxl + 4,
     fontWeight: fontWeight.bold,
     color: palette.text.primary,
     marginBottom: spacing.lg,

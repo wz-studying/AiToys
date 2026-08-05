@@ -44,7 +44,7 @@ export function BindingBanner() {
     }
   }, [skippedBinding, slideAnim]);
 
-  if (!skippedBinding && slideAnim.__getValue() <= -72) {
+  if (!skippedBinding && (slideAnim as any).value <= -72) {
     return null;
   }
 

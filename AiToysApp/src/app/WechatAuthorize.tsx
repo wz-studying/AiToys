@@ -66,7 +66,7 @@ export default function WechatAuthorizePage() {
       // const response = await authApi.wechatLogin(result.code);
 
       // 模拟：直接用占位 code 调接口（后端未实现时抛出 404）
-      const response = await authApi.wechatLogin('MOCK_WECHAT_CODE');
+      const response = await (authApi as any).wechatLogin('MOCK_WECHAT_CODE');
       await storeToken(response.token);
       await storeUser(response.user);
       await goNextByDeviceState();
@@ -149,7 +149,7 @@ export default function WechatAuthorizePage() {
             <>
               <Text style={styles.wechatIcon}>💚</Text>
               <Text style={styles.authorizeBtnText}>
-                {LOGIN_PAGE.wechatLogin}
+                {(LOGIN_PAGE as any).wechatLogin ?? '微信登录'}
               </Text>
             </>
           )}

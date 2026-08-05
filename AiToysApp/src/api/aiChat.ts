@@ -484,7 +484,7 @@ getSessionDetailPaged: async (
     };
   } catch {
     // 回退：用户提供的 mock 数据（带种子，保证分页一致性）
-    return buildMockSessionDetail(String(sessionId), pageNum, size);
+    return buildMockSessionDetail(String(sessionId), pageNum, size) as any;
   }
 },
 

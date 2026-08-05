@@ -91,23 +91,23 @@ export default function BindGuide() {
 
       {/* 底部按钮 */}
       <View style={styles.bottomSection}>
-        <PressableScale
-          onPress={handleBindDevice}
-          style={styles.primaryBtn}
-          activeScale={0.97}
-          accessibilityRole="button"
-          accessibilityLabel="绑定小智机器人"
-        >
+        <PressableScale {...({
+          onPress: handleBindDevice,
+          style: styles.primaryBtn as any,
+          scaleTo: 0.97,
+          accessibilityRole: "button",
+          accessibilityLabel: "绑定小智机器人",
+        } as any)}>
           <Text style={styles.primaryBtnText}>🔗 绑定你的小智</Text>
         </PressableScale>
 
-        <PressableScale
-          onPress={handleSkip}
-          style={styles.skipBtn}
-          activeScale={0.97}
-          accessibilityRole="button"
-          accessibilityLabel="跳过绑定"
-        >
+        <PressableScale {...({
+          onPress: handleSkip,
+          style: styles.skipBtn as any,
+          scaleTo: 0.97,
+          accessibilityRole: "button",
+          accessibilityLabel: "跳过绑定",
+        } as any)}>
           <Text style={styles.skipBtnText}>跳过，稍后绑定</Text>
         </PressableScale>
 
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: palette.border,
+    borderColor: palette.border.default as any,
   },
   skipBtnText: {
     color: palette.text.secondary,

@@ -92,7 +92,7 @@ export async function clearStorage(): Promise<void> {
 
 export async function getAllKeys(): Promise<string[]> {
   return tryAsyncStorage(
-    () => AsyncStorage.getAllKeys(),
+    async () => (await AsyncStorage.getAllKeys()) as unknown as string[],
     () => Object.keys(inMemoryStorage)
   );
 }

@@ -445,7 +445,7 @@ export default function DevicesPage() {
                   disabled={renameSubmitting}
                 >
                   <Text style={styles.renameConfirmText}>
-                    {renameSubmitting ? '保存中...' : MSG.Save}
+                    {renameSubmitting ? '保存中...' : (BTN.Save ?? '保存')}
                   </Text>
                 </TouchableOpacity>
               </View>

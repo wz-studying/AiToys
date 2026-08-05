@@ -300,7 +300,7 @@ function FeaturedDialoguesCard({
 
 export default function GrowthProfilePage() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const insets = (require('react-native-safe-area-context') as any).useSafeAreaInsets();
   const { currentChild } = useChildStore();
   const { tasks, todayTasks, todayCheckInMap } = useHabitStore();
   const { account } = usePointsStore();
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     backgroundColor: palette.brandLight,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
   },
   shareBtnText: {
     fontSize: fontSize.sm,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...shadow.md,
+    ...shadow.medium,
   },
   cardTitle: {
     fontSize: fontSize.lg,
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     backgroundColor: palette.bg.page,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     borderWidth: 1,
     borderColor: palette.border.light,
   },

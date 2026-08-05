@@ -123,7 +123,7 @@ export const apiClient = {
           Object.fromEntries(
             Object.entries(params as Record<string, string | number | undefined>)
               .filter(([, v]) => v !== undefined && v !== null && v !== '')
-          )
+          ) as any
         ).toString()
       : '';
     return request<T>(`${endpoint}${queryString}`, { method: 'GET' });

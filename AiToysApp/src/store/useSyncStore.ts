@@ -19,7 +19,7 @@
 import { create } from 'zustand';
 import { deviceApi } from '@/api/device';
 import { habitApi } from '@/api/habitApi';
-import { dialogueStore } from '@/store/useDialogStore';
+import { useDialogStore } from '@/store/useDialogStore';
 import { useDeviceStore } from '@/store/useDeviceStore';
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'failed' | 'offline';
@@ -62,7 +62,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
   refreshDevice: async () => {
     try {
       const data = await deviceApi.getDevices();
-      const first = data?.items?.[0];
+      const first = (data as any)?.items?.[0] ?? (data as any)?.list?.[0];
       if (first) {
         useDeviceStore.getState().setDeviceStatus({
           isOnline: Boolean(first.isOnline),
@@ -78,11 +78,11 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
 
   refreshHabits: async () => {
     try {
-      const data = await habitApi.list?.().catch(() => null);
-      if (data?.items) {
+      const data = await habitApi.getTasks?.().catch(() => null);
+      if ((data as any)?.length > 0) {
         const mod = require('@/store/useHabitStore');
         if (mod?.useHabitStore?.getState()?.setHabits) {
-          mod.useHabitStore.getState().setHabits(data.items);
+          mod.useHabitStore.getState().setHabits(data as any);
         }
       }
       return true;
@@ -97,7 +97,7 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
       // 实际项目根据 chatApi.list()
       const data = await require('@/api/aiChat').aiChatApi?.list?.().catch(() => null);
       if (data?.items) {
-        dialogueStore.setState({ dialogues: data.items });
+        useDialogStore.setState({ dialogues: data.items } as any);
       }
       return true;
     } catch (e: any) {

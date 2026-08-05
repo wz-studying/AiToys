@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     margin: spacing.md,
     padding: spacing.md,
     borderRadius: radius.xl,
-    ...shadow.sm,
+    ...shadow.small,
   },
   overviewItem: {
     flex: 1,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...shadow.md,
+    ...shadow.medium,
   },
   reportHeader: {
     flexDirection: 'row',
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.brand,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: radius.sm,
+    borderRadius: radius.small,
   },
   unreadBadgeText: {
     fontSize: fontSize.xs,

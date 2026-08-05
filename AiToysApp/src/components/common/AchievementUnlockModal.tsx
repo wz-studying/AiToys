@@ -258,8 +258,8 @@ function FallingConfetti({ spec }: { spec: ConfettiSpec }) {
       { translateX: x.value - spec.swing / 2 },
       { translateY: y.value },
       { rotate: `${rotate.value}deg` },
-    ],
-  }));
+    ] as any,
+  })) as any;
 
   return (
     <Animated.Text

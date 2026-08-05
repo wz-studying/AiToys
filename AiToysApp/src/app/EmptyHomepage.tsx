@@ -47,7 +47,7 @@ export default function EmptyHomepage() {
 
   const handleSetupHabits = () => {
     // 直接进入习惯 Tab —— 纯软件能力，零绑定门槛
-    router.push('/(tabs)/habits');
+    router.push('/(tabs)/habits' as any);
   };
 
   const handleSkip = async () => {

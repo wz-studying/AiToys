@@ -58,7 +58,7 @@ export const CheckInCalendar: React.FC<CheckInCalendarProps> = ({
       {/* 日期网格 */}
       <View style={styles.daysGrid}>
         {days.map((day, index) => {
-          const statusStyle = getStatusStyle(day.checkInStatus);
+          const statusStyle = getStatusStyle((day as any).checkInStatus ?? (day as any).status);
           const isClickable = day.isCurrentMonth && onDayPress;
           
           return (

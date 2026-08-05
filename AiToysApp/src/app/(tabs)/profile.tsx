@@ -147,7 +147,7 @@ function FamilyCard() {
   const { getPrimaryDevice } = useDeviceStore();
   const device = getPrimaryDevice();
   const isOnline = device?.isOnline === 1;
-  const battery = device?.batteryLevel ?? 0;
+  const battery = (device as any)?.batteryLevel ?? (device as any)?.battery ?? 0;
   const childName = currentChild?.name ?? currentChild?.childName ?? '小明';
 
   const statusColor = !isOnline ? '#9E9E9E' : battery <= 20 ? '#FFB020' : '#34C759';
@@ -328,8 +328,8 @@ function LivenessSection() {
   // 最近一条有趣消息
   const latestFunnyMessage = useMemo(() => {
     const msgs = latestMessages ?? [];
-    const lastUserMsg = msgs.filter((m) => m.sender === 'user').pop();
-    const lastAiMsg = msgs.filter((m) => m.sender === 'ai').pop();
+    const lastUserMsg = msgs.filter((m: any) => m.sender === 'user').pop();
+    const lastAiMsg = msgs.filter((m: any) => m.sender === 'ai').pop();
     if (!lastUserMsg && !lastAiMsg) return null;
     return {
       user: lastUserMsg?.content ?? '',
@@ -1096,7 +1096,7 @@ function DeviceRowView({ row }: { row: DeviceRow }) {
 
 function DeviceSection() {
   const [expanded, setExpanded] = useState(false);
-  const { firmwareVersion } = useDeviceStore();
+  const { firmwareVersion } = useDeviceStore() as any;
 
   return (
     <View style={styles.deviceSectionWrap}>
@@ -1191,7 +1191,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.default,
+    backgroundColor: palette.bg.card,
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
@@ -1207,7 +1207,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.large,
   },
   topTitle: {
-    fontSize: fontSize.xxxl,
+    fontSize: fontSize.display,
     fontWeight: fontWeight.bold,
     color: '#FFFFFF',
     marginBottom: spacing.xxs,
@@ -1228,7 +1228,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.large,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...shadow.card,
+    ...shadow.light,
   },
   livenessStats: {
     flexDirection: 'row',
@@ -1264,7 +1264,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.large,
     padding: spacing.lg,
     marginBottom: spacing.md,
-    ...shadow.card,
+    ...shadow.light,
   },
   dialoguePreviewHeader: {
     flexDirection: 'row',
@@ -1283,7 +1283,7 @@ const styles = StyleSheet.create({
   },
   dialogueBubble: {
     backgroundColor: palette.brandLight + '40',
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },
@@ -1303,7 +1303,7 @@ const styles = StyleSheet.create({
   },
   emotionalBanner: {
     backgroundColor: palette.calmLight,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     alignItems: 'center',
   },
@@ -1319,7 +1319,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg.card,
     borderRadius: radius.large,
     padding: spacing.lg,
-    ...shadow.card,
+    ...shadow.light,
   },
   xiaozhiLeft: {
     alignItems: 'center',
@@ -1426,7 +1426,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 2,
     borderColor: 'transparent',
-    ...shadow.card,
+    ...shadow.light,
   },
   personalityCardSelected: {
     borderColor: palette.brand,
@@ -1446,7 +1446,7 @@ const styles = StyleSheet.create({
     color: palette.brand,
   },
   personalityDesc: {
-    fontSize: fontSize.xxs,
+    fontSize: fontSize.xs,
     color: palette.text.secondary,
     textAlign: 'center',
     lineHeight: 14,
@@ -1495,7 +1495,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg.card,
     borderRadius: radius.large,
     padding: spacing.lg,
-    ...shadow.card,
+    ...shadow.light,
   },
   voiceCardLeft: {
     marginRight: spacing.md,
@@ -1544,7 +1544,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg.card,
     borderRadius: radius.large,
     padding: spacing.lg,
-    ...shadow.card,
+    ...shadow.light,
   },
   chatCardTopRow: {
     flexDirection: 'row',
@@ -1618,7 +1618,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg.card,
     borderRadius: radius.large,
     overflow: 'hidden',
-    ...shadow.card,
+    ...shadow.light,
   },
   deviceSectionToggle: {
     flexDirection: 'row',
@@ -1685,7 +1685,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg.card,
     borderRadius: radius.large,
     overflow: 'hidden',
-    ...shadow.card,
+    ...shadow.light,
   },
   menuRow: {
     flexDirection: 'row',
@@ -1746,7 +1746,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     backgroundColor: palette.bg.card,
     borderRadius: radius.large,
-    ...shadow.card,
+    ...shadow.light,
   },
   deactivateText: {
     fontSize: fontSize.base,

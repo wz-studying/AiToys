@@ -116,7 +116,7 @@ export default function HabitDayDetail() {
 
         {tasks.length === 0 ? (
           <ScenarioEmpty
-            icon={EMPTY.Habit.icon}
+            icon={(EMPTY as any).Habit?.icon ?? '📭'}
             iconBg={palette.success}
             title={HABIT.NoTaskOnDay}
             description="这一天还没有安排任务"

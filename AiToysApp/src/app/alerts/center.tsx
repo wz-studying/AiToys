@@ -203,7 +203,7 @@ function StatsCard({ total, unread, reminderCount, warningCount, achievementCoun
 export default function MessageCenterPage() {
   const router = useRouter();
   const { currentChild } = useChildStore();
-  const { alerts, markAllRead, markRead } = useAlertStore();
+  const { alerts, markAllRead, markRead } = useAlertStore() as any;
   const { hasUnreadReport, markRead: markReportRead } = useWeeklyReportStore();
   const [refreshing, setRefreshing] = useState(false);
   const [activeCategory, setActiveCategory] = useState<MessageCategory>('all');
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg.card,
     borderRadius: radius.xl,
     padding: spacing.lg,
-    ...shadow.md,
+    ...shadow.medium,
   },
   statsHeader: {
     flexDirection: 'row',
@@ -511,9 +511,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: palette.bg.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.largeCard,
     padding: spacing.md,
-    ...shadow.sm,
+    ...shadow.small,
   },
   messageItemUnread: {
     backgroundColor: palette.brandLight + '40',
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   levelTag: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: radius.sm,
+    borderRadius: radius.small,
   },
   levelTagText: {
     fontSize: fontSize.xs,

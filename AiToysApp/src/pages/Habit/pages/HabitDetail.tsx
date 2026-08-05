@@ -435,9 +435,9 @@ export default function HabitDetail() {
 
           <View style={styles.calendarGrid}>
             {cells.map((c, idx) => {
-              let dotColor = palette.border.light;
-              if (c.isCompleted) dotColor = '#52C41A'; // 绿色
-              else if (c.isToday) dotColor = '#4A90D9'; // 蓝色
+              let dotColor: string = '#F3F4F6';
+              if (c.isCompleted) dotColor = '#52C41A' as string; // 绿色
+              else if (c.isToday) dotColor = '#4A90D9' as string; // 蓝色
               // 非本月灰显
               const dim = !c.isCurrentMonth;
               return (
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: palette.bg.card,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
 
   calendarCard: {
     backgroundColor: palette.bg.card,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.medium,
     marginBottom: 4,
   },
-  dayNumDim: { color: palette.text.placeholder },
+  dayNumDim: { color: palette.text.tertiary },
   dayDot: {
     width: 8,
     height: 8,
@@ -721,7 +721,7 @@ const styles = StyleSheet.create({
 
   statsCard: {
     backgroundColor: palette.bg.card,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -764,7 +764,7 @@ const styles = StyleSheet.create({
 
   recordsCard: {
     backgroundColor: palette.bg.card,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -834,7 +834,7 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     height: 44,
-    borderRadius: radius.md,
+    borderRadius: radius.card,
     alignItems: 'center',
     justifyContent: 'center',
   },

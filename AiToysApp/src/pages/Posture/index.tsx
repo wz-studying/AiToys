@@ -35,7 +35,7 @@ export default function PosturePage() {
       loadData();
       // 定时刷新实时状态
       const interval = setInterval(() => {
-        fetchRealTimeStatus(currentDevice.deviceId);
+        fetchRealTimeStatus(String(currentDevice.id));
       }, 5000);
       
       return () => clearInterval(interval);
@@ -45,8 +45,8 @@ export default function PosturePage() {
   const loadData = async () => {
     if (!currentDevice || !currentChild) return;
     
-    await fetchRealTimeStatus(currentDevice.deviceId);
-    await fetchReport(currentChild.id, new Date().toISOString().split('T')[0]);
+    await fetchRealTimeStatus(String(currentDevice.id));
+    await fetchReport(String(currentChild.id), new Date().toISOString().split('T')[0]);
   };
 
   const handleRefresh = async () => {

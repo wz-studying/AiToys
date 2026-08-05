@@ -231,7 +231,6 @@ const orbitStyles = StyleSheet.create({
     backgroundColor: '#1E293B',
     borderRadius: radius.largeCard,
     padding: spacing.md,
-    ...shadow.light,
   },
 
   // 容器：保持正方形轨道区，移除了 card 样式
@@ -255,7 +254,7 @@ const orbitStyles = StyleSheet.create({
   // 轨道包裹层：跟随容器 + overflow hidden
   orbitWrapper: {
     position: 'relative',
-    ...StyleSheet.absoluteFillObject,
+    ...(StyleSheet as any).absoluteFillObject,
     overflow: 'hidden',
     paddingBottom: spacing.xl,
   },

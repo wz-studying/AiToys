@@ -340,7 +340,7 @@ export const habitStyles = StyleSheet.create({
   taskCardPressed: {
     transform: [{ scale: 0.97 }],
     opacity: 0.88,
-    ...shadow.card,
+    ...shadow.light,
   },
   taskCardCompleted: {
     backgroundColor: '#FFFBF0', // 暖金色背景，完成感
@@ -985,7 +985,7 @@ export const habitStyles = StyleSheet.create({
     backgroundColor: palette.brand,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow.card,
+    ...shadow.light,
   },
   fabEmoji: {
     fontSize: 28,

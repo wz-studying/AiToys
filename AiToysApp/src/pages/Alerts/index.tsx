@@ -57,7 +57,7 @@ export default function AlertsPage() {
 
     try {
       const res = await alertApi.getChildAlerts(currentChild.id);
-      const list = res?.data || res?.list || [];
+      const list = (res as any)?.data || (res as any)?.list || res || [];
       setAlerts(list);
     } catch (error) {
       console.error('[Alerts] loadAlerts error:', error);

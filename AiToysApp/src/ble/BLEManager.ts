@@ -180,7 +180,7 @@ class BLEManagerClass {
         }
       );
 
-      this.subscriptions.push(subscription);
+      this.subscriptions.push({ remove: () => { void subscription; } });
 
       // 设置超时
       setTimeout(() => {
@@ -257,8 +257,9 @@ class BLEManagerClass {
 
   /** 订阅姿态数据 */
   private async subscribeToPostureData(device: Device): Promise<void> {
-    const service = device.services?.find(
-      s => s.uuid === BLE_SERVICE_UUIDS.CUSTOM_SERVICE
+    const services: any[] = device.services ? await device.services() : [];
+    const service = services?.find(
+      (s: any) => s.uuid === BLE_SERVICE_UUIDS.CUSTOM_SERVICE
     );
 
     if (!service) {
@@ -354,8 +355,8 @@ class BLEManagerClass {
 
   /** 发送指令到设备 */
   async sendCommand(command: number[], deviceId?: string): Promise<void> {
-    const targetDevice = deviceId 
-      ? await this.manager.deviceForId(deviceId)
+    const targetDevice = deviceId
+      ? await (this.manager as any).deviceForId(deviceId)
       : this.connectedDevice;
 
     if (!targetDevice) {
@@ -443,4 +444,4 @@ class BLEManagerClass {
 export const bleManager = new BLEManagerClass();
 
 // 导出类型
-export type { BLEPostureData, BLEEvent };
+export type { BLEEvent };

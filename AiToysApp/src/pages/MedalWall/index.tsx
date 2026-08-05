@@ -295,7 +295,7 @@ export default function MedalWallPage() {
         <View style={styles.emptyWrap}>
           <ScenarioEmpty
             {...EMPTY_SCENARIOS.medals}
-            onAction={() => router.push('/(tabs)/habits')}
+            onAction={() => router.push('/(tabs)/habits' as any)}
           />
         </View>
       ) : showCategoryEmpty ? (

@@ -16,7 +16,8 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, PageLoading } from '@/components/common';
+import { Button } from '@/components/common';
+import { PageLoading } from '@/components/common/LoadingKit';
 import { useChildStore, alert } from '@/store';
 import type { CreateChildRequest } from '@/api/child';
 import {
@@ -235,9 +236,8 @@ export default function CreateChildPage() {
         <View style={styles.buttonContainer}>
           <Button
             title="保存宝贝信息"
-            variant="brand"
-            size="lg"
-            block
+            variant="primary"
+            size="large"
             onPress={handleSubmit}
             loading={isLoading}
             disabled={!formData.childName.trim()}

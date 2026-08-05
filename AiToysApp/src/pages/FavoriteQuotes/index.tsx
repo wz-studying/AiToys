@@ -163,7 +163,7 @@ export default function FavoriteQuotesPage() {
               <Text style={styles.emptyEmoji}>💝</Text>
             </View>
             <Text style={styles.emptyTitle}>
-              {childName}还没收藏过童言
+              {(currentChild?.name ?? '孩子')}还没收藏过童言
             </Text>
             <Text style={styles.emptyDesc}>
               在和小智的对话中，长按有趣的对话就能收藏哦{"\n"}

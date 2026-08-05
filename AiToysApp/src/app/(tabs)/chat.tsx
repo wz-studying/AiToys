@@ -90,7 +90,7 @@ function ChatTabContent() {
               {item.title || '与小智的对话'}
             </Text>
             <Text style={localStyles.sessionMeta} numberOfLines={1}>
-              {item.lastMessage ?? '点击开始聊天'}
+              {(item as any).lastMessage ?? '点击开始聊天'}
             </Text>
           </View>
           <Text style={localStyles.sessionArrow}>›</Text>
@@ -139,7 +139,7 @@ function EmotionTabContent() {
   return (
     <FlatList
       data={history.slice(0, 20)}
-      keyExtractor={(item) => item.id ?? item.recordedAt}
+      keyExtractor={(item) => String(item.id ?? item.recordedAt)}
       refreshControl={
         <RefreshControl refreshing={refreshingLocal} onRefresh={onRefresh} />
       }

@@ -72,7 +72,7 @@ export function Input({
           style={[
             styles.input,
             multiline && styles.inputMulti,
-            rest.style as any,
+            (rest as any).style,
           ]}
           placeholderTextColor={palette.text.tertiary}
           onFocus={(e) => {

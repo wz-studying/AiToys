@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   content: {
-    ...StyleSheet.absoluteFillObject,
+    ...(StyleSheet as any).absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
   },

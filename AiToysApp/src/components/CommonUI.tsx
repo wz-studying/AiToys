@@ -21,6 +21,7 @@ import { palette, radius, spacing } from '@/styles/designTokens';
 
 // 兼容旧字段名映射
 const colors = {
+  ...palette,
   primary: palette.primary,
   text: palette.text.primary,
   textSecondary: palette.text.secondary,
@@ -28,7 +29,6 @@ const colors = {
   cardBg: palette.bg.card,
   border: palette.border.default,
   shadow: '#0F172A',
-  ...palette,
 };
 
 // ===== 庆祝弹窗 =====
@@ -131,7 +131,7 @@ export function CelebrationModal({ visible, habitName, childName, onClose }: Cel
                     left: item.left,
                     top: -20,
                     transform: [{ rotate }, { translateY }],
-                  },
+                  } as any,
                 ]}
               >
                 {item.emoji}
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
-  },
+  } as const,
   celebrationContent: {
     width: 280,
     backgroundColor: '#FFFFFF',

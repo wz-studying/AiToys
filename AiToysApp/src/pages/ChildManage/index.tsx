@@ -13,7 +13,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, PageLoading } from '@/components/common';
+import { Button } from '@/components/common';
 import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
 import { SkeletonList } from '@/components/common/Skeleton';
 import { useChildStore, alert } from '@/store';
@@ -112,7 +112,7 @@ export default function ChildManagePage() {
       </View>
       <TouchableOpacity
         style={styles.editButton}
-        onPress={() => router.push(`/ChildManage/${item.id}`)}
+        onPress={() => router.push(`/ChildManage/${item.id}` as any)}
       >
         <Text style={styles.editText}>编辑</Text>
       </TouchableOpacity>
@@ -162,7 +162,7 @@ export default function ChildManagePage() {
         />
       </View>
 
-      {isLoading && <PageLoading visible={isLoading} text="加载中..." />}
+      {isLoading && (require('@/components/common/LoadingKit') as any).PageLoading({ visible: isLoading, text: '加载中...' })}
     </SafeAreaView>
   );
 }

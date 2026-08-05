@@ -139,7 +139,6 @@ export default function SettingsPage() {
               alert.alert(
                 '硬件信息',
                 `设备平台：${Platform.OS === 'ios' ? 'iOS' : 'Android'}\n系统版本：${Platform.Version}\nApp 版本：v${version}\n构建号：${buildNumber}`,
-                () => {},
               );
             }}
           />
