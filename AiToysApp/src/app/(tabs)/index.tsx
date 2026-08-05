@@ -1,20 +1,18 @@
 /**
- * 今日 Tab — 习惯养成指挥中心 + 孩子状态快照
+ * 今日 Tab — 星空成长指挥中心
  *
  * 定位："3 秒了解孩子今天的状态"
  *
- * 区块（从上到下）：
- *  1. 顶部问候区（问候语 + 成长天数 + 设备状态文案）
- *  2. 今日进度环（2/4 + 温情文案）
- *  3. 今日待办习惯（待完成 ≤3 + "提醒我"）
- *  4. 今日童言无忌（最新会话的最新 2 条消息）
- *  5. 今日情绪小标签（已记录 / 未记录引导）
+ * Phase 2 星空风格重构（对标预览图）：
+ *  1. 深色星空背景 + 问候区（含孩子头像）
+ *  2. 设备状态小圆点（内联在问候区右侧）
+ *  3. 习惯轨道星图（HabitOrbitMap：双圈轨道 + 居中完成数 + 星球分布）
+ *  4. AI 寄语卡片（深色背景）
+ *  5. 今日童言无忌（深色背景）
+ *  6. 今日情绪快照（深色背景）
  *
- * 风格：温暖橙 + 圆润卡片 + 柔和阴影
+ * 风格：深空蓝黑背景（#0F172A）+ 暖橙金星球
  * 设计令牌：palette / radius / spacing / fontSize / fontWeight / shadow
- *
- * 历史：本页原含「性格/语音/勋章/快捷动作/设备设置」五大模块，已迁移到「小智的家」Tab。
- *       本页聚焦"今日快照"。
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -51,6 +49,7 @@ import { EMOTION_META, type EmotionType } from '@/pages/Habit/components/emotion
 import { useSessionList } from '@/pages/Chat/hooks/useSessionList';
 import { useMessages } from '@/pages/Chat/hooks/useMessages';
 import { SkeletonList } from '@/components/common/Skeleton';
+import { HabitOrbitMap } from '@/pages/Habit/components/HabitOrbitMap';
 import { toast } from '@/store/useToastStore';
 import { eventBus, HabitEvents } from '@/utils/eventBus';
 import { getGreeting, getLifeDays, formatTimeSince, getDeviceCopy } from '@/utils/homeUtils';
@@ -187,6 +186,18 @@ export default function HomeScreen() {
   // 设备卡"变化高亮闪"动画
   const [devicePulseAt, setDevicePulseAt] = useState<number | null>(null);
   const devicePulseOpacity = useRef(new Animated.Value(0)).current;
+
+  // 电量预警条：仅显示 10 秒后自动消失
+  const [showBatteryAlert, setShowBatteryAlert] = useState(false);
+  useEffect(() => {
+    if (isOnline && battery > 0 && battery <= 30) {
+      setShowBatteryAlert(true);
+      const timer = setTimeout(() => setShowBatteryAlert(false), 10_000);
+      return () => clearTimeout(timer);
+    } else {
+      setShowBatteryAlert(false);
+    }
+  }, [isOnline, battery]);
 
   useEffect(() => {
     if (devicePulseAt === null) return;
@@ -462,7 +473,50 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={palette.bg.page} />
+      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+
+      {/* ===== 1. 顶部问候区（固定不动） ===== */}
+      <View
+        style={[
+          styles.topHeader,
+          { paddingTop: insets.top + spacing.sm },
+        ]}
+      >
+        {/* 孩子头像 + 问候 */}
+        <View style={styles.topHeaderLeft}>
+          <View style={styles.avatarWrap}>
+            <Text style={styles.avatarEmoji}>👶</Text>
+          </View>
+          <View>
+            <Text style={styles.greetingText}>{greeting}</Text>
+            {lifeDays !== null && (
+              <Text style={styles.greetingMeta}>
+                陪伴 {childName} 第 {lifeDays} 天
+              </Text>
+            )}
+            <ProactiveHint childId={currentChild?.id ?? null} />
+          </View>
+        </View>
+
+        {/* 设备状态小圆点 */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onLongPress={handleDeviceCardLongPress}
+          delayLongPress={500}
+          style={[
+            styles.deviceStatusDot,
+            !isOnline && styles.deviceStatusDotOffline,
+            isOnline && battery <= 20 && styles.deviceStatusDotLow,
+          ]}
+        >
+          <Text style={styles.deviceStatusDotText}>
+            {isOnline ? '🟢' : '⚫'}
+          </Text>
+          <Text style={styles.deviceStatusBattery}>
+            {isOnline ? `${battery}%` : '离线'}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       <ScrollView
         contentContainerStyle={[
@@ -474,10 +528,10 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {/* ===== 0. 电量预警条（任务规范：提前预警，避免家长发现时已断电）=====
+        {/* ===== 0. 电量预警条（显示 10 秒后自动消失）=====
             · 仅在低电量时显示，≤20% 红色 + 高优先级，21-30% 黄色 + 提醒
             · 点击直接跳到设备绑定页 */}
-        {isOnline && battery > 0 && battery <= 30 ? (
+        {showBatteryAlert ? (
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => router.push('/devices' as any)}
@@ -498,229 +552,31 @@ export default function HomeScreen() {
           </TouchableOpacity>
         ) : null}
 
-        {/* ===== 1. 顶部问候区 ===== */}
-        <View
-          style={[
-            styles.topHeader,
-            { paddingTop: insets.top + spacing.sm },
-          ]}
-        >
-          <Text style={styles.greetingText}>{greeting}</Text>
-          {lifeDays !== null && (
-            <Text style={styles.greetingMeta}>
-              🌱 陪伴 {childName} 第 {lifeDays} 天
-            </Text>
-          )}
-          {/* ===== 任务规范：「活人感」—— 今日小智主动沟通次数 ===== */}
-          <ProactiveHint childId={currentChild?.id ?? null} />
-        </View>
-
-        {/* ===== 1.5 设备状态卡 · 实时陪伴 ===== */}
-        {primaryDevice ? (
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onLongPress={handleDeviceCardLongPress}
-          delayLongPress={500}
-          style={[
-            styles.deviceCard,
-            !isOnline && styles.deviceCardOffline,
-            isOnline && battery <= 20 && styles.deviceCardLowBattery,
-            isDeviceRefreshing && styles.deviceCardRefreshing,
-          ]}
-        >
-          {/* 状态变化时的闪烁层 */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.devicePulse,
-              { opacity: devicePulseOpacity },
-            ]}
+        {/* ===== 2. 习惯轨道星图（预览图风格） ===== */}
+        {tasks.length > 0 && (
+          <HabitOrbitMap
+            tasks={tasks}
+            completed={completed}
+            total={total}
+            onPress={goHabits}
           />
-
-          {/* 低电量预警条（电量 ≤20 时从顶部滑入） */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.lowBatteryBar,
-              { transform: [{ translateY: lowBatterySlide }] },
-            ]}
-          >
-            <Text style={styles.lowBatteryBarText}>
-              🔋 小智快没电了，请尽快充电
-            </Text>
-          </Animated.View>
-
-          <View style={styles.deviceRow}>
-            <Animated.View
-              style={[
-                styles.deviceEmojiWrap,
-                {
-                  backgroundColor: !isOnline
-                    ? '#F0F1F4'
-                    : battery <= 20
-                      ? '#FFF3E0'
-                      : '#E8F5E9',
-                  transform: [{ scale: breatheAnim }],
-                },
-              ]}
-            >
-              <Text style={styles.deviceEmoji}>
-                {isOnline ? (battery <= 20 ? '⚠️' : '🤖') : '💤'}
-              </Text>
-            </Animated.View>
-
-            <View style={{ flex: 1 }}>
-              <Text style={styles.deviceTitle}>
-                {isOnline
-                  ? battery <= 20
-                    ? '小智有点困了'
-                    : activity
-                      ? `小智此刻在${activity}`
-                      : '小智正在陪小明'
-                  : '小智去休息了'}
-                {isDeviceRefreshing ? ' · 刷新中…' : null}
-              </Text>
-              <Text style={styles.deviceCopy}>
-                {isOnline
-                  ? battery <= 20
-                    ? '小智有点困了，该充电啦 🔋'
-                    : activity || '精神饱满 ✨'
-                  : '等会儿再来吧 💤'}
-              </Text>
-
-              {/* 同步时间行 */}
-              <View style={styles.syncRow}>
-                <View
-                  style={[
-                    styles.syncDot,
-                    {
-                      backgroundColor: !isOnline
-                        ? '#9CA3AF'
-                        : battery <= 20
-                          ? '#FF4D4F'
-                          : syncTimeTooOld
-                            ? '#FFB020'
-                            : '#34C759',
-                    },
-                  ]}
-                />
-                <Text style={styles.syncTimeText}>
-                  {isDeviceRefreshing ? '刷新中…' : syncTimeText}
-                </Text>
-                {syncTimeTooOld && !isDeviceRefreshing && (
-                  <TouchableOpacity
-                    style={styles.syncRefreshBtn}
-                    onPress={() => refreshDeviceStatus().catch(() => {})}
-                    hitSlop={8}
-                  >
-                    <Text style={styles.syncRefreshBtnText}>🔄 点击刷新</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* 动作时间行（有动作时显示） */}
-              {isOnline && !!activity && (
-                <View style={styles.activityRow}>
-                  <Text style={styles.activityText}>⏱ {activity}</Text>
-                  {activityUpdatedAt && (
-                    <Text style={styles.activityTimeText}>
-                      {formatTimeSince(activityUpdatedAt)}
-                    </Text>
-                  )}
-                </View>
-              )}
-            </View>
-
-            {/* 电量环 */}
-            <View style={styles.batteryWrap}>
-              <View
-                style={[
-                  styles.batteryIconWrap,
-                  { borderColor: battery <= 20 ? '#FF4D4F' : '#34C759' },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.batteryFill,
-                    {
-                      height: `${battery}%`,
-                      backgroundColor:
-                        battery <= 20
-                          ? '#FF4D4F'
-                          : battery <= 50
-                          ? '#FFB020'
-                          : '#34C759',
-                    },
-                  ]}
-                />
-                <Text style={styles.batteryPercent}>{battery}%</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* 电量估算 */}
-          <Text style={styles.batteryHint}>{batteryHint}</Text>
-        </TouchableOpacity>
-        ) : (
-        /* 无设备时的引导卡片：长按也能打开模拟面板（开发模式）*/
-        <TouchableOpacity
-          style={styles.deviceCard}
-          activeOpacity={0.85}
-          onPress={() => router.push('/devices' as any)}
-          onLongPress={handleDeviceCardLongPress}
-          delayLongPress={500}
-        >
-          <View style={styles.deviceRow}>
-            <View style={[styles.deviceEmojiWrap, { backgroundColor: '#FFF3E0' }]}>
-              <Text style={styles.deviceEmoji}>🏠</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.deviceTitle}>还没有绑定小智</Text>
-              <Text style={styles.deviceCopy}>绑定后可在首页看到小智的状态哦</Text>
-              <Text style={[styles.deviceCopy, { color: '#94A3B8', fontSize: 12, marginTop: 2 }]}>
-                ⤵ 长按此处打开【设备状态模拟】（开发模式）
-              </Text>
-            </View>
-            <Text style={styles.deviceCopy}>›</Text>
-          </View>
-        </TouchableOpacity>
         )}
 
-        {/* ===== 2. 今日进度环 ===== */}
+        {/* ===== 2.2 AI 寄语卡片（Phase 3 接入 AI 生成，暂静态占位）===== */}
         <TouchableOpacity
-          activeOpacity={0.85}
-          style={styles.progressCard}
-          onPress={goHabits}
-          onLongPress={handleProgressRingLongPress}
-          delayLongPress={600}
+          style={styles.aiGreetingCard}
+          activeOpacity={0.8}
+          onPress={() => {}}
         >
-          <Text style={styles.progressLabel}>今日完成度</Text>
-          <View style={styles.progressRingWrap}>
-            <View style={styles.progressRingInner}>
-              <Text style={styles.progressNumber}>
-                <Text style={styles.progressNumber}>{completed}</Text>
-                <Text style={styles.progressTotal}> /{total}</Text>
-              </Text>
-            </View>
-            <View style={styles.progressRingSvg}>
-              <ProgressRing
-                percent={total === 0 ? 0 : Math.round((completed / total) * 100)}
-                size={132}
-                segments={14}
-                showLabel={false}
-              />
-            </View>
+          <Text style={styles.aiGreetingIcon}>💬</Text>
+          <View style={styles.aiGreetingContent}>
+            <Text style={styles.aiGreetingTitle}>小智今日寄语</Text>
+            <Text style={styles.aiGreetingText}>
+              {allDone
+                ? `今天太棒了，${childName} 把所有小目标都完成了！继续保持这份热情，明天小智会带给你更多惊喜哦 🌟`
+                : `别着急，慢慢来。${childName} 每做好一件小事，都是了不起的进步 ✨`}
+            </Text>
           </View>
-          <Text style={styles.progressHint}>
-            {total === 0
-              ? '🧸 小智还不知道小明喜欢什么，来定个第一个小目标吧！'
-              : allDone
-              ? '🎉 今天的小惊喜全部完成啦！小明真棒！'
-              : remaining === 1
-              ? `今天还有最后 1 件小惊喜在等着 ${childName}，加油！✨`
-              : `今天已完成 ${completed} 件，还有 ${remaining} 件小惊喜在等 ${childName} ✨`}
-          </Text>
-          <Text style={styles.progressLink}>› 打开习惯 Tab</Text>
         </TouchableOpacity>
 
         {/* ===== 3. 今日童言无忌：先显示收藏的金句（任务规范：被标记优先），再显示最新对话 ===== */}
@@ -1078,22 +934,68 @@ export { HomeScreen };
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: '#0F172A',
   },
   scrollContent: {
     paddingBottom: spacing.xxxl,
   },
 
-  // ===== 1. 顶部问候 =====
+  // ===== 1. 顶部问候（深色星空风格）=====
   topHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.md,
   },
-  // ===== 设备状态卡 =====
+  topHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  avatarWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+    borderWidth: 2,
+    borderColor: '#334155',
+  },
+  avatarEmoji: {
+    fontSize: 26,
+  },
+  // 设备状态小圆点
+  deviceStatusDot: {
+    backgroundColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  deviceStatusDotOffline: {},
+  deviceStatusDotLow: {
+    borderColor: '#FFB020',
+    backgroundColor: '#1E293B',
+  },
+  deviceStatusDotText: {
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  deviceStatusBattery: {
+    fontSize: 10,
+    color: '#94A3B8',
+    fontWeight: fontWeight.medium,
+  },
+  // ===== 旧设备卡样式（保留但不再使用）=====
   deviceCard: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: '#1E293B',
     borderRadius: radius.largeCard,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
@@ -1165,12 +1067,12 @@ const styles = StyleSheet.create({
   batteryAlertText: {
     flex: 1,
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     fontWeight: fontWeight.medium,
   },
   batteryAlertArrow: {
     fontSize: 22,
-    color: palette.text.tertiary,
+    color: '#64748B',
     marginLeft: 4,
   },
 
@@ -1192,12 +1094,12 @@ const styles = StyleSheet.create({
   deviceTitle: {
     fontSize: fontSize.md + 1,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     marginBottom: 2,
   },
   deviceCopy: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     marginBottom: 6,
   },
   syncRow: {
@@ -1213,7 +1115,7 @@ const styles = StyleSheet.create({
   },
   syncTimeText: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: '#64748B',
   },
   syncRefreshBtn: {
     marginLeft: 4,
@@ -1238,7 +1140,7 @@ const styles = StyleSheet.create({
   },
   activityTimeText: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: '#64748B',
   },
   batteryWrap: {
     marginLeft: spacing.sm,
@@ -1263,20 +1165,20 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 4,
     fontSize: 10,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     fontWeight: fontWeight.bold,
   },
   batteryHint: {
     marginTop: spacing.sm,
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: '#64748B',
     paddingLeft: 56 + 12, // 对齐 emoji + 间距
   },
   greetingText: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
-    marginBottom: 6,
+    color: '#F8FAFC',
+    marginBottom: 4,
   },
   greetingMetaRow: {
     flexDirection: 'row',
@@ -1285,12 +1187,12 @@ const styles = StyleSheet.create({
   },
   greetingMeta: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     fontWeight: fontWeight.medium,
   },
   proactiveHint: {
     fontSize: fontSize.sm,
-    color: '#C2691E',
+    color: '#FB923C',
     fontWeight: fontWeight.medium,
     marginTop: 4,
   },
@@ -1299,7 +1201,7 @@ const styles = StyleSheet.create({
   progressCard: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: '#1E293B',
     borderRadius: radius.largeCard,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
@@ -1308,7 +1210,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     marginBottom: spacing.sm,
     fontWeight: fontWeight.medium,
   },
@@ -1326,7 +1228,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: palette.bg.card,
+    backgroundColor: '#1E293B',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1,
@@ -1338,12 +1240,12 @@ const styles = StyleSheet.create({
   },
   progressTotal: {
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     fontWeight: fontWeight.medium,
   },
   progressHint: {
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 4,
@@ -1356,7 +1258,42 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // ===== Section 通用 =====
+  // ===== 2.1 习惯星图（复用在组件内）=====
+
+  // ===== 2.2 AI 寄语卡片（深色版）=====
+  aiGreetingCard: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    backgroundColor: '#1E293B',
+    borderRadius: radius.largeCard,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#334155',
+    ...shadow.light,
+  },
+  aiGreetingIcon: {
+    fontSize: 28,
+    marginRight: spacing.sm,
+    marginTop: 2,
+  },
+  aiGreetingContent: {
+    flex: 1,
+  },
+  aiGreetingTitle: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    color: '#FB923C',
+    marginBottom: 4,
+  },
+  aiGreetingText: {
+    fontSize: fontSize.sm,
+    color: '#CBD5E1',
+    lineHeight: 20,
+  },
+
+  // ===== Section 通用（深色背景）=====
   section: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
@@ -1364,15 +1301,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     marginBottom: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
   sectionCard: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: '#1E293B',
     borderRadius: radius.card,
     padding: spacing.md,
-    ...shadow.light,
   },
 
   // ===== 3. 待办习惯 =====
@@ -1381,7 +1317,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.bg.subtle,
+    borderBottomColor: '#334155',
   },
   todoIcon: {
     fontSize: 28,
@@ -1390,11 +1326,11 @@ const styles = StyleSheet.create({
   todoTitle: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: '#F1F5F9',
   },
   todoTime: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     marginTop: 2,
   },
   todoRemindBtn: {
@@ -1407,7 +1343,7 @@ const styles = StyleSheet.create({
   },
   todoRemindBtnText: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     fontWeight: fontWeight.medium,
   },
   todoRemindBtnActive: {
@@ -1434,7 +1370,7 @@ const styles = StyleSheet.create({
   },
   emptyDoneSub: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: '#94A3B8',
   },
   emptyTodo: {
     flexDirection: 'row',
@@ -1448,14 +1384,14 @@ const styles = StyleSheet.create({
   emptyTodoText: {
     flex: 1,
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: '#94A3B8',
   },
   viewMoreBtn: {
     alignItems: 'center',
     paddingTop: spacing.sm,
     marginTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.bg.subtle,
+    borderTopColor: '#334155',
   },
   viewMoreText: {
     fontSize: fontSize.sm,
@@ -1480,13 +1416,13 @@ const styles = StyleSheet.create({
   devSheetTitle: {
     fontSize: fontSize.md + 1,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     textAlign: 'center',
     marginBottom: 4,
   },
   devSheetSub: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: '#64748B',
     textAlign: 'center',
     marginBottom: spacing.md,
   },
@@ -1516,11 +1452,11 @@ const styles = StyleSheet.create({
   devSheetItemTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: '#F1F5F9',
   },
   devSheetItemDesc: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     marginTop: 2,
   },
   devSheetCancel: {
@@ -1532,7 +1468,7 @@ const styles = StyleSheet.create({
   },
   devSheetCancelText: {
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     fontWeight: fontWeight.medium,
   },
 
@@ -1571,11 +1507,11 @@ const styles = StyleSheet.create({
   bubbleTextAi: {
     color: '#E65100',
   },
-  // 童言无忌卡片（增高+20%，与待办区分明显）
+  // 童言无忌卡片（深色背景）
   chatCard: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: '#1E293B',
     borderRadius: radius.card,
-    paddingVertical: spacing.md + 2, // 14 → 14+2 = 16, 增大约 20%
+    paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.md + 2,
     ...shadow.light,
   },
@@ -1588,20 +1524,19 @@ const styles = StyleSheet.create({
   },
   quotesMore: {
     fontSize: 13,
-    color: '#EA580C', // 橙红色（与收藏主题一致）
+    color: '#FB923C',
     fontWeight: '600',
   },
   favoritesBox: {
     paddingBottom: 8,
     marginBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#FFE0CC',
-    borderStyle: 'dashed',
+    borderBottomColor: '#334155',
   },
   favoriteItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFF7E6',
+    backgroundColor: '#1C2D3E',
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 10,
@@ -1615,7 +1550,7 @@ const styles = StyleSheet.create({
   favoriteContent: {
     flex: 1,
     fontSize: 14,
-    color: '#7C2D12',
+    color: '#FDBA74',
     lineHeight: 20,
     fontWeight: '500',
   },
@@ -1630,12 +1565,12 @@ const styles = StyleSheet.create({
   chatEmptyText: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: '#F1F5F9',
     marginBottom: 4,
   },
   chatEmptySub: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: '#94A3B8',
   },
   chatEmptyBtn: {
     marginTop: spacing.md,
@@ -1645,48 +1580,48 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   chatEmptyBtnText: {
-    color: palette.text.inverse,
+    color: '#0F172A',
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
   },
 
-  // ===== 情绪 =====
+  // ===== 情绪（深色背景）=====
   emotionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.bg.card,
+    backgroundColor: '#1E293B',
     borderRadius: radius.card,
-    paddingVertical: spacing.md + 2, // 14 → 16
+    paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.md,
     ...shadow.light,
   },
   emotionCardEmpty: {
-    backgroundColor: '#FFF7E8',
+    backgroundColor: '#1E293B',
     borderLeftWidth: 4,
-    borderLeftColor: palette.warning,
+    borderLeftColor: '#FB923C',
   },
   emotionCardFilled: {
-    backgroundColor: '#FFFBF1',
+    backgroundColor: '#1E293B',
     borderLeftWidth: 4,
-    borderLeftColor: palette.brand,
+    borderLeftColor: '#FF8A65',
   },
   emotionEmoji: {
-    fontSize: 44, // 36 → 44，更突出
+    fontSize: 44,
     marginRight: spacing.md,
   },
   emotionTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: '#F1F5F9',
   },
   emotionDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     marginTop: 4,
   },
   emotionArrow: {
     fontSize: 24,
-    color: palette.text.tertiary,
+    color: '#475569',
   },
 
   // ===== 等小明的小事 · 展开按钮 =====
@@ -1724,7 +1659,7 @@ const styles = StyleSheet.create({
   },
   celebrateSub: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: '#94A3B8',
     textAlign: 'center',
   },
 });

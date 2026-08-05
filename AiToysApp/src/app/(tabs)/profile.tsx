@@ -1,13 +1,16 @@
 /**
  * 「小智的家」- 家长端个人设置页
  *
- * 页面结构（从顶部到尾部）：
+ * Phase 2 重构后的页面结构（从顶部到尾部）：
  * 1. 顶部标题栏：「🏠 小智的家」
- * 2. 小智形象卡片（头像 + 状态标签 + 电量进度条 + 陪伴时间估算）
+ * 2. 家庭卡片（孩子名 + 小智设备名 + 状态 + 4 图标入口）
  * 3. AI 性格选择（三选一）
  * 4. 家长语音设置（录音 + 播放 + 删除）
- * 5. 成长勋章（本月坚持天数 + 勋章图标）
- * 6. 设备设置折叠区（固件 / 连接 / 解绑）
+ * 5. 活人感区域（小智今日表现）
+ * 6. 聊天记录入口
+ * 7. 账号与安全
+ * 8. 其他设置
+ * 9. 设备设置折叠区（固件 / 连接 / 解绑）
  *
  * 风格：暖色系（主色 #FF8A65）、圆润卡片、柔和阴影
  * 使用全局 theme 设计令牌（palette / radius / spacing / fontSize / shadow）
@@ -127,6 +130,73 @@ const batteryBarStyles = StyleSheet.create({
     borderRadius: 2,
   },
 });
+
+// ============== 家庭卡片（Phase 2 新增，整合孩子+设备+4入口）============
+
+interface QuickEntry {
+  id: string;
+  emoji: string;
+  label: string;
+  color: string;
+  onPress: () => void;
+}
+
+function FamilyCard() {
+  const router = useRouter();
+  const { currentChild } = useChildStore();
+  const { getPrimaryDevice } = useDeviceStore();
+  const device = getPrimaryDevice();
+  const isOnline = device?.isOnline === 1;
+  const battery = device?.batteryLevel ?? 0;
+  const childName = currentChild?.name ?? currentChild?.childName ?? '小明';
+
+  const statusColor = !isOnline ? '#9E9E9E' : battery <= 20 ? '#FFB020' : '#34C759';
+  const statusLabel = !isOnline ? '休息中' : battery <= 20 ? '有点困了' : '精神饱满';
+
+  const entries: QuickEntry[] = [
+    { id: 'profile', emoji: '👶', label: '儿童档案', color: '#4FC3F7', onPress: () => router.push('/child/detail' as any) },
+    { id: 'device', emoji: '⚙️', label: '设备设置', color: '#BA68C8', onPress: () => router.push('/device/detail' as any) },
+    { id: 'chat', emoji: '💬', label: '消息中心', color: '#FF8A65', onPress: () => router.push('/chat' as any) },
+    { id: 'report', emoji: '📊', label: '成长周报', color: '#AED581', onPress: () => router.push('/report' as any) },
+  ];
+
+  return (
+    <View style={styles.familyCard}>
+      {/* 顶部：孩子名 + 设备状态 */}
+      <View style={styles.familyTop}>
+        <View style={styles.familyLeft}>
+          <Text style={styles.familyChildName}>{childName} 的家</Text>
+          <View style={styles.familyStatusRow}>
+            <View style={[styles.familyStatusDot, { backgroundColor: statusColor }]} />
+            <Text style={styles.familyStatusText}>
+              🤖 小智 · {statusLabel} {isOnline ? `· 🔋${battery}%` : ''}
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.familyAvatar, { backgroundColor: statusColor + '22' }]}>
+          <Text style={styles.familyAvatarEmoji}>🤖</Text>
+        </View>
+      </View>
+
+      {/* 4 图标入口 */}
+      <View style={styles.familyEntries}>
+        {entries.map((entry) => (
+          <TouchableOpacity
+            key={entry.id}
+            style={styles.familyEntry}
+            activeOpacity={0.75}
+            onPress={entry.onPress}
+          >
+            <View style={[styles.familyEntryIcon, { backgroundColor: entry.color + '22' }]}>
+              <Text style={styles.familyEntryEmoji}>{entry.emoji}</Text>
+            </View>
+            <Text style={styles.familyEntryLabel}>{entry.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 // ============== 性格选择卡片 ==============
 
@@ -1083,12 +1153,12 @@ export default function ProfileScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. 设备卡片 */}
+        {/* 0. 家庭卡片（Phase 2 新增：孩子+设备+4入口） */}
         <View style={styles.cardWrap}>
-          <XiaozhiCard />
+          <FamilyCard />
         </View>
 
-        {/* 1.5 活人感区域 */}
+        {/* 1. 活人感区域 */}
         <LivenessSection />
 
         {/* 2. AI 性格选择 */}
@@ -1767,6 +1837,75 @@ const styles = StyleSheet.create({
     color: palette.text.tertiary,
     marginTop: spacing.lg,
     marginBottom: spacing.md,
+  },
+
+  // ===== FamilyCard（Phase 2 新增）=====
+  familyCard: {
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.largeCard,
+    padding: spacing.md,
+    ...shadow.light,
+  },
+  familyTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  familyLeft: { flex: 1 },
+  familyChildName: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: palette.text.primary,
+    marginBottom: 4,
+  },
+  familyStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  familyStatusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 6,
+  },
+  familyStatusText: {
+    fontSize: fontSize.sm,
+    color: palette.text.secondary,
+  },
+  familyAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  familyAvatarEmoji: {
+    fontSize: 28,
+  },
+  familyEntries: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  familyEntry: {
+    alignItems: 'center',
+    flex: 1,
+    paddingVertical: 8,
+  },
+  familyEntryIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  familyEntryEmoji: {
+    fontSize: 22,
+  },
+  familyEntryLabel: {
+    fontSize: fontSize.xs,
+    color: palette.text.secondary,
+    fontWeight: fontWeight.medium,
   },
 });
 

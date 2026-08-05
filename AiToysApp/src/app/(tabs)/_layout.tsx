@@ -18,7 +18,8 @@ import { Text, View, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const TAB_ACTIVE = '#FF8A65';
-const TAB_INACTIVE = '#999999';
+const TAB_INACTIVE = '#64748B';
+const TAB_BG = '#0F172A';
 
 function TabIcon({
   emoji,
@@ -114,12 +115,14 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: TAB_INACTIVE,
         tabBarShowLabel: false,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: '#F0E0D0',
-          borderTopWidth: 0.5,
+          backgroundColor: TAB_BG,
+          borderTopColor: '#1E293B',
+          borderTopWidth: 1,
           height: 60 + insets.bottom,
           paddingBottom: insets.bottom,
           paddingTop: 6,
+          elevation: 0,
+          shadowOpacity: 0,
         },
         tabBarLabelStyle: {
           fontSize: 11,
