@@ -20,6 +20,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent, Animated, Easing, Platform } from 'react-native';
+import Svg, { Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { spacing, radius, fontWeight } from '@/styles/designTokens';
 
 // ============ 布局常量 ============
@@ -27,30 +28,39 @@ const MAX_TASKS = 5;      // 最多显示 5 颗星
 const PLANET_SIZE = 56;   // 星球直径 px（放大后更饱满）
 const CENTER_AVATAR_SIZE = 84; // 中心头像直径 px（继续放大，本体为视觉核心）
 
-// 背景星空细节（大中小三档，不同透明度模拟远近）
-const DECOR_STARS = [
-  // 大星（近处，较亮）
-  { x: 0.06, y: 0.1, size: 3, opacity: 0.7 },
-  { x: 0.94, y: 0.08, size: 2.5, opacity: 0.65 },
-  { x: 0.1, y: 0.88, size: 3, opacity: 0.6 },
-  { x: 0.9, y: 0.92, size: 2.5, opacity: 0.7 },
-  // 中星（中等距离）
-  { x: 0.2, y: 0.05, size: 2, opacity: 0.5 },
-  { x: 0.8, y: 0.18, size: 2, opacity: 0.55 },
-  { x: 0.04, y: 0.5, size: 1.5, opacity: 0.45 },
-  { x: 0.96, y: 0.55, size: 2, opacity: 0.5 },
-  { x: 0.22, y: 0.95, size: 1.5, opacity: 0.45 },
-  { x: 0.78, y: 0.85, size: 2, opacity: 0.55 },
-  // 小星（远处，昏暗）
-  { x: 0.12, y: 0.35, size: 1, opacity: 0.3 },
-  { x: 0.35, y: 0.12, size: 1, opacity: 0.35 },
-  { x: 0.65, y: 0.08, size: 1, opacity: 0.3 },
-  { x: 0.88, y: 0.35, size: 1, opacity: 0.35 },
-  { x: 0.15, y: 0.65, size: 1, opacity: 0.3 },
-  { x: 0.85, y: 0.68, size: 1, opacity: 0.35 },
-  { x: 0.45, y: 0.92, size: 1, opacity: 0.3 },
-  { x: 0.55, y: 0.05, size: 1, opacity: 0.35 },
-];
+// ============ 夜空随机星星生成（seed-fixed 避免每次渲染位置漂移）============
+// Mulberry32 PRNG：固定种子，保证 60 颗星每次刷新位置/大小/透明度一致
+function mulberry32(seed: number) {
+  return function () {
+    let t = (seed += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 60 颗星：10 大 + 20 中 + 30 小，边缘留白 5% 避免溢出到标题/卡片区域
+// flicker 标志：前 12 颗有微弱闪烁（其余纯静态）
+const NIGHT_SKY_STARS = (() => {
+  const rand = mulberry32(20260806);
+  const stars: Array<{ x: number; y: number; size: number; opacity: number; flicker: boolean }> = [];
+  const EDGE = 0.05; // 边缘留白
+  const push = (count: number, sizeBase: number, sizeRange: number, opBase: number, opRange: number, flickerChance: number) => {
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: EDGE + rand() * (1 - EDGE * 2),
+        y: EDGE + rand() * (1 - EDGE * 2),
+        size: sizeBase + rand() * sizeRange,
+        opacity: opBase + rand() * opRange,
+        flicker: rand() < flickerChance && stars.filter((s) => s.flicker).length < 12,
+      });
+    }
+  };
+  push(10, 2.4, 0.8, 0.55, 0.25, 0.5);  // 大星（近处，较亮，闪烁率较高）
+  push(20, 1.6, 0.6, 0.4,  0.30, 0.25); // 中星
+  push(30, 0.7, 0.5, 0.30, 0.40, 0.10); // 小星（远处，昏暗，闪烁率最低）
+  return stars;
+})();
 
 // ============ 星球颜色方案 ============
 const PLANET_COLORS = [
@@ -393,6 +403,26 @@ function CenterAvatar({ completed, total }: { completed: number; total: number }
       )}
       {/* 上层：完全不透明的中心头像 */}
       <View style={orbitStyles.centerAvatar}>
+        {/* ===== 底层：SVG 浅蓝‑淡紫渐变底色（与参考样图中心圆盘配色对齐） ===== */}
+        <Svg
+          width={CENTER_AVATAR_SIZE}
+          height={CENTER_AVATAR_SIZE}
+          style={orbitStyles.centerAvatarGradient}
+          pointerEvents="none"
+        >
+          <Defs>
+            <LinearGradient id="centerAvatarGrad" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#BAE6FD" stopOpacity="1" />
+              <Stop offset="1" stopColor="#C4B5FD" stopOpacity="1" />
+            </LinearGradient>
+          </Defs>
+          <Circle
+            cx={CENTER_AVATAR_SIZE / 2}
+            cy={CENTER_AVATAR_SIZE / 2}
+            r={CENTER_AVATAR_SIZE / 2}
+            fill="url(#centerAvatarGrad)"
+          />
+        </Svg>
         <Text style={orbitStyles.centerAvatarEmoji}>👶</Text>
       </View>
     </View>
@@ -405,6 +435,19 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
 
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const [activePlanetId, setActivePlanetId] = useState<number | null>(null);
+
+  // 星星全局脉动源（0..1 之间循环，phase 由 (idx % 4) / 4 错开）
+  const starPulseAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(starPulseAnim, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: false }),
+        Animated.timing(starPulseAnim, { toValue: 0, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: false }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [starPulseAnim]);
 
   // 最多显示 MAX_TASKS 颗星，超出部分截断
   const displayTasks = tasks.slice(0, MAX_TASKS);
@@ -438,8 +481,8 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
       >
         {/* ============ 轨道包裹层：overflow hidden 防止星球溢出 ============ */}
         <View style={orbitStyles.orbitWrapper}>
-          {/* ============ Web 专属：底层环境光渐变层（仅 web 渲染，提升夜空通透感）============ */}
-          {Platform.OS === 'web' && (
+          {/* ============ atmosphereGradient（临时注释 2026-08-06：排除 zIndex:-1 干扰，验证星空层修复效果）============ */}
+          {/* {Platform.OS === 'web' && (
             <View
               style={[
                 orbitStyles.atmosphereGradient,
@@ -448,7 +491,53 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
                 },
               ]}
             />
-          )}
+          )} */}
+
+          {/* ============ 独立星空层容器（RN Web 兼容性修复：避免 zIndex:-2 与 Image 同父容器相互遮挡）============ */}
+          <View style={orbitStyles.skyLayer}>
+            {/* ============ 背景夜空星星（60 颗，seed-fixed 随机分布；带 flicker 标志的星共享全局脉动，phase 由 (idx % 4) / 4 错开）============ */}
+            {NIGHT_SKY_STARS.map((star, idx) =>
+              star.flicker ? (
+                <Animated.View
+                  key={idx}
+                  style={[
+                    orbitStyles.decorStar,
+                    {
+                      width: star.size,
+                      height: star.size,
+                      borderRadius: star.size / 2,
+                      top: `${star.y * 100}%`,
+                      left: `${star.x * 100}%`,
+                      opacity: starPulseAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [
+                          star.opacity * 0.5,
+                          star.opacity * (0.6 + 0.4 * ((idx % 4) / 4)),
+                        ],
+                      }),
+                    },
+                  ]}
+                  pointerEvents="none"
+                />
+              ) : (
+                <View
+                  key={idx}
+                  style={[
+                    orbitStyles.decorStar,
+                    {
+                      width: star.size,
+                      height: star.size,
+                      borderRadius: star.size / 2,
+                      top: `${star.y * 100}%`,
+                      left: `${star.x * 100}%`,
+                      opacity: star.opacity,
+                    },
+                  ]}
+                  pointerEvents="none"
+                />
+              ),
+            )}
+          </View>
 
           {/* ============ 底层：透明PNG轨道底图（840×840 原生像素，禁止压缩）============ */}
           <Image
@@ -461,45 +550,11 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
                 top: (containerSize.width - 840) / 2,
                 transform: [{ scale: containerSize.width / 840 }],
               },
+              // 提升轨道不透明度：0.55 → 0.85 增强轨道线可见度，降低对下层星星的亮度压制
+              { opacity: 0.85 },
             ]}
             resizeMode="contain"
           />
-
-          {/* ============ 叠加：3 圈发光虚线圆环（border + dashed，原 PNG 几乎看不见，改用代码绘制）============ */}
-          {[0.30, 0.50, 0.70].map((ratio, idx) => (
-            <View
-              key={`orbitRing-${idx}`}
-              pointerEvents="none"
-              style={[
-                orbitStyles.orbitRing,
-                {
-                  width: `${ratio * 100}%`,
-                  height: `${ratio * 100}%`,
-                  borderRadius: 9999,
-                  top: `${(1 - ratio) * 50}%`,
-                  left: `${(1 - ratio) * 50}%`,
-                },
-              ]}
-            />
-          ))}
-
-          {/* ============ 背景星空细节（大中小三档，不同透明度）============ */}
-          {DECOR_STARS.map((star, idx) => (
-            <View
-              key={idx}
-              style={[
-                orbitStyles.decorStar,
-                {
-                  width: star.size,
-                  height: star.size,
-                  borderRadius: star.size / 2,
-                  top: `${star.y * 100}%`,
-                  left: `${star.x * 100}%`,
-                  opacity: star.opacity,
-                },
-              ]}
-            />
-          ))}
 
           {/* ============ 中层：星球组件（极坐标动态定位，支持hover/点击放大）============ */}
           {displayTasks.map((task, i) => {
@@ -545,7 +600,6 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
     </View>
   );
 }
-
 // ============ 样式 ============
 const planetStyles = StyleSheet.create({
   // 星球外层包裹（⚠️ 移除 overflow:hidden，否则裁剪 shadow 外发光）
@@ -622,6 +676,7 @@ const orbitStyles = StyleSheet.create({
   },
 
   // 底层轨道背景图：恢复 PNG 原生像素 840×840，禁止压缩像素；屏幕适配交由父容器 scale
+  // 移除 zIndex:-1：依赖 DOM 顺序与独立 skyLayer 容器规避 RN Web Image 遮挡 bug
   orbitBg: {
     position: 'absolute',
     top: 0,
@@ -629,23 +684,15 @@ const orbitStyles = StyleSheet.create({
     width: 840,
     height: 840,
     opacity: 0.55,
-    zIndex: -1,
   },
 
-  // 代码绘制的轨道虚线圆环（按参考图：淡蓝紫 #707fc9、2.2px、不透明度 0.48、stroke-dasharray 14,10）
-  orbitRing: {
+  // 独立星空层容器：position:relative 撑开 stacking context，星星不再需要负 zIndex
+  // absoluteFillObject 铺满父 orbitWrapper；overflow 继承 visible（不裁切）
+  // isolation:'isolate' 创建独立堆叠上下文，根除 RN-Web 兄弟节点遮挡 bug
+  skyLayer: {
     position: 'absolute',
-    borderWidth: 2.2,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(112,127,201,0.48)',
-    borderRadius: 9999,
-    ...(Platform.OS === 'web'
-      ? ({
-          // Web 专属：box-shadow 让虚线自身也有淡淡光晕
-          boxShadow: '0 0 6px rgba(112,127,201,0.45)',
-          borderDashArray: '14, 10',
-        } as any)
-      : {}),
+    ...(StyleSheet as any).absoluteFillObject,
+    isolation: 'isolate',
   },
 
   // 背景星空细节（大中小三档，通过 star.opacity 控制远近）
@@ -741,16 +788,22 @@ const orbitStyles = StyleSheet.create({
     left: -28,
     backgroundColor: 'rgba(99,102,241,0.18)',
   },
-  // 头像圆圈（完全不透明，视觉主体）
+  // 头像圆圈（背景透明，由内部 SVG 渐变填充；emoji 居中浮在最上层）
   centerAvatar: {
     width: CENTER_AVATAR_SIZE,
     height: CENTER_AVATAR_SIZE,
     borderRadius: CENTER_AVATAR_SIZE / 2,
-    backgroundColor: 'rgba(129,140,248,0.3)',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: 'rgba(165,180,252,0.4)',
+  },
+  // SVG 渐变底层（铺满整个头像圆，与 centerAvatar 同心）
+  centerAvatarGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
   centerAvatarEmoji: {
     fontSize: 42,
