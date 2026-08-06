@@ -18,14 +18,39 @@
  *   <HabitOrbitMap tasks={tasks} completed={3} total={5} onPress={goHabits} />
  */
 
-import React, { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent } from 'react-native';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent, Animated, Easing } from 'react-native';
 import { spacing, radius, fontWeight } from '@/styles/designTokens';
 
 // ============ 布局常量 ============
 const MAX_TASKS = 5;      // 最多显示 5 颗星
-const PLANET_SIZE = 48;   // 星球直径 px
-const CENTER_DOT_SIZE = 90; // 中心模块直径 px
+const PLANET_SIZE = 56;   // 星球直径 px（放大后更饱满）
+const CENTER_AVATAR_SIZE = 84; // 中心头像直径 px（继续放大，本体为视觉核心）
+
+// 背景星空细节（大中小三档，不同透明度模拟远近）
+const DECOR_STARS = [
+  // 大星（近处，较亮）
+  { x: 0.06, y: 0.1, size: 3, opacity: 0.7 },
+  { x: 0.94, y: 0.08, size: 2.5, opacity: 0.65 },
+  { x: 0.1, y: 0.88, size: 3, opacity: 0.6 },
+  { x: 0.9, y: 0.92, size: 2.5, opacity: 0.7 },
+  // 中星（中等距离）
+  { x: 0.2, y: 0.05, size: 2, opacity: 0.5 },
+  { x: 0.8, y: 0.18, size: 2, opacity: 0.55 },
+  { x: 0.04, y: 0.5, size: 1.5, opacity: 0.45 },
+  { x: 0.96, y: 0.55, size: 2, opacity: 0.5 },
+  { x: 0.22, y: 0.95, size: 1.5, opacity: 0.45 },
+  { x: 0.78, y: 0.85, size: 2, opacity: 0.55 },
+  // 小星（远处，昏暗）
+  { x: 0.12, y: 0.35, size: 1, opacity: 0.3 },
+  { x: 0.35, y: 0.12, size: 1, opacity: 0.35 },
+  { x: 0.65, y: 0.08, size: 1, opacity: 0.3 },
+  { x: 0.88, y: 0.35, size: 1, opacity: 0.35 },
+  { x: 0.15, y: 0.65, size: 1, opacity: 0.3 },
+  { x: 0.85, y: 0.68, size: 1, opacity: 0.35 },
+  { x: 0.45, y: 0.92, size: 1, opacity: 0.3 },
+  { x: 0.55, y: 0.05, size: 1, opacity: 0.35 },
+];
 
 // ============ 星球颜色方案 ============
 const PLANET_COLORS = [
@@ -78,24 +103,242 @@ interface Props {
   onPress?: () => void;
 }
 
-// ============ 子组件：星球圆点 ============
-function PlanetDot({ task, colorIndex }: { task: TaskItem; colorIndex: number }) {
+// ============ 子组件：星球圆点（光晕在底层，星球本体完全不透明，支持hover/点击放大）============
+function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: TaskItem; colorIndex: number; isActive?: boolean; onActivate?: () => void; onPress?: () => void }) {
   const isDone = task.checkInStatus === 'completed';
   const color = PLANET_COLORS[colorIndex % PLANET_COLORS.length];
 
+  // 呼吸光晕动画（已完成：动态金光 2000ms；未完成：静态淡紫）
+  const glowAnim = useRef(new Animated.Value(isDone ? 0.55 : 0.22)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  // hover/press 本体放大动画
+  const hoverAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (isDone) {
+      // 已完成星球：暖金色呼吸脉动，2000ms 周期
+      const glowLoop = Animated.loop(
+        Animated.sequence([
+          Animated.parallel([
+            Animated.timing(glowAnim, {
+              toValue: 0.78,
+              duration: 1000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(scaleAnim, {
+              toValue: 1.1,
+              duration: 1000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+          ]),
+          Animated.parallel([
+            Animated.timing(glowAnim, {
+              toValue: 0.55,
+              duration: 1000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(scaleAnim, {
+              toValue: 1,
+              duration: 1000,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+          ]),
+        ]),
+      );
+      glowLoop.start();
+      return () => {
+        glowLoop.stop();
+        glowAnim.setValue(0.55);
+        scaleAnim.setValue(1);
+      };
+    } else {
+      // 未完成星球：静态淡紫色弥散光晕
+      glowAnim.setValue(0.22);
+      scaleAnim.setValue(1);
+    }
+  }, [isDone, glowAnim, scaleAnim]);
+
+  // hover/press 动画控制（光晕不跟随，只本体放大）
+  useEffect(() => {
+    Animated.timing(hoverAnim, {
+      toValue: isActive ? 1.15 : 1,
+      duration: 200,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  }, [isActive, hoverAnim]);
+
+  const handlePress = () => {
+    if (onActivate) {
+      onActivate();
+    }
+    if (onPress) {
+      onPress();
+    }
+  };
+
+  // 点击时触发放大动画
+  const handlePressIn = () => {
+    Animated.timing(hoverAnim, {
+      toValue: 1.15,
+      duration: 200,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  };
+
+  // 点击结束时恢复（除非是激活状态）
+  const handlePressOut = () => {
+    if (!isActive) {
+      Animated.timing(hoverAnim, {
+        toValue: 1,
+        duration: 200,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }).start();
+    }
+  };
+
   return (
-    <View
-      style={[
-        planetStyles.dot,
-        {
-          backgroundColor: isDone ? color : '#334155',
-          borderColor: isDone ? '#FFD700' : '#475569',
-        },
-      ]}
-    >
-      <Text style={planetStyles.dotIcon}>
-        {isDone ? '✨' : (task.icon ?? '🌙')}
-      </Text>
+    <View style={planetStyles.dotWrapper}>
+      {/* 底层：独立光晕层（弥散光雾效果，已完成扩大范围，未完成保持静态，光晕不跟随hover放大） */}
+      <Animated.View
+        style={[
+          planetStyles.glowLayer,
+          {
+            backgroundColor: isDone ? color : '#3D4A5C',
+            shadowColor: isDone ? '#ffd44a' : '#989cff',
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: isDone ? 0.70 : 0.35,
+            shadowRadius: isDone ? 32 : 22,
+            opacity: glowAnim,
+            transform: [{ scale: scaleAnim }],
+          },
+        ]}
+      />
+      {/* 上层：完全不透明的星球本体，支持hover放大 */}
+      <View
+        style={[
+          planetStyles.dot,
+          {
+            backgroundColor: isDone ? color : '#3D4A5C',
+            transform: [{ scale: hoverAnim }],
+          },
+        ]}
+        {...(({
+          onMouseEnter: () => {
+            Animated.timing(hoverAnim, {
+              toValue: 1.15,
+              duration: 200,
+              easing: Easing.out(Easing.ease),
+              useNativeDriver: true,
+            }).start();
+          },
+          onMouseLeave: () => {
+            if (!isActive) {
+              Animated.timing(hoverAnim, {
+                toValue: 1,
+                duration: 200,
+                easing: Easing.out(Easing.ease),
+                useNativeDriver: true,
+              }).start();
+            }
+          },
+        } as any))}
+      >
+        <TouchableOpacity
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+          onPress={handlePress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          activeOpacity={1}
+        >
+          <Text style={planetStyles.dotIcon}>
+            {isDone ? '✨' : (task.icon ?? '🌙')}
+          </Text>
+          {/* 已完成：右下角绿色小圆对勾 */}
+          {isDone && (
+            <View style={planetStyles.checkBadge}>
+              <Text style={planetStyles.checkIcon}>✓</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+// ============ 子组件：中心头像（光晕在底层，头像本体完全不透明）============
+function CenterAvatar({ completed, total }: { completed: number; total: number }) {
+  // 蓝紫弥散光晕动画，2900ms 周期
+  const glowAnim = useRef(new Animated.Value(0.5)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const glowLoop = Animated.loop(
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(glowAnim, {
+            toValue: 0.68,
+            duration: 1450,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(scaleAnim, {
+            toValue: 1.06,
+            duration: 1450,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.timing(glowAnim, {
+            toValue: 0.5,
+            duration: 1450,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(scaleAnim, {
+            toValue: 1,
+            duration: 1450,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ]),
+      ]),
+    );
+    glowLoop.start();
+    return () => {
+      glowLoop.stop();
+      glowAnim.setValue(0.5);
+      scaleAnim.setValue(1);
+    };
+  }, [glowAnim, scaleAnim]);
+
+  return (
+    <View style={orbitStyles.centerWrapper}>
+      {/* 底层：独立光晕层（蓝紫弥散柔光，与头像同心） */}
+      <Animated.View
+        style={[
+          orbitStyles.centerGlowLayer,
+          {
+            shadowColor: '#818CF8',
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: glowAnim,
+            shadowRadius: 16,
+            opacity: glowAnim,
+            transform: [{ scale: scaleAnim }],
+          },
+        ]}
+      />
+      {/* 上层：完全不透明的中心头像 */}
+      <View style={orbitStyles.centerAvatar}>
+        <Text style={orbitStyles.centerAvatarEmoji}>👶</Text>
+      </View>
     </View>
   );
 }
@@ -105,11 +348,10 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
   if (tasks.length === 0) return null;
 
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+  const [activePlanetId, setActivePlanetId] = useState<number | null>(null);
 
   // 最多显示 MAX_TASKS 颗星，超出部分截断
   const displayTasks = tasks.slice(0, MAX_TASKS);
-  const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
-  const allDone = completed >= total;
 
   // 极坐标计算：容器尺寸确定后动态生成星球位置
   const planetPositions = useMemo(() => {
@@ -122,6 +364,14 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
     setContainerSize({ width, height });
   };
 
+  // 星球点击处理：切换激活状态
+  const handlePlanetPress = (taskId: number) => {
+    setActivePlanetId(prev => prev === taskId ? null : taskId);
+    if (onPress) {
+      onPress();
+    }
+  };
+
   return (
     <View style={orbitStyles.outer}>
       <TouchableOpacity
@@ -132,14 +382,32 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
       >
         {/* ============ 轨道包裹层：overflow hidden 防止星球溢出 ============ */}
         <View style={orbitStyles.orbitWrapper}>
-          {/* ============ 底层：透明PNG轨道底图（仅三层虚线装饰）============ */}
+          {/* ============ 底层：透明PNG轨道底图（仅三层虚线装饰，已降低透明度）============ */}
           <Image
             source={require('@assets/images/orbit_bg.png')}
             style={orbitStyles.orbitBg}
             resizeMode="contain"
           />
 
-          {/* ============ 中层：星球组件（极坐标动态定位）============ */}
+          {/* ============ 背景星空细节（大中小三档，不同透明度）============ */}
+          {DECOR_STARS.map((star, idx) => (
+            <View
+              key={idx}
+              style={[
+                orbitStyles.decorStar,
+                {
+                  width: star.size,
+                  height: star.size,
+                  borderRadius: star.size / 2,
+                  top: `${star.y * 100}%`,
+                  left: `${star.x * 100}%`,
+                  opacity: star.opacity,
+                },
+              ]}
+            />
+          ))}
+
+          {/* ============ 中层：星球组件（极坐标动态定位，支持hover/点击放大）============ */}
           {displayTasks.map((task, i) => {
             const pos = planetPositions[i];
             if (!pos) return null;
@@ -154,7 +422,13 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
                   },
                 ]}
               >
-                <PlanetDot task={task} colorIndex={i} />
+                <PlanetDot
+                  task={task}
+                  colorIndex={i}
+                  isActive={activePlanetId === task.id}
+                  onActivate={() => handlePlanetPress(task.id as number)}
+                  onPress={onPress}
+                />
                 <Text
                   style={[
                     orbitStyles.planetLabel,
@@ -168,69 +442,74 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
             );
           })}
 
-          {/* ============ 顶层：中心模块（居中叠加）============ */}
+          {/* ============ 顶层：中心头像（呼吸光晕+儿童头像）============ */}
           <View style={orbitStyles.centerDot}>
-            <Text style={orbitStyles.centerNumber}>
-              {completed}
-              <Text style={orbitStyles.centerTotal}> /{total}</Text>
-            </Text>
-            <Text style={orbitStyles.centerLabel}>
-              {allDone ? '全部完成' : '完成'}
-            </Text>
+            <CenterAvatar completed={completed} total={total} />
           </View>
         </View>
       </TouchableOpacity>
-
-      {/* ============ 底部文字：在卡片外部下方 ============ */}
-      <View style={orbitStyles.bottomBar}>
-        <View style={orbitStyles.progressTrack}>
-          <View
-            style={[
-              orbitStyles.progressFill,
-              { width: `${percent}%` },
-              allDone && orbitStyles.progressFillFull,
-            ]}
-          />
-        </View>
-        <Text style={orbitStyles.progressHint}>
-          {allDone
-            ? '🎉 今日星球全部点亮！'
-            : `还有 ${total - completed} 颗星球等待点亮`}
-        </Text>
-      </View>
     </View>
   );
 }
 
 // ============ 样式 ============
 const planetStyles = StyleSheet.create({
+  // 星球外层包裹
+  dotWrapper: {
+    width: PLANET_SIZE,
+    height: PLANET_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // 底层光晕层（扩大超出范围，增强弥散效果）
+  glowLayer: {
+    position: 'absolute',
+    width: PLANET_SIZE + 14,
+    height: PLANET_SIZE + 14,
+    borderRadius: (PLANET_SIZE + 14) / 2,
+    top: -7,
+    left: -7,
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 20,
+  },
+  // 星球本体（完全不透明，视觉主体）
   dot: {
     width: PLANET_SIZE,
     height: PLANET_SIZE,
     borderRadius: PLANET_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    // 外发光：shadow 可轻微压盖底层虚线轨道
-    shadowColor: '#FFD700',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 8,
-    elevation: 4,
+    borderWidth: 1,
+    backgroundColor: '#3D4A5C',
+    borderColor: 'transparent',
   },
   dotIcon: {
-    fontSize: 22,
+    fontSize: 32,
+  },
+  // 对勾徽章（右下角）
+  checkBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#22C55E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkIcon: {
+    fontSize: 8,
+    color: '#FFFFFF',
   },
 });
 
 const orbitStyles = StyleSheet.create({
-  // 外层包裹：卡片样式在此（柔和深色底）
+  // 外层包裹：仅维持 margin 外边距，轨道直接浮在主背景上
   outer: {
     marginHorizontal: spacing.md,
-    marginBottom: spacing.md,
-    backgroundColor: '#1E293B',
-    borderRadius: radius.largeCard,
-    padding: spacing.md,
+    marginTop: spacing.lg,
+    marginBottom: -spacing.xs,
   },
 
   // 容器：保持正方形轨道区，移除了 card 样式
@@ -240,7 +519,7 @@ const orbitStyles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  // 底层轨道背景图：铺满整个轨道区
+  // 底层轨道背景图：轻微透明度，zIndex=-1 确保在星球下方
   orbitBg: {
     position: 'absolute',
     top: 0,
@@ -249,6 +528,13 @@ const orbitStyles = StyleSheet.create({
     bottom: 0,
     width: '100%',
     height: '100%',
+    opacity: 0.65,
+    zIndex: -1,
+  },
+
+  // 背景星空细节（大中小三档，通过 star.opacity 控制远近）
+  decorStar: {
+    position: 'absolute',
   },
 
   // 轨道包裹层：跟随容器 + overflow hidden
@@ -265,74 +551,61 @@ const orbitStyles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // 星球标签
+  // 星球标签（未完成：浅白色；已完成：暖黄色）
   planetLabel: {
     fontSize: 9,
-    color: '#94A3B8',
+    color: '#CBD5E1',
     textAlign: 'center',
     marginTop: 2,
     width: 56,
+    fontWeight: '600',
   },
   planetLabelDone: {
-    color: '#F1F5F9',
+    color: '#FFD54F',
     fontWeight: fontWeight.semibold,
   },
 
-  // 中心模块：居中叠加
+  // 中心模块包裹（尺寸等于头像本体，确保光晕同心）
   centerDot: {
     position: 'absolute',
-    width: CENTER_DOT_SIZE,
-    height: CENTER_DOT_SIZE,
-    borderRadius: CENTER_DOT_SIZE / 2,
-    backgroundColor: '#0F172A',
+    width: CENTER_AVATAR_SIZE,
+    height: CENTER_AVATAR_SIZE,
     top: '50%',
     left: '50%',
-    marginTop: -CENTER_DOT_SIZE / 2,
-    marginLeft: -CENTER_DOT_SIZE / 2,
+    marginTop: -CENTER_AVATAR_SIZE / 2,
+    marginLeft: -CENTER_AVATAR_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.1)',
   },
-  centerNumber: {
-    fontSize: 26,
-    fontWeight: fontWeight.bold,
-    color: '#FFD700',
-    lineHeight: 30,
+  // 中心头像容器（尺寸等于头像本体，确保光晕同心）
+  centerWrapper: {
+    width: CENTER_AVATAR_SIZE,
+    height: CENTER_AVATAR_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  centerTotal: {
-    fontSize: 16,
-    fontWeight: fontWeight.medium,
-    color: '#94A3B8',
+  // 底层光晕层（超出头像本体，与本体完全同心）
+  centerGlowLayer: {
+    position: 'absolute',
+    width: CENTER_AVATAR_SIZE + 16,
+    height: CENTER_AVATAR_SIZE + 16,
+    borderRadius: (CENTER_AVATAR_SIZE + 16) / 2,
+    top: -8,
+    left: -8,
+    backgroundColor: 'rgba(129,140,248,0.35)',
   },
-  centerLabel: {
-    fontSize: 10,
-    color: '#64748B',
-    marginTop: 2,
+  // 头像圆圈（完全不透明，视觉主体）
+  centerAvatar: {
+    width: CENTER_AVATAR_SIZE,
+    height: CENTER_AVATAR_SIZE,
+    borderRadius: CENTER_AVATAR_SIZE / 2,
+    backgroundColor: 'rgba(129,140,248,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(165,180,252,0.4)',
   },
-
-  // 底部文字区：在卡片下方，正常流
-  bottomBar: {
-    marginTop: spacing.sm,
-  },
-  progressTrack: {
-    height: 4,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 2,
-    overflow: 'hidden',
-    marginBottom: 4,
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: '#FF8A65',
-    borderRadius: 2,
-  },
-  progressFillFull: {
-    backgroundColor: '#FFD700',
-  },
-  progressHint: {
-    fontSize: 10,
-    color: '#94A3B8',
-    textAlign: 'center',
+  centerAvatarEmoji: {
+    fontSize: 42,
   },
 });

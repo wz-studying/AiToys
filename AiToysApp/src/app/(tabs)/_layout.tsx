@@ -17,7 +17,7 @@ import { Tabs } from 'expo-router';
 import { Text, View, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const TAB_ACTIVE = '#FF8A65';
+const TAB_ACTIVE = '#7DD3FC';
 const TAB_INACTIVE = '#64748B';
 const TAB_BG = '#0F172A';
 

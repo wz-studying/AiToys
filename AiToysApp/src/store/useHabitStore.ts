@@ -23,11 +23,12 @@ interface HabitState {
   isLoading: boolean;
   isSubmitting: boolean;
   error: string | null;
-
   /** 今日已发送提醒的任务ID集合 */
   remindedToday: Set<number>;
   /** 最后提醒时间 Map<taskId, timestamp> */
   lastRemindAt: Record<number, number>;
+  /** 当前连续打卡天数 */
+  streakDay: number;
 
   fetchTasks: (childId?: number) => Promise<void>;
   fetchTask: (taskId: number) => Promise<TaskListItem | null>;
@@ -47,6 +48,8 @@ interface HabitState {
   isRemindedToday: (taskId: number) => boolean;
   /** 重置今日提醒记录（每天调用） */
   resetDailyReminders: () => void;
+  /** 设置连续打卡天数 */
+  setStreakDay: (days: number) => void;
 
   // 派生
   getTodayProgress: () => { completed: number; total: number };
@@ -64,6 +67,7 @@ const initialState = {
   error: null as string | null,
   remindedToday: new Set<number>(),
   lastRemindAt: {} as Record<number, number>,
+  streakDay: 0,
 };
 
 export const useHabitStore = create<HabitState>()((set, get) => ({
@@ -273,6 +277,8 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
   resetDailyReminders: () => {
     set({ remindedToday: new Set<number>(), lastRemindAt: {} });
   },
+  /** 设置连续打卡天数 */
+  setStreakDay: (days: number) => set({ streakDay: days }),
 
   // ============ 派生方法 ============
   getTodayProgress: () => {

@@ -473,7 +473,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+      <StatusBar barStyle="light-content" backgroundColor="#15182B" />
 
       {/* ===== 1. 顶部问候区（固定不动） ===== */}
       <View
@@ -554,12 +554,25 @@ export default function HomeScreen() {
 
         {/* ===== 2. 习惯轨道星图（预览图风格） ===== */}
         {tasks.length > 0 && (
-          <HabitOrbitMap
-            tasks={tasks}
-            completed={completed}
-            total={total}
-            onPress={goHabits}
-          />
+          <>
+            <HabitOrbitMap
+              tasks={tasks}
+              completed={completed}
+              total={total}
+              onPress={goHabits}
+            />
+            {/* ===== 2.1 轨道下方两行提示文字 ===== */}
+            <View style={styles.orbitHintWrap}>
+              <Text style={styles.orbitHintLine1}>✨ 点击星球标记完成或查看详情</Text>
+              <Text style={styles.orbitHintLine2}>
+                今日完成{' '}
+                <Text style={styles.orbitHintHighlight}>{completed}/{total}</Text>
+                {' '}· 连续{' '}
+                {completed}
+                {' '}天
+              </Text>
+            </View>
+          </>
         )}
 
         {/* ===== 2.2 AI 寄语卡片（Phase 3 接入 AI 生成，暂静态占位）===== */}
@@ -934,7 +947,7 @@ export { HomeScreen };
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#15182B',
   },
   scrollContent: {
     paddingBottom: spacing.xxxl,
@@ -1259,6 +1272,27 @@ const styles = StyleSheet.create({
   },
 
   // ===== 2.1 习惯星图（复用在组件内）=====
+  orbitHintWrap: {
+    alignItems: 'center',
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  orbitHintLine1: {
+    fontSize: 12,
+    color: '#94A3B8',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  orbitHintLine2: {
+    fontSize: 12,
+    color: '#94A3B8',
+    textAlign: 'center',
+  },
+  orbitHintHighlight: {
+    color: '#FFD700',
+    fontWeight: fontWeight.bold,
+  },
 
   // ===== 2.2 AI 寄语卡片（深色版）=====
   aiGreetingCard: {

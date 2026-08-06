@@ -40,7 +40,7 @@ export const habitStyles = StyleSheet.create({
   /* 容器 */
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: '#1b2336',
   },
 
   /* 顶部右侧操作区容器（📅 + ➕） */
@@ -96,7 +96,7 @@ export const habitStyles = StyleSheet.create({
     fontWeight: fontWeight.medium,
   },
   tabLabelActive: {
-    color: palette.brand,
+    color: '#7DD3FC',
     fontWeight: fontWeight.semibold,
   },
   tabUnderline: {
@@ -106,7 +106,7 @@ export const habitStyles = StyleSheet.create({
     right: '25%',
     height: 3,
     borderRadius: 2,
-    backgroundColor: palette.brand,
+    backgroundColor: '#7DD3FC',
   },
 
   /* ===== 通用 Section ===== */
@@ -292,7 +292,7 @@ export const habitStyles = StyleSheet.create({
   progressNumber: {
     fontSize: 28,
     fontWeight: fontWeight.bold,
-    color: palette.brand,
+    color: '#FBBF24',
   },
   progressTotal: {
     fontSize: fontSize.base,
