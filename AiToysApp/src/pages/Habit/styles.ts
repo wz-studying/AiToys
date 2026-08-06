@@ -40,7 +40,15 @@ export const habitStyles = StyleSheet.create({
   /* 容器 */
   container: {
     flex: 1,
-    backgroundColor: '#1b2336',
+    // 深蓝紫星空渐变背景（按参考图：#181b38 → #242b4f）
+    // Web 走径向渐变模拟太空氛围；Native 用浅一档蓝紫底色 + 顶部紫红高光
+    backgroundColor: '#242b4f',
+    ...(Platform.OS === 'web'
+      ? ({
+          backgroundImage:
+            'radial-gradient(ellipse at 25% 0%, rgba(129,140,248,0.30) 0%, rgba(99,102,241,0.18) 28%, rgba(36,43,79,1) 60%, #181b38 100%)',
+        } as any)
+      : {}),
   },
 
   /* 顶部右侧操作区容器（📅 + ➕） */

@@ -1210,11 +1210,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // ===== 2. 进度环大卡 =====
+  // ===== 2. 进度环大卡（半透明让星空透出，与寄语 / 童言无忌一致）=====
   progressCard: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
     borderRadius: radius.largeCard,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
@@ -1294,17 +1294,17 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
   },
 
-  // ===== 2.2 AI 寄语卡片（深色版）=====
+  // ===== 2.2 AI 寄语卡片（深色版，半透明让星空透出）=====
   aiGreetingCard: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
     borderRadius: radius.largeCard,
     padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'flex-start',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(148, 163, 184, 0.18)',
     ...shadow.light,
   },
   aiGreetingIcon: {
@@ -1541,9 +1541,9 @@ const styles = StyleSheet.create({
   bubbleTextAi: {
     color: '#E65100',
   },
-  // 童言无忌卡片（深色背景）
+  // 童言无忌卡片（深色背景，半透明让星空透出）
   chatCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
     borderRadius: radius.card,
     paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.md + 2,
@@ -1623,19 +1623,19 @@ const styles = StyleSheet.create({
   emotionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
     borderRadius: radius.card,
     paddingVertical: spacing.md + 2,
     paddingHorizontal: spacing.md,
     ...shadow.light,
   },
   emotionCardEmpty: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
     borderLeftWidth: 4,
     borderLeftColor: '#FB923C',
   },
   emotionCardFilled: {
-    backgroundColor: '#1E293B',
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
     borderLeftWidth: 4,
     borderLeftColor: '#FF8A65',
   },

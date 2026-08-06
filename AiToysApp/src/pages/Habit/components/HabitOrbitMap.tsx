@@ -19,7 +19,7 @@
  */
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent, Animated, Easing } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent, Animated, Easing, Platform } from 'react-native';
 import { spacing, radius, fontWeight } from '@/styles/designTokens';
 
 // ============ 布局常量 ============
@@ -203,29 +203,81 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
     }
   };
 
+  const isIOS = Platform.OS === 'ios';
+  const isWeb = Platform.OS === 'web';
+  // 已完成态金色辉光：按参考图 shadowColor #ffd362、shadowRadius 24、shadowOpacity 0.65
+  const glowColorIOS = isDone ? '#ffd362' : '#8b7dff';
+  // 未完成态紫色辉光：保持区分度，比已完成态弱，opacity 0.35 / radius 22
+  const glowOpacityIOS = isDone ? 0.65 : 0.35;
+  const glowRadiusIOS = isDone ? 24 : 22;
+  // Android: 与 iOS 同色（elevation 阴影强弱不同，透明度保留 0.55）
+  const glowColorAndroid = isDone ? '#ffd362' : '#8b7dff';
+  const glowOpacityAndroid = isDone ? 0.55 : 0.18;
+
   return (
     <View style={planetStyles.dotWrapper}>
-      {/* 底层：独立光晕层（弥散光雾效果，已完成扩大范围，未完成保持静态，光晕不跟随hover放大） */}
-      <Animated.View
-        style={[
-          planetStyles.glowLayer,
-          {
-            backgroundColor: isDone ? color : '#3D4A5C',
-            shadowColor: isDone ? '#ffd44a' : '#989cff',
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: isDone ? 0.70 : 0.35,
-            shadowRadius: isDone ? 32 : 22,
-            opacity: glowAnim,
-            transform: [{ scale: scaleAnim }],
-          },
-        ]}
-      />
+      {/* ===== Web: 柔和弥散光晕（CSS box-shadow，web调试专用） ===== */}
+      {isWeb && (
+        <Animated.View
+          style={[
+            planetStyles.glowLayer,
+            {
+              backgroundColor: isDone ? '#ffc838' : '#989cff',
+              opacity: glowAnim,
+              transform: [{ scale: scaleAnim }],
+            },
+          ]}
+        />
+      )}
+      {/* ===== iOS: 原生 shadow 外发光 ===== */}
+      {isIOS && (
+        <Animated.View
+          style={[
+            planetStyles.glowLayer,
+            {
+              backgroundColor: isDone ? '#ffc838' : '#989cff',
+              shadowColor: glowColorIOS,
+              shadowOffset: { width: 0, height: 0 },
+              shadowOpacity: glowOpacityIOS,
+              shadowRadius: glowRadiusIOS,
+              opacity: glowAnim,
+              transform: [{ scale: scaleAnim }],
+            },
+          ]}
+        />
+      )}
+      {/* ===== Android: 底层半透明圆形模拟光晕（无 shadow，1.22倍放大） ===== */}
+      {Platform.OS === 'android' && (
+        <>
+          <View
+            style={[
+              planetStyles.glowLayerAndroid,
+              {
+                backgroundColor: glowColorAndroid,
+                opacity: glowOpacityAndroid,
+                elevation: 16,
+              },
+            ]}
+          />
+          <Animated.View
+            style={[
+              planetStyles.glowLayer,
+              {
+                backgroundColor: isDone ? '#ffc838' : '#989cff',
+                opacity: glowAnim,
+                transform: [{ scale: scaleAnim }],
+                elevation: 16,
+              },
+            ]}
+          />
+        </>
+      )}
       {/* 上层：完全不透明的星球本体，支持hover放大 */}
       <View
         style={[
           planetStyles.dot,
           {
-            backgroundColor: isDone ? color : '#3D4A5C',
+            backgroundColor: isDone ? '#ffc838' : '#7c84f0',
             transform: [{ scale: hoverAnim }],
           },
         ]}
@@ -335,6 +387,10 @@ function CenterAvatar({ completed, total }: { completed: number; total: number }
           },
         ]}
       />
+      {/* 外圈：淡淡径向辉光（仅 Native 端渲染，Web 端已通过 boxShadow 实现） */}
+      {Platform.OS !== 'web' && (
+        <View style={orbitStyles.centerHaloRing} pointerEvents="none" />
+      )}
       {/* 上层：完全不透明的中心头像 */}
       <View style={orbitStyles.centerAvatar}>
         <Text style={orbitStyles.centerAvatarEmoji}>👶</Text>
@@ -382,12 +438,50 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
       >
         {/* ============ 轨道包裹层：overflow hidden 防止星球溢出 ============ */}
         <View style={orbitStyles.orbitWrapper}>
-          {/* ============ 底层：透明PNG轨道底图（仅三层虚线装饰，已降低透明度）============ */}
+          {/* ============ Web 专属：底层环境光渐变层（仅 web 渲染，提升夜空通透感）============ */}
+          {Platform.OS === 'web' && (
+            <View
+              style={[
+                orbitStyles.atmosphereGradient,
+                {
+                  background: 'radial-gradient(circle at 50% 36%, rgba(100,120,190,0.12), transparent 78%)',
+                },
+              ]}
+            />
+          )}
+
+          {/* ============ 底层：透明PNG轨道底图（840×840 原生像素，禁止压缩）============ */}
           <Image
             source={require('@assets/images/orbit_bg.png')}
-            style={orbitStyles.orbitBg}
+            style={[
+              orbitStyles.orbitBg,
+              // 按父容器实际宽度等比缩放（保持原生 840 分辨率），并让缩放后相对父容器居中
+              containerSize.width > 0 && {
+                left: (containerSize.width - 840) / 2,
+                top: (containerSize.width - 840) / 2,
+                transform: [{ scale: containerSize.width / 840 }],
+              },
+            ]}
             resizeMode="contain"
           />
+
+          {/* ============ 叠加：3 圈发光虚线圆环（border + dashed，原 PNG 几乎看不见，改用代码绘制）============ */}
+          {[0.30, 0.50, 0.70].map((ratio, idx) => (
+            <View
+              key={`orbitRing-${idx}`}
+              pointerEvents="none"
+              style={[
+                orbitStyles.orbitRing,
+                {
+                  width: `${ratio * 100}%`,
+                  height: `${ratio * 100}%`,
+                  borderRadius: 9999,
+                  top: `${(1 - ratio) * 50}%`,
+                  left: `${(1 - ratio) * 50}%`,
+                },
+              ]}
+            />
+          ))}
 
           {/* ============ 背景星空细节（大中小三档，不同透明度）============ */}
           {DECOR_STARS.map((star, idx) => (
@@ -454,12 +548,13 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
 
 // ============ 样式 ============
 const planetStyles = StyleSheet.create({
-  // 星球外层包裹
+  // 星球外层包裹（⚠️ 移除 overflow:hidden，否则裁剪 shadow 外发光）
   dotWrapper: {
     width: PLANET_SIZE,
     height: PLANET_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'visible',
   },
   // 底层光晕层（扩大超出范围，增强弥散效果）
   glowLayer: {
@@ -469,8 +564,15 @@ const planetStyles = StyleSheet.create({
     borderRadius: (PLANET_SIZE + 14) / 2,
     top: -7,
     left: -7,
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 20,
+  },
+  // 安卓端模拟光晕圆形View（与glowLayer同尺寸，配合elevation发光）
+  glowLayerAndroid: {
+    position: 'absolute',
+    width: PLANET_SIZE + 14,
+    height: PLANET_SIZE + 14,
+    borderRadius: (PLANET_SIZE + 14) / 2,
+    top: -7,
+    left: -7,
   },
   // 星球本体（完全不透明，视觉主体）
   dot: {
@@ -480,7 +582,7 @@ const planetStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    backgroundColor: '#3D4A5C',
+    backgroundColor: '#7c84f0',
     borderColor: 'transparent',
   },
   dotIcon: {
@@ -512,24 +614,38 @@ const orbitStyles = StyleSheet.create({
     marginBottom: -spacing.xs,
   },
 
-  // 容器：保持正方形轨道区，移除了 card 样式
+  // 容器：保持正方形轨道区，P0 修复：移除 overflow:hidden 防止裁切星球辉光/轨道
   container: {
     aspectRatio: 1,
     width: '100%',
-    overflow: 'hidden',
+    overflow: 'visible',
   },
 
-  // 底层轨道背景图：轻微透明度，zIndex=-1 确保在星球下方
+  // 底层轨道背景图：恢复 PNG 原生像素 840×840，禁止压缩像素；屏幕适配交由父容器 scale
   orbitBg: {
     position: 'absolute',
     top: 0,
     left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
-    opacity: 0.65,
+    width: 840,
+    height: 840,
+    opacity: 0.55,
     zIndex: -1,
+  },
+
+  // 代码绘制的轨道虚线圆环（按参考图：淡蓝紫 #707fc9、2.2px、不透明度 0.48、stroke-dasharray 14,10）
+  orbitRing: {
+    position: 'absolute',
+    borderWidth: 2.2,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(112,127,201,0.48)',
+    borderRadius: 9999,
+    ...(Platform.OS === 'web'
+      ? ({
+          // Web 专属：box-shadow 让虚线自身也有淡淡光晕
+          boxShadow: '0 0 6px rgba(112,127,201,0.45)',
+          borderDashArray: '14, 10',
+        } as any)
+      : {}),
   },
 
   // 背景星空细节（大中小三档，通过 star.opacity 控制远近）
@@ -537,11 +653,26 @@ const orbitStyles = StyleSheet.create({
     position: 'absolute',
   },
 
-  // 轨道包裹层：跟随容器 + overflow hidden
+  // Web 专属：底层环境光渐变层（仅 web 渲染）
+  atmosphereGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    // radial-gradient 内联样式无法直接用 StyleSheet 实现，改用 Web 专属样式对象
+    // 这里保持 backgroundColor 兜底，实际渐变由 JSX 层通过 style 数组注入
+    backgroundColor: 'rgba(90,110,170,0.10)',
+    zIndex: -1,
+  },
+
+  // 轨道包裹层：跟随容器，P0 修复：overflow visible 防止裁切辉光与轨道
   orbitWrapper: {
     position: 'relative',
     ...(StyleSheet as any).absoluteFillObject,
-    overflow: 'hidden',
+    overflow: 'visible',
     paddingBottom: spacing.xl,
   },
 
@@ -551,10 +682,10 @@ const orbitStyles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  // 星球标签（未完成：浅白色；已完成：暖黄色）
+  // 星球标签（未完成：冷调亮白；已完成：暖黄色）
   planetLabel: {
     fontSize: 9,
-    color: '#CBD5E1',
+    color: '#f3f5fd',
     textAlign: 'center',
     marginTop: 2,
     width: 56,
@@ -584,15 +715,31 @@ const orbitStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // 底层光晕层（超出头像本体，与本体完全同心）
+  // 底层光晕层（超出头像本体，与本体完全同心，外圈辉光增强）
   centerGlowLayer: {
     position: 'absolute',
-    width: CENTER_AVATAR_SIZE + 16,
-    height: CENTER_AVATAR_SIZE + 16,
-    borderRadius: (CENTER_AVATAR_SIZE + 16) / 2,
-    top: -8,
-    left: -8,
-    backgroundColor: 'rgba(129,140,248,0.35)',
+    width: CENTER_AVATAR_SIZE + 28,
+    height: CENTER_AVATAR_SIZE + 28,
+    borderRadius: (CENTER_AVATAR_SIZE + 28) / 2,
+    top: -14,
+    left: -14,
+    backgroundColor: 'rgba(129,140,248,0.45)',
+    // Web 专属：box-shadow 模拟外圈径向辉光（淡蓝紫 → 透明）
+    ...(Platform.OS === 'web'
+      ? ({
+          boxShadow: '0 0 24px 6px rgba(129,140,248,0.45), 0 0 56px 12px rgba(99,102,241,0.30)',
+        } as any)
+      : {}),
+  },
+  // 外圈径向辉光（Native 备用：放大的半透明圆环，模拟弥散光晕）
+  centerHaloRing: {
+    position: 'absolute',
+    width: CENTER_AVATAR_SIZE + 56,
+    height: CENTER_AVATAR_SIZE + 56,
+    borderRadius: (CENTER_AVATAR_SIZE + 56) / 2,
+    top: -28,
+    left: -28,
+    backgroundColor: 'rgba(99,102,241,0.18)',
   },
   // 头像圆圈（完全不透明，视觉主体）
   centerAvatar: {
