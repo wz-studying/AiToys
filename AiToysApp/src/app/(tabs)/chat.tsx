@@ -27,6 +27,7 @@ import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
 import { useEmotion } from '@/pages/Habit/hooks/useEmotion';
 import { EMOTION_META, type EmotionType } from '@/pages/Habit/components/emotionMeta';
 import { palette, spacing, radius, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { useTheme } from '@/hooks/use-theme';
 
 // ============ 子 Tab 定义 ============
 
@@ -52,6 +53,8 @@ function ChatTabContent() {
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
   const { list, refreshing, refresh } = useSessionList(childId);
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   const [refreshingLocal, setRefreshingLocal] = useState(false);
   const onRefresh = useCallback(async () => {
@@ -64,8 +67,8 @@ function ChatTabContent() {
     return (
       <View style={localStyles.empty}>
         <Text style={localStyles.emptyEmoji}>💬</Text>
-        <Text style={localStyles.emptyText}>还没有和小智说过话</Text>
-        <Text style={localStyles.emptySub}>点击上方开始聊天吧 ✨</Text>
+        <Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>还没有和小智说过话</Text>
+        <Text style={[localStyles.emptySub, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>点击上方开始聊天吧 ✨</Text>
       </View>
     );
   }
@@ -80,20 +83,20 @@ function ChatTabContent() {
       contentContainerStyle={{ padding: spacing.md }}
       renderItem={({ item }) => (
         <TouchableOpacity
-          style={localStyles.sessionItem}
+          style={isDark ? darkLocalStyles.sessionItem : localStyles.sessionItem}
           activeOpacity={0.8}
           onPress={() => router.push(`/chat/session/${item.id}` as any)}
         >
           <Text style={localStyles.sessionEmoji}>💬</Text>
           <View style={{ flex: 1 }}>
-            <Text style={localStyles.sessionTitle} numberOfLines={1}>
+            <Text style={[localStyles.sessionTitle, { color: isDark ? '#F5F5F5' : palette.text.primary }]} numberOfLines={1}>
               {item.title || '与小智的对话'}
             </Text>
-            <Text style={localStyles.sessionMeta} numberOfLines={1}>
+            <Text style={[localStyles.sessionMeta, { color: isDark ? '#9CA3AF' : palette.text.secondary }]} numberOfLines={1}>
               {(item as any).lastMessage ?? '点击开始聊天'}
             </Text>
           </View>
-          <Text style={localStyles.sessionArrow}>›</Text>
+          <Text style={[localStyles.sessionArrow, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>›</Text>
         </TouchableOpacity>
       )}
     />
@@ -106,6 +109,8 @@ function EmotionTabContent() {
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
   const { history, loading, refresh } = useEmotion(childId);
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
   const [refreshingLocal, setRefreshingLocal] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshingLocal(true);
@@ -123,15 +128,15 @@ function EmotionTabContent() {
   }
 
   if (loading && history.length === 0) {
-    return <View style={localStyles.empty}><Text style={localStyles.emptyText}>加载中…</Text></View>;
+    return <View style={localStyles.empty}><Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>加载中…</Text></View>;
   }
 
   if (history.length === 0) {
     return (
       <View style={localStyles.empty}>
         <Text style={localStyles.emptyEmoji}>💭</Text>
-        <Text style={localStyles.emptyText}>还没有记录心情</Text>
-        <Text style={localStyles.emptySub}>点击去习惯 Tab 记录今天的情绪吧 ✨</Text>
+        <Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>还没有记录心情</Text>
+        <Text style={[localStyles.emptySub, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>点击去习惯 Tab 记录今天的情绪吧 ✨</Text>
       </View>
     );
   }
@@ -147,17 +152,17 @@ function EmotionTabContent() {
       renderItem={({ item }) => {
         const meta = EMOTION_META[item.emotionType as EmotionType];
         return (
-          <View style={localStyles.emotionItem}>
+          <View style={isDark ? darkLocalStyles.emotionItem : localStyles.emotionItem}>
             <Text style={localStyles.emotionItemEmoji}>{meta?.emoji ?? '😐'}</Text>
             <View style={{ flex: 1 }}>
-              <Text style={localStyles.emotionItemLabel}>{meta?.label ?? '未知情绪'}</Text>
+              <Text style={[localStyles.emotionItemLabel, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>{meta?.label ?? '未知情绪'}</Text>
               {item.eventText ? (
-                <Text style={localStyles.emotionItemNote} numberOfLines={1}>
+                <Text style={[localStyles.emotionItemNote, { color: isDark ? '#9CA3AF' : palette.text.secondary }]} numberOfLines={1}>
                   {item.eventText}
                 </Text>
               ) : null}
             </View>
-            <Text style={localStyles.emotionItemTime}>{formatTime(item.recordedAt)}</Text>
+            <Text style={[localStyles.emotionItemTime, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>{formatTime(item.recordedAt)}</Text>
           </View>
         );
       }}
@@ -172,6 +177,8 @@ function FavoritesTabContent() {
   const { hydrate, byChild } = useFavoriteQuoteStore();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   useEffect(() => { hydrate(); }, [hydrate]);
 
@@ -181,8 +188,8 @@ function FavoritesTabContent() {
     return (
       <View style={localStyles.empty}>
         <Text style={localStyles.emptyEmoji}>❤️</Text>
-        <Text style={localStyles.emptyText}>还没有收藏</Text>
-        <Text style={localStyles.emptySub}>在对话中点击 ❤️ 标记有趣的对话 ✨</Text>
+        <Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>还没有收藏</Text>
+        <Text style={[localStyles.emptySub, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>在对话中点击 ❤️ 标记有趣的对话 ✨</Text>
       </View>
     );
   }
@@ -194,15 +201,15 @@ function FavoritesTabContent() {
       contentContainerStyle={{ padding: spacing.md }}
       renderItem={({ item }) => (
         <TouchableOpacity
-          style={localStyles.favoriteItem}
+          style={isDark ? darkLocalStyles.favoriteItem : localStyles.favoriteItem}
           activeOpacity={0.8}
           onPress={() => router.push(`/chat/session/${item.sessionId}` as any)}
         >
           <Text style={localStyles.favoriteEmoji}>❤️</Text>
-          <Text style={localStyles.favoriteContent} numberOfLines={2}>
+          <Text style={[isDark ? darkLocalStyles.favoriteContent : localStyles.favoriteContent, { color: isDark ? '#FFB088' : '#7C2D12' }]} numberOfLines={2}>
             "{item.content}"
           </Text>
-          <Text style={localStyles.favoriteArrow}>›</Text>
+          <Text style={[localStyles.favoriteArrow, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>›</Text>
         </TouchableOpacity>
       )}
     />
@@ -213,33 +220,35 @@ function FavoritesTabContent() {
 
 export default function ChatTab() {
   const [activeTab, setActiveTab] = useState<TabKey>('chat');
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.page }]} edges={['top']}>
       {/* 顶部标题 */}
       <View style={styles.header}>
-        <Text style={styles.title}>💬 陪伴</Text>
-        <Text style={styles.subtitle}>与小智的温暖时光</Text>
+        <Text style={[styles.title, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>💬 陪伴</Text>
+        <Text style={[styles.subtitle, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>与小智的温暖时光</Text>
       </View>
 
       {/* 本周陪伴关键词（静态占位，Phase 3 AI 生成） */}
       <View style={styles.keywordsSection}>
-        <Text style={styles.keywordsLabel}>📌 本周陪伴关键词</Text>
+        <Text style={[styles.keywordsLabel, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>📌 本周陪伴关键词</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.keywordsScroll}
         >
           {KEYWORDS.map((kw) => (
-            <View key={kw} style={styles.keywordChip}>
-              <Text style={styles.keywordText}>{kw}</Text>
+            <View key={kw} style={isDark ? darkStyles.keywordChip : styles.keywordChip}>
+              <Text style={isDark ? darkStyles.keywordText : styles.keywordText}>{kw}</Text>
             </View>
           ))}
         </ScrollView>
       </View>
 
       {/* 子 Tab 切换器 */}
-      <View style={styles.tabBar}>
+      <View style={isDark ? darkStyles.tabBar : styles.tabBar}>
         {TABS.map((tab) => (
           <TouchableOpacity
             key={tab.key}
@@ -268,7 +277,7 @@ export default function ChatTab() {
 // ============ 样式 ============
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.bg.page },
+  safe: { flex: 1 },
   header: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
@@ -346,6 +355,30 @@ const styles = StyleSheet.create({
   },
 
   tabContent: { flex: 1 },
+});
+
+// 深色模式样式
+const darkStyles = StyleSheet.create({
+  keywordChip: {
+    backgroundColor: '#3D2520',
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    marginRight: 8,
+  },
+  keywordText: {
+    fontSize: fontSize.sm,
+    color: '#FFB088',
+    fontWeight: fontWeight.medium,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    backgroundColor: '#2A2A2A',
+    borderRadius: radius.card,
+    padding: 4,
+  },
 });
 
 // 本地样式（子组件用）
@@ -439,5 +472,43 @@ const localStyles = StyleSheet.create({
     color: palette.text.tertiary,
     marginLeft: 8,
     marginTop: 2,
+  },
+});
+
+// 深色模式本地样式
+const darkLocalStyles = StyleSheet.create({
+  sessionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.card,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    ...shadow.light,
+  },
+  emotionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.card,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    ...shadow.light,
+  },
+  favoriteItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#2A2015',
+    borderRadius: radius.card,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: '#4A3520',
+  },
+  favoriteContent: {
+    flex: 1,
+    fontSize: fontSize.base,
+    color: '#FFB088',
+    lineHeight: 22,
   },
 });

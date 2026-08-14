@@ -301,6 +301,10 @@ func main() {
 	api.POST("/achievements/:id/viewed", achievementHandler.MarkViewed)
 	api.GET("/achievements/child/:childId/unviewed/count", achievementHandler.CountUnviewed)
 
+	// 日出日落路由（代理第三方接口）
+	sunriseSunsetHandler := handler.NewSunriseSunsetHandler()
+	api.GET("/sunrise-sunset", sunriseSunsetHandler.GetSunriseSunset)
+
 	// 健康检查
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})

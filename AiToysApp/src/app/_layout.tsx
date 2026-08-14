@@ -1,10 +1,11 @@
 /**
  * 根布局
+ *
+ * 【重要】ThemeProvider 必须包裹全部内容
+ * StatusBar 由 ThemeProvider 内部动态管理
  */
 
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -17,6 +18,7 @@ import { NetworkBanner } from '@/components/common/NetworkBanner';
 import { SyncBanner } from '@/components/common/SyncBanner';
 import { NotificationHost } from '@/services/notification/NotificationHost';
 import { SyncHost } from '@/services/sync/SyncHost';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 
 // 全局 JS 错误兜底：把 unhandled rejection 转为 toast，不让 RN 闪退 App
 // ⚠️ 不能从这里让 App 完全屏蔽报错，只在 non-fatal 时吞，fatal 仍交给原生
@@ -68,23 +70,27 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style={colorScheme === 'dark' ? 'light' : 'auto'} />
-        <AuthInitializer>
-          <Stack screenOptions={{ headerShown: false }} />
-        </AuthInitializer>
-        <AlertModal />
-        <ToastHost />
-        <NetworkBanner />
-        <SyncBanner />
-        <CelebrationHost />
-        <DeviceRefreshHost />
-        <NotificationHost />
-        <SyncHost />
+        {/*
+          【重要】ThemeProvider 必须包裹全部内容
+          - StatusBar 由 ThemeProvider 内部动态管理
+          - 所有子组件都可以通过 useTheme() 访问主题
+        */}
+        <ThemeProvider>
+          <AuthInitializer>
+            <Stack screenOptions={{ headerShown: false }} />
+          </AuthInitializer>
+          <AlertModal />
+          <ToastHost />
+          <NetworkBanner />
+          <SyncBanner />
+          <CelebrationHost />
+          <DeviceRefreshHost />
+          <NotificationHost />
+          <SyncHost />
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

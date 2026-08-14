@@ -49,6 +49,7 @@ import {
   fontWeight,
   shadow,
 } from '@/styles/designTokens';
+import { useTheme } from '@/hooks/use-theme';
 import { AlertModal } from '@/components/AlertModal';
 // 聊天历史入口
 import { useSessionStats } from '@/pages/Chat/hooks/useSessionStats';
@@ -149,6 +150,8 @@ function FamilyCard() {
   const isOnline = device?.isOnline === 1;
   const battery = (device as any)?.batteryLevel ?? (device as any)?.battery ?? 0;
   const childName = currentChild?.name ?? currentChild?.childName ?? '小明';
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   const statusColor = !isOnline ? '#9E9E9E' : battery <= 20 ? '#FFB020' : '#34C759';
   const statusLabel = !isOnline ? '休息中' : battery <= 20 ? '有点困了' : '精神饱满';
@@ -161,14 +164,14 @@ function FamilyCard() {
   ];
 
   return (
-    <View style={styles.familyCard}>
+    <View style={isDark ? darkStyles.familyCard : styles.familyCard}>
       {/* 顶部：孩子名 + 设备状态 */}
       <View style={styles.familyTop}>
         <View style={styles.familyLeft}>
-          <Text style={styles.familyChildName}>{childName} 的家</Text>
+          <Text style={isDark ? darkStyles.familyChildName : styles.familyChildName}>{childName} 的家</Text>
           <View style={styles.familyStatusRow}>
             <View style={[styles.familyStatusDot, { backgroundColor: statusColor }]} />
-            <Text style={styles.familyStatusText}>
+            <Text style={isDark ? darkStyles.familyStatusText : styles.familyStatusText}>
               🤖 小智 · {statusLabel} {isOnline ? `· 🔋${battery}%` : ''}
             </Text>
           </View>
@@ -190,7 +193,7 @@ function FamilyCard() {
             <View style={[styles.familyEntryIcon, { backgroundColor: entry.color + '22' }]}>
               <Text style={styles.familyEntryEmoji}>{entry.emoji}</Text>
             </View>
-            <Text style={styles.familyEntryLabel}>{entry.label}</Text>
+            <Text style={isDark ? darkStyles.familyEntryLabel : styles.familyEntryLabel}>{entry.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -310,6 +313,8 @@ function LivenessSection() {
   const { list: sessionList } = useSessionList(childId);
   const latestSessionId = sessionList[0]?.id ?? null;
   const { messages: latestMessages } = useMessages(latestSessionId, childId);
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   // 今日问候次数
   const todayGreetingCount = useMemo(() => {
@@ -345,18 +350,18 @@ function LivenessSection() {
 
   return (
     <View style={styles.cardWrap}>
-      <Text style={styles.sectionTitle}>🤖 小智今日表现</Text>
+      <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>🤖 小智今日表现</Text>
 
       {/* 活人感统计 */}
-      <View style={styles.livenessCard}>
+      <View style={isDark ? darkStyles.livenessCard : styles.livenessCard}>
         <View style={styles.livenessStats}>
           {livenessItems.map((item, idx) => (
             <View key={idx} style={styles.livenessStatItem}>
               <View style={[styles.livenessStatIcon, { backgroundColor: item.color + '20' }]}>
                 <Text style={styles.livenessStatEmoji}>{item.icon}</Text>
               </View>
-              <Text style={styles.livenessStatValue}>{item.value}</Text>
-              <Text style={styles.livenessStatLabel}>{item.label}</Text>
+              <Text style={isDark ? darkStyles.livenessStatValue : styles.livenessStatValue}>{item.value}</Text>
+              <Text style={isDark ? darkStyles.livenessStatLabel : styles.livenessStatLabel}>{item.label}</Text>
             </View>
           ))}
         </View>
@@ -365,30 +370,30 @@ function LivenessSection() {
       {/* 最近对话预览 */}
       {latestFunnyMessage && latestFunnyMessage.user && (
         <TouchableOpacity
-          style={styles.dialoguePreviewCard}
+          style={isDark ? darkStyles.dialoguePreviewCard : styles.dialoguePreviewCard}
           onPress={() => router.push('/chat' as any)}
           activeOpacity={0.7}
         >
           <View style={styles.dialoguePreviewHeader}>
-            <Text style={styles.dialoguePreviewTitle}>💬 最近对话</Text>
-            <Text style={styles.dialoguePreviewLink}>查看全部 ›</Text>
+            <Text style={isDark ? darkStyles.dialoguePreviewTitle : styles.dialoguePreviewTitle}>💬 最近对话</Text>
+            <Text style={isDark ? darkStyles.dialoguePreviewLink : styles.dialoguePreviewLink}>查看全部 ›</Text>
           </View>
-          <View style={styles.dialogueBubble}>
-            <Text style={styles.dialogueBubbleLabel}>小明：</Text>
-            <Text style={styles.dialogueBubbleText} numberOfLines={2}>{latestFunnyMessage.user}</Text>
+          <View style={isDark ? darkStyles.dialogueBubble : styles.dialogueBubble}>
+            <Text style={isDark ? darkStyles.dialogueBubbleLabel : styles.dialogueBubbleLabel}>小明：</Text>
+            <Text style={isDark ? darkStyles.dialogueBubbleText : styles.dialogueBubbleText} numberOfLines={2}>{latestFunnyMessage.user}</Text>
           </View>
           {latestFunnyMessage.ai && (
-            <View style={[styles.dialogueBubble, styles.dialogueBubbleAi]}>
-              <Text style={styles.dialogueBubbleLabel}>小智：</Text>
-              <Text style={styles.dialogueBubbleText} numberOfLines={2}>{latestFunnyMessage.ai}</Text>
+            <View style={[isDark ? darkStyles.dialogueBubble : styles.dialogueBubble, isDark ? darkStyles.dialogueBubbleAi : styles.dialogueBubbleAi]}>
+              <Text style={isDark ? darkStyles.dialogueBubbleLabel : styles.dialogueBubbleLabel}>小智：</Text>
+              <Text style={isDark ? darkStyles.dialogueBubbleText : styles.dialogueBubbleText} numberOfLines={2}>{latestFunnyMessage.ai}</Text>
             </View>
           )}
         </TouchableOpacity>
       )}
 
       {/* 情感化文案 */}
-      <View style={styles.emotionalBanner}>
-        <Text style={styles.emotionalText}>
+      <View style={isDark ? darkStyles.emotionalBanner : styles.emotionalBanner}>
+        <Text style={isDark ? darkStyles.emotionalText : styles.emotionalText}>
           {todayGreetingCount > 0
             ? '✨ 小智今天很活跃，一直在关注小明哦'
             : '🤔 小智今天还没问候，要打个招呼吗？'}
@@ -424,11 +429,17 @@ function PersonalityCard({
   isPlaying: boolean;
   onPlayPreview: () => void;
 }) {
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
+
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onSelect}
-      style={[styles.personalityCard, selected && styles.personalityCardSelected]}
+      style={isDark
+        ? (selected ? darkStyles.personalityCardSelected : darkStyles.personalityCard)
+        : (selected ? styles.personalityCardSelected : styles.personalityCard)
+      }
     >
       {/* 右上角小喇叭按钮（独立点击区） */}
       <TouchableOpacity
@@ -453,14 +464,14 @@ function PersonalityCard({
 
       <Text style={styles.personalityEmoji}>{option.emoji}</Text>
       <Text
-        style={[
-          styles.personalityTitle,
-          selected && styles.personalityTitleSelected,
-        ]}
+        style={isDark
+          ? (selected ? darkStyles.personalityTitleSelected : darkStyles.personalityTitle)
+          : (selected ? styles.personalityTitleSelected : styles.personalityTitle)
+        }
       >
         {option.title}
       </Text>
-      <Text style={styles.personalityDesc} numberOfLines={3}>
+      <Text style={isDark ? darkStyles.personalityDesc : styles.personalityDesc} numberOfLines={3}>
         {option.desc}
       </Text>
     </TouchableOpacity>
@@ -521,6 +532,8 @@ function PersonalitySection() {
   const [selected, setSelected] = useState<Personality>(aiPersonality);
   const [playingKey, setPlayingKey] = useState<Personality | null>(null);
   const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   const handleSelect = useCallback(
     (key: Personality) => {
@@ -567,9 +580,9 @@ function PersonalitySection() {
   }, []);
 
   return (
-    <View style={styles.section}>
+    <View style={isDark ? darkStyles.section : styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>🎭 小智的性格</Text>
+        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>🎭 小智的性格</Text>
       </View>
 
       <View style={styles.personalityGrid}>
@@ -593,6 +606,8 @@ function PersonalitySection() {
 function VoiceSection() {
   const router = useRouter();
   const { voiceRecorded, voiceEnabled } = useSettingStore();
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   /** 状态文案：未录制 / 学习中 / 已启用 */
   const statusInfo = useMemo(() => {
@@ -610,22 +625,22 @@ function VoiceSection() {
   }, [router]);
 
   return (
-    <View style={styles.section}>
+    <View style={isDark ? darkStyles.section : styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>🎤 让小智用你的声音说话</Text>
+        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>🎤 让小智用你的声音说话</Text>
       </View>
 
       <TouchableOpacity
         activeOpacity={0.85}
-        style={styles.voiceCard}
+        style={isDark ? darkStyles.voiceCard : styles.voiceCard}
         onPress={handlePress}
       >
         <View style={styles.voiceCardLeft}>
           <Text style={styles.voiceEmoji}>🎙️</Text>
         </View>
         <View style={styles.voiceCardRight}>
-          <Text style={styles.voiceCardTitle}>录一段语音</Text>
-          <Text style={styles.voiceCardDesc}>
+          <Text style={isDark ? darkStyles.voiceCardTitle : styles.voiceCardTitle}>录一段语音</Text>
+          <Text style={isDark ? darkStyles.voiceCardDesc : styles.voiceCardDesc}>
             小智会用你的声音和孩子聊天
           </Text>
           <View style={styles.voiceCardStatusRow}>
@@ -635,10 +650,10 @@ function VoiceSection() {
                 { backgroundColor: statusInfo.color },
               ]}
             />
-            <Text style={styles.voiceCardStatusText}>{statusInfo.text}</Text>
+            <Text style={isDark ? darkStyles.voiceCardStatusText : styles.voiceCardStatusText}>{statusInfo.text}</Text>
           </View>
         </View>
-        <Text style={styles.voiceCardChevron}>›</Text>
+        <Text style={isDark ? darkStyles.voiceCardChevron : styles.voiceCardChevron}>›</Text>
       </TouchableOpacity>
     </View>
   );
@@ -650,6 +665,8 @@ function ChatHistorySection() {
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   const { stats } = useSessionStats(childId);
   const { list: sessionList, loading: listLoading } = useSessionList(childId);
@@ -673,20 +690,20 @@ function ChatHistorySection() {
   const isLoading = listLoading || messagesLoading;
 
   return (
-    <View style={styles.section}>
+    <View style={isDark ? darkStyles.section : styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>📻 聊天故事</Text>
+        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>📻 聊天故事</Text>
       </View>
 
       <TouchableOpacity
         activeOpacity={0.85}
-        style={styles.chatCard}
+        style={isDark ? darkStyles.chatCard : styles.chatCard}
         onPress={handleOpenChat}
       >
         {/* 顶部：今日条数 */}
         <View style={styles.chatCardTopRow}>
           <Text style={styles.chatCountLabel}>今日</Text>
-          <Text style={styles.chatCountNumber}>
+          <Text style={isDark ? darkStyles.chatCountNumber : styles.chatCountNumber}>
             {isLoading && !stats ? '—' : todayCount}
           </Text>
           <Text style={styles.chatCountLabel}> 条对话</Text>
@@ -694,7 +711,7 @@ function ChatHistorySection() {
 
         {/* 最新一条预览 */}
         <View style={styles.chatLatestBlock}>
-          <Text style={styles.chatLatestLabel}>最新一条</Text>
+          <Text style={isDark ? darkStyles.chatLatestLabel : styles.chatLatestLabel}>最新一条</Text>
           {latestMessage ? (
             <View
               style={[
@@ -706,10 +723,10 @@ function ChatHistorySection() {
             >
               <Text
                 style={[
-                  styles.chatLatestText,
+                  isDark ? darkStyles.chatLatestText : styles.chatLatestText,
                   latestMessage.role === 'user'
-                    ? styles.chatLatestTextKid
-                    : styles.chatLatestTextAi,
+                    ? (isDark ? darkStyles.chatLatestTextKid : styles.chatLatestTextKid)
+                    : (isDark ? darkStyles.chatLatestTextAi : styles.chatLatestTextAi),
                 ]}
                 numberOfLines={2}
               >
@@ -718,13 +735,13 @@ function ChatHistorySection() {
               </Text>
             </View>
           ) : (
-            <Text style={styles.chatLatestEmpty}>🌱 还没有对话记录</Text>
+            <Text style={isDark ? darkStyles.chatLatestEmpty : styles.chatLatestEmpty}>🌱 还没有对话记录</Text>
           )}
         </View>
 
         {/* 跳转按钮 */}
-        <View style={styles.chatEnterBtn}>
-          <Text style={styles.chatEnterBtnText}>查看所有对话 ›</Text>
+        <View style={isDark ? darkStyles.chatEnterBtn : styles.chatEnterBtn}>
+          <Text style={isDark ? darkStyles.chatEnterBtnText : styles.chatEnterBtnText}>查看所有对话 ›</Text>
         </View>
       </TouchableOpacity>
     </View>
@@ -737,6 +754,8 @@ function AccountSection() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
   const [loggingOut, setLoggingOut] = useState(false);
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   // 显示当前账号（手机号或邮箱，遮蔽中间）
   const accountDisplay = useMemo(() => {
@@ -785,22 +804,22 @@ function AccountSection() {
   }, [logout, router]);
 
   return (
-    <View style={styles.section}>
+    <View style={isDark ? darkStyles.section : styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>👤 账号与安全</Text>
+        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>👤 账号与安全</Text>
       </View>
 
-      <View style={styles.menuCard}>
+      <View style={isDark ? darkStyles.menuCard : styles.menuCard}>
         {/* 当前账号行 */}
         <View style={[styles.menuRow, styles.menuRowFirst]}>
-          <Text style={styles.menuEmoji}>📱</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>📱</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>当前账号</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>当前账号</Text>
           </View>
-          <Text style={styles.menuValue}>{accountDisplay}</Text>
+          <Text style={isDark ? darkStyles.menuValue : styles.menuValue}>{accountDisplay}</Text>
         </View>
 
-        <View style={styles.menuDivider} />
+        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
 
         {/* 切换账号 */}
         <TouchableOpacity
@@ -808,15 +827,15 @@ function AccountSection() {
           activeOpacity={0.7}
           onPress={handleSwitchAccount}
         >
-          <Text style={styles.menuEmoji}>🔁</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🔁</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>切换账号</Text>
-            <Text style={styles.menuSubtitle}>切换到其他已登录账号</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>切换账号</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>切换到其他已登录账号</Text>
           </View>
-          <Text style={styles.menuChevron}>›</Text>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
 
-        <View style={styles.menuDivider} />
+        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
 
         {/* 修改密码 */}
         <TouchableOpacity
@@ -824,15 +843,15 @@ function AccountSection() {
           activeOpacity={0.7}
           onPress={handleChangePassword}
         >
-          <Text style={styles.menuEmoji}>🔒</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🔒</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>修改密码</Text>
-            <Text style={styles.menuSubtitle}>定期更换密码更安全</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>修改密码</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>定期更换密码更安全</Text>
           </View>
-          <Text style={styles.menuChevron}>›</Text>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
 
-        <View style={styles.menuDivider} />
+        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
 
         {/* 退出登录 */}
         <TouchableOpacity
@@ -841,20 +860,56 @@ function AccountSection() {
           onPress={handleLogout}
           disabled={loggingOut}
         >
-          <Text style={styles.menuEmoji}>🚪</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🚪</Text>
           <View style={styles.menuContent}>
-            <Text style={[styles.menuTitle, styles.menuTitleDanger]}>
+            <Text style={[isDark ? darkStyles.menuTitle : styles.menuTitle, styles.menuTitleDanger]}>
               退出登录
             </Text>
-            <Text style={styles.menuSubtitle}>退出当前账号</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>退出当前账号</Text>
           </View>
           {loggingOut ? (
             <ActivityIndicator size="small" color={palette.danger} />
           ) : (
-            <Text style={[styles.menuChevron, styles.menuChevronDanger]}>
+            <Text style={[isDark ? darkStyles.menuChevron : styles.menuChevron, styles.menuChevronDanger]}>
               ›
             </Text>
           )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+// ============== 深色模式设置 ==============
+
+function DarkModeSection() {
+  const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
+
+  const handleDarkMode = useCallback(() => {
+    router.push('/ThemeSettings');
+  }, [router]);
+
+  return (
+    <View style={isDark ? darkStyles.section : styles.section}>
+      <View style={styles.sectionHeader}>
+        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>🎨 外观设置</Text>
+      </View>
+
+      <View style={isDark ? darkStyles.menuCard : styles.menuCard}>
+        {/* 深色模式 */}
+        <TouchableOpacity
+          style={[styles.menuRow, styles.menuRowFirst]}
+          activeOpacity={0.7}
+          onPress={handleDarkMode}
+        >
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🌙</Text>
+          <View style={styles.menuContent}>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>深色模式</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>切换主题或设置自动时间</Text>
+          </View>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -865,6 +920,8 @@ function AccountSection() {
 
 function SettingsSection() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   const handleNotice = useCallback(() => {
     router.push('/PushNotification' as any);
@@ -887,27 +944,27 @@ function SettingsSection() {
   }, [router]);
 
   return (
-    <View style={styles.section}>
+    <View style={isDark ? darkStyles.section : styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>⚙️ 其他设置</Text>
+        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>⚙️ 其他设置</Text>
       </View>
 
-      <View style={styles.menuCard}>
+      <View style={isDark ? darkStyles.menuCard : styles.menuCard}>
         {/* 通知设置 */}
         <TouchableOpacity
           style={[styles.menuRow, styles.menuRowFirst]}
           activeOpacity={0.7}
           onPress={handleNotice}
         >
-          <Text style={styles.menuEmoji}>🔔</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🔔</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>通知设置</Text>
-            <Text style={styles.menuSubtitle}>管理推送提醒</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>通知设置</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>管理推送提醒</Text>
           </View>
-          <Text style={styles.menuChevron}>›</Text>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
 
-        <View style={styles.menuDivider} />
+        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
 
         {/* 隐私协议 */}
         <TouchableOpacity
@@ -915,15 +972,15 @@ function SettingsSection() {
           activeOpacity={0.7}
           onPress={handlePrivacy}
         >
-          <Text style={styles.menuEmoji}>🛡️</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🛡️</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>隐私协议</Text>
-            <Text style={styles.menuSubtitle}>了解我们如何保护您的隐私</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>隐私协议</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>了解我们如何保护您的隐私</Text>
           </View>
-          <Text style={styles.menuChevron}>›</Text>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
 
-        <View style={styles.menuDivider} />
+        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
 
         {/* 用户协议 */}
         <TouchableOpacity
@@ -931,15 +988,15 @@ function SettingsSection() {
           activeOpacity={0.7}
           onPress={handleUserAgreement}
         >
-          <Text style={styles.menuEmoji}>📄</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>📄</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>用户协议</Text>
-            <Text style={styles.menuSubtitle}>使用条款与服务说明</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>用户协议</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>使用条款与服务说明</Text>
           </View>
-          <Text style={styles.menuChevron}>›</Text>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
 
-        <View style={styles.menuDivider} />
+        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
 
         {/* 关于我们 */}
         <TouchableOpacity
@@ -947,15 +1004,15 @@ function SettingsSection() {
           activeOpacity={0.7}
           onPress={handleAbout}
         >
-          <Text style={styles.menuEmoji}>ℹ️</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>ℹ️</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>关于我们</Text>
-            <Text style={styles.menuSubtitle}>了解 AiToys 团队</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>关于我们</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>了解 AiToys 团队</Text>
           </View>
-          <Text style={styles.menuChevron}>›</Text>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
 
-        <View style={styles.menuDivider} />
+        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
 
         {/* 帮助中心 */}
         <TouchableOpacity
@@ -963,12 +1020,12 @@ function SettingsSection() {
           activeOpacity={0.7}
           onPress={handleHelp}
         >
-          <Text style={styles.menuEmoji}>❓</Text>
+          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>❓</Text>
           <View style={styles.menuContent}>
-            <Text style={styles.menuTitle}>帮助中心</Text>
-            <Text style={styles.menuSubtitle}>常见问题与使用指南</Text>
+            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>帮助中心</Text>
+            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>常见问题与使用指南</Text>
           </View>
-          <Text style={styles.menuChevron}>›</Text>
+          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -983,6 +1040,8 @@ const DEACTIVATE_KEYWORD = '确认注销';
 
 function DeactivateSection() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
   const handlePress = useCallback(() => {
     try {
       router.push('/DeleteAccount');
@@ -994,10 +1053,10 @@ function DeactivateSection() {
   }, [router]);
 
   return (
-    <View style={styles.section}>
+    <View style={isDark ? darkStyles.section : styles.section}>
       <TouchableOpacity
         activeOpacity={0.7}
-        style={styles.deactivateButton}
+        style={isDark ? darkStyles.deactivateButton : styles.deactivateButton}
         onPress={handlePress}
       >
         <Text style={styles.deactivateText}>🗑️ 注销账户</Text>
@@ -1071,6 +1130,8 @@ const DEVICE_ROWS: DeviceSection = {
 function DeviceRowView({ row }: { row: DeviceRow }) {
   const textColor = row.type === 'danger' ? palette.danger : palette.text.primary;
   const subtitleColor = row.type === 'danger' ? palette.dangerLight : palette.text.secondary;
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   return (
     <TouchableOpacity
@@ -1080,16 +1141,16 @@ function DeviceRowView({ row }: { row: DeviceRow }) {
     >
       <Text style={styles.deviceRowEmoji}>{row.emoji}</Text>
       <View style={styles.deviceRowContent}>
-        <Text style={[styles.deviceRowTitle, { color: textColor }]}>
+        <Text style={[isDark ? darkStyles.deviceRowTitle : styles.deviceRowTitle, { color: isDark && row.type !== 'danger' ? '#F5F5F5' : textColor }]}>
           {row.title}
         </Text>
         {row.subtitle ? (
-          <Text style={[styles.deviceRowSubtitle, { color: subtitleColor }]}>
+          <Text style={[isDark ? darkStyles.deviceRowSubtitle : styles.deviceRowSubtitle, { color: isDark && row.type !== 'danger' ? '#6B7280' : subtitleColor }]}>
             {row.subtitle}
           </Text>
         ) : null}
       </View>
-      <Text style={[styles.deviceRowChevron, { color: textColor }]}>›</Text>
+      <Text style={[isDark ? darkStyles.deviceRowChevron : styles.deviceRowChevron, { color: isDark && row.type !== 'danger' ? '#6B7280' : textColor }]}>›</Text>
     </TouchableOpacity>
   );
 }
@@ -1097,28 +1158,30 @@ function DeviceRowView({ row }: { row: DeviceRow }) {
 function DeviceSection() {
   const [expanded, setExpanded] = useState(false);
   const { firmwareVersion } = useDeviceStore() as any;
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   return (
-    <View style={styles.deviceSectionWrap}>
+    <View style={isDark ? darkStyles.deviceSectionWrap : styles.deviceSectionWrap}>
       <TouchableOpacity
         activeOpacity={0.7}
         style={styles.deviceSectionToggle}
         onPress={() => setExpanded((v) => !v)}
       >
         <Text style={styles.deviceSectionToggleEmoji}>⚙️</Text>
-        <Text style={styles.deviceSectionToggleText}>设备设置</Text>
-        <Text style={[styles.deviceSectionChevron, expanded && styles.deviceSectionChevronOpen]}>
+        <Text style={isDark ? darkStyles.deviceSectionToggleText : styles.deviceSectionToggleText}>设备设置</Text>
+        <Text style={[isDark ? darkStyles.deviceSectionChevron : styles.deviceSectionChevron, expanded && (isDark ? darkStyles.deviceSectionChevronOpen : styles.deviceSectionChevronOpen)]}>
           ›
         </Text>
       </TouchableOpacity>
 
       {expanded && (
-        <View style={styles.deviceSectionBody}>
+        <View style={isDark ? darkStyles.deviceSectionBody : styles.deviceSectionBody}>
           {DEVICE_ROWS.rows.map((row, idx) => (
             <View key={row.id}>
               <DeviceRowView row={row} />
               {idx < DEVICE_ROWS.rows.length - 1 && (
-                <View style={styles.deviceRowDivider} />
+                <View style={isDark ? darkStyles.deviceRowDivider : styles.deviceRowDivider} />
               )}
             </View>
           ))}
@@ -1132,18 +1195,20 @@ function DeviceSection() {
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { backgroundColor: isDark ? '#0F0F0F' : palette.bg.page }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'light-content'} />
 
       {/* 全局 Alert 弹窗（用于解绑等二次确认） */}
       <AlertModal />
 
       {/* 顶部标题栏 */}
-      <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
-        <Text style={styles.topTitle}>🏠 小智的家</Text>
-        <Text style={styles.topSubtitle}>为孩子定制专属陪伴体验</Text>
+      <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm, backgroundColor: isDark ? '#1A1A1A' : palette.brand }]}>
+        <Text style={[styles.topTitle, { color: '#FFFFFF' }]}>🏠 小智的家</Text>
+        <Text style={[styles.topSubtitle, { color: 'rgba(255,255,255,0.75)' }]}>为孩子定制专属陪伴体验</Text>
       </View>
 
       <ScrollView
@@ -1154,7 +1219,7 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* 0. 家庭卡片（Phase 2 新增：孩子+设备+4入口） */}
-        <View style={styles.cardWrap}>
+        <View style={isDark ? darkStyles.cardWrap : styles.cardWrap}>
           <FamilyCard />
         </View>
 
@@ -1173,14 +1238,20 @@ export default function ProfileScreen() {
         {/* 5. 账号与安全（新增） */}
         <AccountSection />
 
-        {/* 6. 其他设置（新增） */}
+        {/* 6. 深色模式设置 */}
+        <DarkModeSection />
+
+        {/* 7. 其他设置（新增） */}
         <SettingsSection />
 
         {/* 7. 注销账户（新增，三重确认） */}
         <DeactivateSection />
 
-        {/* 8. 版本号 */}
-        <Text style={styles.versionText}>版本 v2.1.3</Text>
+        {/* 8. 设备设置折叠区 */}
+        <DeviceSection />
+
+        {/* 9. 版本号 */}
+        <Text style={isDark ? darkStyles.versionText : styles.versionText}>版本 v2.1.3</Text>
       </ScrollView>
     </View>
   );
@@ -1191,7 +1262,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.card,
   },
   scrollContent: {
     paddingHorizontal: spacing.lg,
@@ -1200,7 +1270,6 @@ const styles = StyleSheet.create({
 
   // ===== 顶部标题栏 =====
   topBar: {
-    backgroundColor: palette.brand,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,
     borderBottomLeftRadius: radius.large,
@@ -1209,12 +1278,10 @@ const styles = StyleSheet.create({
   topTitle: {
     fontSize: fontSize.display,
     fontWeight: fontWeight.bold,
-    color: '#FFFFFF',
     marginBottom: spacing.xxs,
   },
   topSubtitle: {
     fontSize: fontSize.sm,
-    color: 'rgba(255,255,255,0.75)',
   },
 
   // ===== 卡片通用包裹 =====
@@ -1906,6 +1973,340 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     color: palette.text.secondary,
     fontWeight: fontWeight.medium,
+  },
+});
+
+// 深色模式样式
+const darkStyles = StyleSheet.create({
+  // 活人感卡片
+  livenessCard: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...shadow.light,
+  },
+  dialoguePreviewCard: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...shadow.light,
+  },
+  dialogueBubble: {
+    backgroundColor: '#2A2015',
+    borderRadius: radius.card,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  dialogueBubbleAi: {
+    backgroundColor: '#252525',
+  },
+  dialogueBubbleLabel: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+    color: '#FFB088',
+    marginBottom: 4,
+  },
+  dialogueBubbleText: {
+    fontSize: fontSize.sm,
+    color: '#F5F5F5',
+    lineHeight: 20,
+  },
+  emotionalBanner: {
+    backgroundColor: '#2A2015',
+    borderRadius: radius.card,
+    padding: spacing.md,
+    alignItems: 'center',
+  },
+  emotionalText: {
+    fontSize: fontSize.sm,
+    color: '#FFB088',
+    textAlign: 'center',
+  },
+
+  // 小智形象卡片
+  xiaozhiCard: {
+    flexDirection: 'row',
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    padding: spacing.lg,
+    ...shadow.light,
+  },
+  deviceName: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+    color: '#F5F5F5',
+  },
+  estimateText: {
+    fontSize: fontSize.xs,
+    color: '#9CA3AF',
+    marginTop: 2,
+  },
+
+  // 性格选择卡片
+  personalityCard: {
+    flex: 1,
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    padding: spacing.md,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    ...shadow.light,
+  },
+  personalityCardSelected: {
+    borderColor: palette.brand,
+    backgroundColor: '#2A1A10',
+  },
+  personalityTitle: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.bold,
+    color: '#F5F5F5',
+    marginBottom: 2,
+  },
+  personalityTitleSelected: {
+    color: palette.brand,
+  },
+  personalityDesc: {
+    fontSize: fontSize.xs,
+    color: '#9CA3AF',
+    textAlign: 'center',
+    lineHeight: 14,
+    paddingHorizontal: 2,
+  },
+
+  // 语音设置卡片
+  voiceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    padding: spacing.lg,
+    ...shadow.light,
+  },
+  voiceCardTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.bold,
+    color: '#F5F5F5',
+    marginBottom: 2,
+  },
+  voiceCardDesc: {
+    fontSize: fontSize.sm,
+    color: '#9CA3AF',
+    marginBottom: spacing.xs,
+    lineHeight: 18,
+  },
+  voiceCardChevron: {
+    fontSize: 28,
+    color: '#6B7280',
+    marginLeft: spacing.sm,
+  },
+
+  // 聊天记录卡片
+  chatCard: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    padding: spacing.lg,
+    ...shadow.light,
+  },
+  chatCountNumber: {
+    fontSize: 32,
+    fontWeight: fontWeight.bold,
+    color: palette.brand,
+    marginHorizontal: 4,
+  },
+  chatLatestEmpty: {
+    fontSize: fontSize.sm,
+    color: '#6B7280',
+    paddingVertical: 6,
+  },
+  chatEnterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#2A1A10',
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+  },
+  chatEnterBtnText: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.semibold,
+    color: palette.brand,
+  },
+
+  // 通用菜单卡片
+  menuCard: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    overflow: 'hidden',
+    ...shadow.light,
+  },
+  menuDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#3D3D3D',
+    marginLeft: spacing.md + 24 + spacing.sm,
+  },
+  menuTitle: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.medium,
+    color: '#F5F5F5',
+    marginBottom: 1,
+  },
+  menuSubtitle: {
+    fontSize: fontSize.xs,
+    color: '#6B7280',
+  },
+  menuChevron: {
+    fontSize: fontSize.xl,
+    color: '#6B7280',
+    marginLeft: spacing.sm,
+  },
+
+  // 设备设置折叠区
+  deviceSectionWrap: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    overflow: 'hidden',
+    ...shadow.light,
+  },
+  deviceSectionBody: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#3D3D3D',
+    paddingVertical: spacing.xxs,
+  },
+  deviceRowDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#3D3D3D',
+    marginLeft: spacing.md + 24 + spacing.sm,
+  },
+  deviceRowTitle: {
+    fontSize: fontSize.base,
+    fontWeight: fontWeight.medium,
+    marginBottom: 1,
+  },
+  deviceRowSubtitle: {
+    fontSize: fontSize.xs,
+    color: '#6B7280',
+  },
+  deviceRowChevron: {
+    fontSize: fontSize.xl,
+    marginLeft: spacing.sm,
+  },
+
+  // 注销按钮
+  deactivateButton: {
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    ...shadow.light,
+  },
+
+  // FamilyCard
+  familyCard: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.largeCard,
+    padding: spacing.md,
+    ...shadow.light,
+  },
+  familyChildName: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: '#F5F5F5',
+    marginBottom: 4,
+  },
+  familyStatusText: {
+    fontSize: fontSize.sm,
+    color: '#9CA3AF',
+  },
+  familyEntryLabel: {
+    fontSize: fontSize.xs,
+    color: '#9CA3AF',
+    fontWeight: fontWeight.medium,
+  },
+
+  // Section 通用
+  section: {
+    marginBottom: spacing.lg,
+  },
+  sectionTitle: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: '#F5F5F5',
+  },
+  livenessStatValue: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+    color: '#F5F5F5',
+    marginBottom: 2,
+  },
+  livenessStatLabel: {
+    fontSize: fontSize.xs,
+    color: '#9CA3AF',
+  },
+  dialoguePreviewTitle: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: '#F5F5F5',
+  },
+  dialoguePreviewLink: {
+    fontSize: fontSize.sm,
+    color: palette.brand,
+  },
+  batteryPct: {
+    fontSize: fontSize.xs,
+    color: '#9CA3AF',
+    minWidth: 32,
+    textAlign: 'right',
+  },
+  voiceCardStatusText: {
+    fontSize: fontSize.xs,
+    color: '#9CA3AF',
+    fontWeight: fontWeight.medium,
+  },
+  chatLatestLabel: {
+    fontSize: fontSize.xs,
+    color: '#6B7280',
+    marginBottom: 6,
+  },
+  chatLatestText: {
+    fontSize: fontSize.sm,
+    lineHeight: 20,
+  },
+  chatLatestTextKid: {
+    color: '#90CAF9',
+  },
+  chatLatestTextAi: {
+    color: '#FFB088',
+  },
+  deviceSectionToggleText: {
+    flex: 1,
+    fontSize: fontSize.sm,
+    color: '#9CA3AF',
+  },
+  deviceSectionChevron: {
+    fontSize: fontSize.xl,
+    color: '#6B7280',
+    transform: [{ rotate: '90deg' }],
+  },
+  menuValue: {
+    fontSize: fontSize.sm,
+    color: '#9CA3AF',
+    fontWeight: fontWeight.medium,
+  },
+  menuEmoji: {
+    fontSize: fontSize.lg,
+    marginRight: spacing.md,
+    width: 24,
+    textAlign: 'center',
+  },
+  versionText: {
+    textAlign: 'center',
+    fontSize: fontSize.xs,
+    color: '#6B7280',
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
   },
 });
 
