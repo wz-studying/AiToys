@@ -23,24 +23,16 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Switch,
   StatusBar,
   Animated,
   Easing,
-  Platform,
-  Modal,
-  Pressable,
-  TextInput,
-  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useDeviceStore } from '@/store/useDeviceStore';
 import { useSettingStore } from '@/store/useSettingStore';
-import { useChildStore, useAuthStore } from '@/store';
-import { useDialogStore, alert } from '@/store/useDialogStore';
+import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
-import { authApi } from '@/api/auth';
 import {
   palette,
   radius,
@@ -50,7 +42,6 @@ import {
   shadow,
 } from '@/styles/designTokens';
 import { useTheme } from '@/hooks/use-theme';
-import { AlertModal } from '@/components/AlertModal';
 // 聊天历史入口
 import { useSessionStats } from '@/pages/Chat/hooks/useSessionStats';
 import { useSessionList } from '@/pages/Chat/hooks/useSessionList';
@@ -434,21 +425,24 @@ function PersonalityCard({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      activeOpacity={selected ? 1 : 0.8}
       onPress={onSelect}
       style={isDark
         ? (selected ? darkStyles.personalityCardSelected : darkStyles.personalityCard)
         : (selected ? styles.personalityCardSelected : styles.personalityCard)
       }
     >
+      {/* 右上角选中对勾 */}
+      {selected && (
+        <View style={isDark ? darkStyles.personalityCheck : styles.personalityCheck}>
+          <Text style={styles.personalityCheckText}>✓</Text>
+        </View>
+      )}
+
       {/* 右上角小喇叭按钮（独立点击区） */}
       <TouchableOpacity
-        style={[
-          styles.speakerBtn,
-          isPlaying && styles.speakerBtnActive,
-        ]}
+        style={styles.speakerBtn}
         onPress={(e) => {
-          // 阻止冒泡到外层卡片（避免同时触发选中切换）
           e.stopPropagation();
           onPlayPreview();
         }}
@@ -585,7 +579,7 @@ function PersonalitySection() {
         <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>🎭 小智的性格</Text>
       </View>
 
-      <View style={styles.personalityGrid}>
+      <View style={[styles.personalityGrid, isDark && darkStyles.personalityGrid]}>
         {PERSONALITIES.map((opt) => (
           <PersonalityCard
             key={opt.key}
@@ -709,36 +703,6 @@ function ChatHistorySection() {
           <Text style={styles.chatCountLabel}> 条对话</Text>
         </View>
 
-        {/* 最新一条预览 */}
-        <View style={styles.chatLatestBlock}>
-          <Text style={isDark ? darkStyles.chatLatestLabel : styles.chatLatestLabel}>最新一条</Text>
-          {latestMessage ? (
-            <View
-              style={[
-                styles.chatLatestBubble,
-                latestMessage.role === 'user'
-                  ? styles.chatLatestBubbleKid
-                  : styles.chatLatestBubbleAi,
-              ]}
-            >
-              <Text
-                style={[
-                  isDark ? darkStyles.chatLatestText : styles.chatLatestText,
-                  latestMessage.role === 'user'
-                    ? (isDark ? darkStyles.chatLatestTextKid : styles.chatLatestTextKid)
-                    : (isDark ? darkStyles.chatLatestTextAi : styles.chatLatestTextAi),
-                ]}
-                numberOfLines={2}
-              >
-                {latestMessage.role === 'user' ? '小明' : '小智'}：
-                {latestMessage.content}
-              </Text>
-            </View>
-          ) : (
-            <Text style={isDark ? darkStyles.chatLatestEmpty : styles.chatLatestEmpty}>🌱 还没有对话记录</Text>
-          )}
-        </View>
-
         {/* 跳转按钮 */}
         <View style={isDark ? darkStyles.chatEnterBtn : styles.chatEnterBtn}>
           <Text style={isDark ? darkStyles.chatEnterBtnText : styles.chatEnterBtnText}>查看所有对话 ›</Text>
@@ -748,445 +712,28 @@ function ChatHistorySection() {
   );
 }
 
-// ============== 账号与安全 ==============
+// ============== 全部设置入口按钮 ==============
 
-function AccountSection() {
-  const router = useRouter();
-  const { user, logout } = useAuthStore();
-  const [loggingOut, setLoggingOut] = useState(false);
-  const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
-
-  // 显示当前账号（手机号或邮箱，遮蔽中间）
-  const accountDisplay = useMemo(() => {
-    const phone = (user as any)?.phone as string | undefined;
-    const email = (user as any)?.email as string | undefined;
-    const username = (user as any)?.username as string | undefined;
-    const raw = phone || email || username || '未登录';
-    if (raw === '未登录') return raw;
-    // 手机号：138****1234
-    if (/^1\d{10}$/.test(raw)) {
-      return raw.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
-    }
-    // 邮箱：ab****@example.com
-    const atIdx = raw.indexOf('@');
-    if (atIdx > 2) {
-      return `${raw.slice(0, 2)}****${raw.slice(atIdx)}`;
-    }
-    return raw;
-  }, [user]);
-
-  const handleSwitchAccount = useCallback(() => {
-    router.push('/AccountSwitch' as any);
-  }, [router]);
-
-  const handleChangePassword = useCallback(() => {
-    router.push('/ChangePassword' as any);
-  }, [router]);
-
-  const handleLogout = useCallback(() => {
-    alert.confirm(
-      '退出登录',
-      '确定要退出当前账号吗？退出后需要重新登录。',
-      async () => {
-        setLoggingOut(true);
-        try {
-          await logout();
-          toast.success('已退出登录');
-          router.replace('/Login' as any);
-        } catch {
-          toast.error('退出失败，请重试');
-        } finally {
-          setLoggingOut(false);
-        }
-      },
-    );
-  }, [logout, router]);
-
-  return (
-    <View style={isDark ? darkStyles.section : styles.section}>
-      <View style={styles.sectionHeader}>
-        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>👤 账号与安全</Text>
-      </View>
-
-      <View style={isDark ? darkStyles.menuCard : styles.menuCard}>
-        {/* 当前账号行 */}
-        <View style={[styles.menuRow, styles.menuRowFirst]}>
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>📱</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>当前账号</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuValue : styles.menuValue}>{accountDisplay}</Text>
-        </View>
-
-        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
-
-        {/* 切换账号 */}
-        <TouchableOpacity
-          style={styles.menuRow}
-          activeOpacity={0.7}
-          onPress={handleSwitchAccount}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🔁</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>切换账号</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>切换到其他已登录账号</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-
-        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
-
-        {/* 修改密码 */}
-        <TouchableOpacity
-          style={styles.menuRow}
-          activeOpacity={0.7}
-          onPress={handleChangePassword}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🔒</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>修改密码</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>定期更换密码更安全</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-
-        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
-
-        {/* 退出登录 */}
-        <TouchableOpacity
-          style={[styles.menuRow, styles.menuRowLast]}
-          activeOpacity={0.7}
-          onPress={handleLogout}
-          disabled={loggingOut}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🚪</Text>
-          <View style={styles.menuContent}>
-            <Text style={[isDark ? darkStyles.menuTitle : styles.menuTitle, styles.menuTitleDanger]}>
-              退出登录
-            </Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>退出当前账号</Text>
-          </View>
-          {loggingOut ? (
-            <ActivityIndicator size="small" color={palette.danger} />
-          ) : (
-            <Text style={[isDark ? darkStyles.menuChevron : styles.menuChevron, styles.menuChevronDanger]}>
-              ›
-            </Text>
-          )}
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-// ============== 深色模式设置 ==============
-
-function DarkModeSection() {
+function AllSettingsButton() {
   const router = useRouter();
   const theme = useTheme();
   const isDark = theme.background === '#121212' || theme.background === '#000000';
 
-  const handleDarkMode = useCallback(() => {
-    router.push('/ThemeSettings');
-  }, [router]);
-
-  return (
-    <View style={isDark ? darkStyles.section : styles.section}>
-      <View style={styles.sectionHeader}>
-        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>🎨 外观设置</Text>
-      </View>
-
-      <View style={isDark ? darkStyles.menuCard : styles.menuCard}>
-        {/* 深色模式 */}
-        <TouchableOpacity
-          style={[styles.menuRow, styles.menuRowFirst]}
-          activeOpacity={0.7}
-          onPress={handleDarkMode}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🌙</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>深色模式</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>切换主题或设置自动时间</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-// ============== 其他设置 ==============
-
-function SettingsSection() {
-  const router = useRouter();
-  const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
-
-  const handleNotice = useCallback(() => {
-    router.push('/PushNotification' as any);
-  }, [router]);
-
-  const handlePrivacy = useCallback(() => {
-    router.push('/agreement?type=privacy' as any);
-  }, [router]);
-
-  const handleUserAgreement = useCallback(() => {
-    router.push('/agreement?type=user' as any);
-  }, [router]);
-
-  const handleAbout = useCallback(() => {
-    router.push('/about' as any);
-  }, [router]);
-
-  const handleHelp = useCallback(() => {
-    router.push('/help' as any);
-  }, [router]);
-
-  return (
-    <View style={isDark ? darkStyles.section : styles.section}>
-      <View style={styles.sectionHeader}>
-        <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>⚙️ 其他设置</Text>
-      </View>
-
-      <View style={isDark ? darkStyles.menuCard : styles.menuCard}>
-        {/* 通知设置 */}
-        <TouchableOpacity
-          style={[styles.menuRow, styles.menuRowFirst]}
-          activeOpacity={0.7}
-          onPress={handleNotice}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🔔</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>通知设置</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>管理推送提醒</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-
-        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
-
-        {/* 隐私协议 */}
-        <TouchableOpacity
-          style={styles.menuRow}
-          activeOpacity={0.7}
-          onPress={handlePrivacy}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>🛡️</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>隐私协议</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>了解我们如何保护您的隐私</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-
-        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
-
-        {/* 用户协议 */}
-        <TouchableOpacity
-          style={styles.menuRow}
-          activeOpacity={0.7}
-          onPress={handleUserAgreement}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>📄</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>用户协议</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>使用条款与服务说明</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-
-        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
-
-        {/* 关于我们 */}
-        <TouchableOpacity
-          style={styles.menuRow}
-          activeOpacity={0.7}
-          onPress={handleAbout}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>ℹ️</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>关于我们</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>了解 AiToys 团队</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-
-        <View style={isDark ? darkStyles.menuDivider : styles.menuDivider} />
-
-        {/* 帮助中心 */}
-        <TouchableOpacity
-          style={[styles.menuRow, styles.menuRowLast]}
-          activeOpacity={0.7}
-          onPress={handleHelp}
-        >
-          <Text style={isDark ? darkStyles.menuEmoji : styles.menuEmoji}>❓</Text>
-          <View style={styles.menuContent}>
-            <Text style={isDark ? darkStyles.menuTitle : styles.menuTitle}>帮助中心</Text>
-            <Text style={isDark ? darkStyles.menuSubtitle : styles.menuSubtitle}>常见问题与使用指南</Text>
-          </View>
-          <Text style={isDark ? darkStyles.menuChevron : styles.menuChevron}>›</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-// ============== 注销账户（三重确认） ==============
-
-type DeactivateStep = 'idle' | 'confirm' | 'typing_confirm' | 'typing_password';
-
-const DEACTIVATE_KEYWORD = '确认注销';
-
-function DeactivateSection() {
-  const router = useRouter();
-  const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
   const handlePress = useCallback(() => {
-    try {
-      router.push('/DeleteAccount');
-    } catch (e) {
-      // 兜底
-      // eslint-disable-next-line no-console
-      console.warn('[DeactivateSection] navigate failed:', e);
-    }
+    router.push('/SettingPage');
   }, [router]);
 
   return (
-    <View style={isDark ? darkStyles.section : styles.section}>
+    <View style={styles.section}>
       <TouchableOpacity
-        activeOpacity={0.7}
-        style={isDark ? darkStyles.deactivateButton : styles.deactivateButton}
+        activeOpacity={0.8}
+        style={isDark ? darkStyles.settingsButton : styles.settingsButton}
         onPress={handlePress}
       >
-        <Text style={styles.deactivateText}>🗑️ 注销账户</Text>
+        <Text style={styles.settingsButtonIcon}>⚙️</Text>
+        <Text style={isDark ? darkStyles.settingsButtonText : styles.settingsButtonText}>全部设置</Text>
+        <Text style={isDark ? darkStyles.settingsButtonArrow : styles.settingsButtonArrow}>›</Text>
       </TouchableOpacity>
-    </View>
-  );
-}
-
-// ============== 设备设置折叠区 ==============
-
-interface DeviceRow {
-  id: string;
-  emoji: string;
-  title: string;
-  subtitle?: string;
-  type: 'switch' | 'value' | 'arrow' | 'danger';
-  value?: boolean | string;
-  onPress?: () => void;
-}
-
-interface DeviceSection {
-  rows: DeviceRow[];
-}
-
-const DEVICE_ROWS: DeviceSection = {
-  rows: [
-    {
-      id: 'firmware',
-      emoji: '🔄',
-      title: '让小智变得更聪明',
-      subtitle: '检查更新',
-      type: 'arrow',
-      onPress: () => console.log('检查固件更新'),
-    },
-    {
-      id: 'reconnect',
-      emoji: '📡',
-      title: '重新连接小智',
-      subtitle: '配网设置',
-      type: 'arrow',
-      onPress: () => console.log('重新配网'),
-    },
-    {
-      id: 'help',
-      emoji: '❓',
-      title: '帮助中心',
-      subtitle: '常见问题与使用指南',
-      type: 'arrow',
-      onPress: () => console.log('打开帮助中心'),
-    },
-    {
-      id: 'unbind',
-      emoji: '⚠️',
-      title: '解绑设备',
-      subtitle: '解除与小智的连接',
-      type: 'danger',
-      onPress: () => {
-        alert.confirm(
-          '确定要解绑设备吗？',
-          '解绑后所有设备数据将被清除，且需要重新配网才能使用。',
-          () => {
-            console.log('确认解绑设备');
-            toast.warning('设备已解绑');
-          },
-        );
-      },
-    },
-  ],
-};
-
-function DeviceRowView({ row }: { row: DeviceRow }) {
-  const textColor = row.type === 'danger' ? palette.danger : palette.text.primary;
-  const subtitleColor = row.type === 'danger' ? palette.dangerLight : palette.text.secondary;
-  const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
-
-  return (
-    <TouchableOpacity
-      activeOpacity={row.type === 'switch' ? 1 : 0.7}
-      style={styles.deviceRow}
-      onPress={row.onPress}
-    >
-      <Text style={styles.deviceRowEmoji}>{row.emoji}</Text>
-      <View style={styles.deviceRowContent}>
-        <Text style={[isDark ? darkStyles.deviceRowTitle : styles.deviceRowTitle, { color: isDark && row.type !== 'danger' ? '#F5F5F5' : textColor }]}>
-          {row.title}
-        </Text>
-        {row.subtitle ? (
-          <Text style={[isDark ? darkStyles.deviceRowSubtitle : styles.deviceRowSubtitle, { color: isDark && row.type !== 'danger' ? '#6B7280' : subtitleColor }]}>
-            {row.subtitle}
-          </Text>
-        ) : null}
-      </View>
-      <Text style={[isDark ? darkStyles.deviceRowChevron : styles.deviceRowChevron, { color: isDark && row.type !== 'danger' ? '#6B7280' : textColor }]}>›</Text>
-    </TouchableOpacity>
-  );
-}
-
-function DeviceSection() {
-  const [expanded, setExpanded] = useState(false);
-  const { firmwareVersion } = useDeviceStore() as any;
-  const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
-
-  return (
-    <View style={isDark ? darkStyles.deviceSectionWrap : styles.deviceSectionWrap}>
-      <TouchableOpacity
-        activeOpacity={0.7}
-        style={styles.deviceSectionToggle}
-        onPress={() => setExpanded((v) => !v)}
-      >
-        <Text style={styles.deviceSectionToggleEmoji}>⚙️</Text>
-        <Text style={isDark ? darkStyles.deviceSectionToggleText : styles.deviceSectionToggleText}>设备设置</Text>
-        <Text style={[isDark ? darkStyles.deviceSectionChevron : styles.deviceSectionChevron, expanded && (isDark ? darkStyles.deviceSectionChevronOpen : styles.deviceSectionChevronOpen)]}>
-          ›
-        </Text>
-      </TouchableOpacity>
-
-      {expanded && (
-        <View style={isDark ? darkStyles.deviceSectionBody : styles.deviceSectionBody}>
-          {DEVICE_ROWS.rows.map((row, idx) => (
-            <View key={row.id}>
-              <DeviceRowView row={row} />
-              {idx < DEVICE_ROWS.rows.length - 1 && (
-                <View style={isDark ? darkStyles.deviceRowDivider : styles.deviceRowDivider} />
-              )}
-            </View>
-          ))}
-        </View>
-      )}
     </View>
   );
 }
@@ -1201,9 +748,6 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.container, { backgroundColor: isDark ? '#0F0F0F' : palette.bg.page }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'light-content'} />
-
-      {/* 全局 Alert 弹窗（用于解绑等二次确认） */}
-      <AlertModal />
 
       {/* 顶部标题栏 */}
       <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm, backgroundColor: isDark ? '#1A1A1A' : palette.brand }]}>
@@ -1235,22 +779,10 @@ export default function ProfileScreen() {
         {/* 4. 聊天记录入口 */}
         <ChatHistorySection />
 
-        {/* 5. 账号与安全（新增） */}
-        <AccountSection />
+        {/* 5. 全部设置入口 */}
+        <AllSettingsButton />
 
-        {/* 6. 深色模式设置 */}
-        <DarkModeSection />
-
-        {/* 7. 其他设置（新增） */}
-        <SettingsSection />
-
-        {/* 7. 注销账户（新增，三重确认） */}
-        <DeactivateSection />
-
-        {/* 8. 设备设置折叠区 */}
-        <DeviceSection />
-
-        {/* 9. 版本号 */}
+        {/* 版本号 */}
         <Text style={isDark ? darkStyles.versionText : styles.versionText}>版本 v2.1.3</Text>
       </ScrollView>
     </View>
@@ -1490,24 +1022,42 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg.card,
     borderRadius: radius.large,
     padding: spacing.md,
+    paddingTop: spacing.md + 4,
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
     ...shadow.light,
+    minHeight: 130,
   },
   personalityCardSelected: {
-    borderColor: palette.brand,
+    boxShadow: "inset 0 0 0 2px #ff9845",
     backgroundColor: palette.brandLight,
   },
+  personalityCheck: {
+    position: 'absolute',
+    top: 8,
+    right: 0,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: palette.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  personalityCheckText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+  },
   personalityEmoji: {
-    fontSize: 32,
-    marginBottom: spacing.xs,
+    fontSize: 28,
+    marginBottom: 4,
   },
   personalityTitle: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
     color: palette.text.primary,
     marginBottom: 2,
+    textAlign: 'center',
   },
   personalityTitleSelected: {
     color: palette.brand,
@@ -1532,9 +1082,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
-  },
-  speakerBtnActive: {
-    backgroundColor: palette.brand,
   },
   speakerIcon: {
     fontSize: 16,
@@ -1821,82 +1368,6 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.semibold,
   },
 
-  // ===== Modal（注销用） =====
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  modalContent: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: palette.bg.card,
-    borderRadius: radius.large,
-    padding: spacing.lg,
-  },
-  modalTitle: {
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.bold,
-    color: palette.text.primary,
-    marginBottom: spacing.sm,
-  },
-  modalDesc: {
-    fontSize: fontSize.sm,
-    color: palette.text.secondary,
-    marginBottom: spacing.lg,
-    lineHeight: 20,
-  },
-  modalInput: {
-    backgroundColor: palette.bg.subtle,
-    borderRadius: radius.small,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: fontSize.base,
-    color: palette.text.primary,
-    borderWidth: 1,
-    borderColor: palette.gray[200],
-    marginBottom: spacing.lg,
-  },
-  modalErrorText: {
-    fontSize: 13,
-    color: '#FF3B30',
-    marginTop: -spacing.sm,
-    marginBottom: spacing.sm,
-    textAlign: 'center',
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  modalBtn: {
-    flex: 1,
-    height: 44,
-    borderRadius: radius.button,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalBtnCancel: {
-    backgroundColor: palette.bg.subtle,
-  },
-  modalBtnCancelText: {
-    fontSize: fontSize.base,
-    color: palette.text.primary,
-    fontWeight: fontWeight.medium,
-  },
-  modalBtnDanger: {
-    backgroundColor: palette.danger,
-  },
-  modalBtnDangerText: {
-    fontSize: fontSize.base,
-    color: '#FFFFFF',
-    fontWeight: fontWeight.semibold,
-  },
-  modalBtnDisabled: {
-    opacity: 0.6,
-  },
-
   // ===== 底部版权 =====
   versionText: {
     textAlign: 'center',
@@ -1904,6 +1375,30 @@ const styles = StyleSheet.create({
     color: palette.text.tertiary,
     marginTop: spacing.lg,
     marginBottom: spacing.md,
+  },
+
+  // ===== 全部设置按钮 =====
+  settingsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.bg.card,
+    borderRadius: radius.large,
+    padding: spacing.lg,
+    ...shadow.light,
+  },
+  settingsButtonIcon: {
+    fontSize: 26,
+    marginRight: spacing.md,
+  },
+  settingsButtonText: {
+    flex: 1,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: palette.text.primary,
+  },
+  settingsButtonArrow: {
+    fontSize: 28,
+    color: palette.text.tertiary,
   },
 
   // ===== FamilyCard（Phase 2 新增）=====
@@ -2045,25 +1540,47 @@ const darkStyles = StyleSheet.create({
   },
 
   // 性格选择卡片
+  personalityGrid: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   personalityCard: {
     flex: 1,
     backgroundColor: '#1A1A1A',
     borderRadius: radius.large,
     padding: spacing.md,
+    paddingTop: spacing.md + 4,
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
     ...shadow.light,
+    minHeight: 130,
   },
   personalityCardSelected: {
-    borderColor: palette.brand,
+    boxShadow: "inset 0 0 0 2px #ff9845",
     backgroundColor: '#2A1A10',
+  },
+  personalityCheck: {
+    position: 'absolute',
+    top: 8,
+    right: 0,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: palette.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  personalityCheckText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
   },
   personalityTitle: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.bold,
     color: '#F5F5F5',
     marginBottom: 2,
+    textAlign: 'center',
   },
   personalityTitleSelected: {
     color: palette.brand,
@@ -2300,6 +1817,24 @@ const darkStyles = StyleSheet.create({
     marginRight: spacing.md,
     width: 24,
     textAlign: 'center',
+  },
+  settingsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1A1A',
+    borderRadius: radius.large,
+    padding: spacing.lg,
+    ...shadow.light,
+  },
+  settingsButtonText: {
+    flex: 1,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: '#F5F5F5',
+  },
+  settingsButtonArrow: {
+    fontSize: 28,
+    color: '#6B7280',
   },
   versionText: {
     textAlign: 'center',
