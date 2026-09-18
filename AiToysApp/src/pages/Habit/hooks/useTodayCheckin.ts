@@ -105,6 +105,7 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
       if (!wasCompleted && taskSnapshot) {
         const childName = currentChild?.name ?? taskSnapshot.taskName ?? '小明';
         eventBus.emit(HabitEvents.COMPLETED, {
+          taskId,
           habitName: taskSnapshot.taskName,
           habitIcon: taskSnapshot.icon ?? '✨',
           childName,

@@ -22,6 +22,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent, Animated, Easing, Platform } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { spacing, radius, fontWeight } from '@/styles/designTokens';
+import { eventBus, HabitEvents } from '@/utils/eventBus';
 
 // ============ 布局常量 ============
 const MAX_TASKS = 5;      // 最多显示 5 颗星
@@ -114,7 +115,7 @@ interface Props {
 }
 
 // ============ 子组件：星球圆点（光晕在底层，星球本体完全不透明，支持hover/点击放大）============
-function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: TaskItem; colorIndex: number; isActive?: boolean; onActivate?: () => void; onPress?: () => void }) {
+function PlanetDot({ task, colorIndex, isActive, isHighlighted, onActivate, onPress }: { task: TaskItem; colorIndex: number; isActive?: boolean; isHighlighted?: boolean; onActivate?: () => void; onPress?: () => void }) {
   const isDone = task.checkInStatus === 'completed';
   const color = PLANET_COLORS[colorIndex % PLANET_COLORS.length];
 
@@ -123,6 +124,8 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
   const scaleAnim = useRef(new Animated.Value(1)).current;
   // hover/press 本体放大动画
   const hoverAnim = useRef(new Animated.Value(1)).current;
+  // 打卡完成高亮：额外金色脉冲环
+  const highlightAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (isDone) {
@@ -182,6 +185,35 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
     }).start();
   }, [isActive, hoverAnim]);
 
+  // 打卡完成高亮：额外金色脉冲环
+  useEffect(() => {
+    if (!isHighlighted) {
+      highlightAnim.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(highlightAnim, {
+          toValue: 1,
+          duration: 400,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(highlightAnim, {
+          toValue: 0,
+          duration: 400,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      highlightAnim.setValue(0);
+    };
+  }, [isHighlighted, highlightAnim]);
+
   const handlePress = () => {
     if (onActivate) {
       onActivate();
@@ -215,12 +247,11 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
 
   const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
-  // 已完成态金色辉光：按参考图 shadowColor #ffd362、shadowRadius 24、shadowOpacity 0.65
+  // 已完成态金色辉光：增强版（视觉升级）shadowRadius 24→30 / opacity 0.65→0.80
   const glowColorIOS = isDone ? '#ffd362' : '#8b7dff';
-  // 未完成态紫色辉光：保持区分度，比已完成态弱，opacity 0.35 / radius 22
-  const glowOpacityIOS = isDone ? 0.65 : 0.35;
-  const glowRadiusIOS = isDone ? 24 : 22;
-  // Android: 与 iOS 同色（elevation 阴影强弱不同，透明度保留 0.55）
+  const glowOpacityIOS = isDone ? 0.80 : 0.35;   // 0.65 → 0.80，更"耀眼"
+  const glowRadiusIOS = isDone ? 30 : 22;       // 24 → 30，光圈更大更弥散
+  // Android: elevation 16→24，与 iOS 增强同步
   const glowColorAndroid = isDone ? '#ffd362' : '#8b7dff';
   const glowOpacityAndroid = isDone ? 0.55 : 0.18;
 
@@ -256,6 +287,66 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
           ]}
         />
       )}
+      {/* ===== 高亮脉冲环（打卡完成瞬间触发）：双环涟漪效果 ===== */}
+      {isHighlighted && (
+        <>
+          {/* 内环：实心金色，紧贴星球边缘 */}
+          <Animated.View
+            style={[
+              planetStyles.highlightRing,
+              {
+                borderColor: '#FFD700',
+                borderWidth: 3,
+                opacity: highlightAnim,
+                transform: [{ scale: highlightAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
+              },
+            ]}
+            pointerEvents="none"
+          />
+          {/* 外环：淡黄半透明，延迟 200ms 触发形成涟漪 */}
+          <Animated.View
+            style={[
+              planetStyles.highlightRing,
+              {
+                borderColor: '#FFE680',
+                borderWidth: 2,
+                opacity: highlightAnim.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.6, 0] }),
+                transform: [
+                  {
+                    scale: highlightAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [1, 2.2],
+                    }),
+                  },
+                ],
+              },
+            ]}
+            pointerEvents="none"
+          />
+        </>
+      )}
+      {/* ===== +1 飞升文字（打卡完成瞬间，从星球顶部浮出）===== */}
+      {isHighlighted && (
+        <Animated.Text
+          style={[
+            planetStyles.plusOneFloat,
+            {
+              opacity: highlightAnim.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }),
+              transform: [
+                {
+                  translateY: highlightAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -36] }),
+                },
+                {
+                  scale: highlightAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.6, 1.2, 0.9] }),
+                },
+              ],
+            },
+          ]}
+          pointerEvents="none"
+        >
+          +1 ✨
+        </Animated.Text>
+      )}
       {/* ===== Android: 底层半透明圆形模拟光晕（无 shadow，1.22倍放大） ===== */}
       {Platform.OS === 'android' && (
         <>
@@ -265,7 +356,7 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
               {
                 backgroundColor: glowColorAndroid,
                 opacity: glowOpacityAndroid,
-                elevation: 16,
+                elevation: 24,
               },
             ]}
           />
@@ -276,7 +367,7 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
                 backgroundColor: isDone ? '#ffc838' : '#989cff',
                 opacity: glowAnim,
                 transform: [{ scale: scaleAnim }],
-                elevation: 16,
+                elevation: 24,
               },
             ]}
           />
@@ -435,6 +526,8 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
 
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
   const [activePlanetId, setActivePlanetId] = useState<number | null>(null);
+  /** 打卡完成的星球短暂高亮标记（eventBus 驱动） */
+  const [highlightedId, setHighlightedId] = useState<number | null>(null);
 
   // 星星全局脉动源（0..1 之间循环，phase 由 (idx % 4) / 4 错开）
   const starPulseAnim = useRef(new Animated.Value(0)).current;
@@ -448,6 +541,22 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
     loop.start();
     return () => loop.stop();
   }, [starPulseAnim]);
+
+  // 监听打卡完成事件：高亮对应星球 1.5 秒后自动消失
+  useEffect(() => {
+    const handler = (payload: { habitId?: string | number; taskId?: string | number }) => {
+      const id = payload.taskId ?? payload.habitId;
+      if (id == null) return;
+      const numId = Number(id);
+      // 找到匹配的星球 index
+      const idx = tasks.findIndex((t) => t.id === numId || String(t.id) === String(id));
+      if (idx < 0) return;
+      setHighlightedId(numId);
+      setTimeout(() => setHighlightedId(null), 1500);
+    };
+    eventBus.on(HabitEvents.COMPLETED, handler);
+    return () => eventBus.off(HabitEvents.COMPLETED, handler);
+  }, [tasks]);
 
   // 最多显示 MAX_TASKS 颗星，超出部分截断
   const displayTasks = tasks.slice(0, MAX_TASKS);
@@ -575,6 +684,7 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
                   task={task}
                   colorIndex={i}
                   isActive={activePlanetId === task.id}
+                  isHighlighted={highlightedId === task.id}
                   onActivate={() => handlePlanetPress(task.id as number)}
                   onPress={onPress}
                 />
@@ -610,6 +720,19 @@ const planetStyles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'visible',
   },
+  // +1 ✨ 飞升文字（绝对定位在星球顶部上方，不阻挡点击）
+  plusOneFloat: {
+    position: 'absolute',
+    top: -12,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFD700',
+    // 文字描边：在深色背景下更醒目
+    textShadowColor: 'rgba(0,0,0,0.35)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+    letterSpacing: 0.5,
+  },
   // 底层光晕层（扩大超出范围，增强弥散效果）
   glowLayer: {
     position: 'absolute',
@@ -627,6 +750,17 @@ const planetStyles = StyleSheet.create({
     borderRadius: (PLANET_SIZE + 14) / 2,
     top: -7,
     left: -7,
+  },
+  // 打卡完成高亮脉冲环
+  highlightRing: {
+    position: 'absolute',
+    width: PLANET_SIZE + 20,
+    height: PLANET_SIZE + 20,
+    borderRadius: (PLANET_SIZE + 20) / 2,
+    top: -10,
+    left: -10,
+    borderWidth: 2,
+    backgroundColor: 'transparent',
   },
   // 星球本体（完全不透明，视觉主体）
   dot: {

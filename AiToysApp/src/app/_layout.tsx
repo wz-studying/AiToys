@@ -17,6 +17,7 @@ import { DeviceRefreshHost } from '@/components/common/DeviceRefreshHost';
 import { NetworkBanner } from '@/components/common/NetworkBanner';
 import { SyncBanner } from '@/components/common/SyncBanner';
 import { NotificationHost } from '@/services/notification/NotificationHost';
+import { DeviceWatcher } from '@/services/notification/DeviceWatcher';
 import { SyncHost } from '@/services/sync/SyncHost';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
@@ -87,6 +88,7 @@ export default function RootLayout() {
           <NetworkBanner />
           <SyncBanner />
           <CelebrationHost />
+          <DeviceWatcher />
           <DeviceRefreshHost />
           <NotificationHost />
           <SyncHost />

@@ -51,6 +51,7 @@ import { useSessionList } from '@/pages/Chat/hooks/useSessionList';
 import { useMessages } from '@/pages/Chat/hooks/useMessages';
 import { SkeletonList } from '@/components/common/Skeleton';
 import { HabitOrbitMap } from '@/pages/Habit/components/HabitOrbitMap';
+import { BatteryBanner } from '@/components/common/BatteryBanner';
 import { toast } from '@/store/useToastStore';
 import { eventBus, HabitEvents } from '@/utils/eventBus';
 import { getGreeting, getLifeDays, formatTimeSince, getDeviceCopy } from '@/utils/homeUtils';
@@ -499,24 +500,8 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* 设备状态小圆点 */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onLongPress={handleDeviceCardLongPress}
-          delayLongPress={500}
-          style={[
-            styles.deviceStatusDot,
-            !isOnline && styles.deviceStatusDotOffline,
-            isOnline && battery <= 20 && styles.deviceStatusDotLow,
-          ]}
-        >
-          <Text style={styles.deviceStatusDotText}>
-            {isOnline ? '🟢' : '⚫'}
-          </Text>
-          <Text style={styles.deviceStatusBattery}>
-            {isOnline ? `${battery}%` : '离线'}
-          </Text>
-        </TouchableOpacity>
+        {/* 设备状态 Banner */}
+        <BatteryBanner />
       </View>
 
       <ScrollView
@@ -966,15 +951,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   avatarWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: '#1E293B',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
-    borderWidth: 2,
-    borderColor: '#334155',
+    borderWidth: 2.5,
+    borderColor: '#fbbf24',      // 金色描边，与星球主题呼应
+    shadowColor: '#fbbf24',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.40,
+    shadowRadius: 12,
   },
   avatarEmoji: {
     fontSize: 26,
@@ -1052,7 +1041,7 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
   },
 
-  // ===== 0. 电量预警条（顶部常驻提醒）=====
+  // ===== 0. 电量预警条（顶部常驻提醒，深色主题）=====
   batteryAlertBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1062,14 +1051,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     borderRadius: radius.card,
+    backgroundColor: 'rgba(30, 41, 59, 0.60)', // 深色毛玻璃背景融入星空
     borderLeftWidth: 4,
   },
   batteryAlertBarWarn: {
-    backgroundColor: '#FFF8EE',
+    backgroundColor: 'rgba(255, 176, 32, 0.12)', // 深色主题：暖琥珀微透明
     borderLeftColor: '#FFB020',
   },
   batteryAlertBarDanger: {
-    backgroundColor: '#FFEEEE',
+    backgroundColor: 'rgba(255, 77, 79, 0.12)', // 深色主题：红色微透明
     borderLeftColor: '#FF4D4F',
   },
   batteryAlertEmoji: {
@@ -1302,9 +1292,13 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
-    ...shadow.light,
+    borderWidth: 1.5,
+    borderColor: 'rgba(251, 146, 60, 0.35)',   // 淡蓝 → 暖橙描边，与星球呼应
+    shadowColor: '#fbbf24',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.30,
+    shadowRadius: 14,
+    elevation: 8,
   },
   aiGreetingIcon: {
     fontSize: 28,
