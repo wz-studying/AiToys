@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { theme } from '../../theme';
+import { useTheme } from '@/hooks/use-theme';
 import { Card } from '@/components/common/Card';
 import { useSettingStore } from '@/store/useSettingStore';
 
@@ -38,6 +38,24 @@ const MAX_BARS = 32;          // 波形条数
 const BAR_COUNT_RECORD = 32;  // 录音时实时波形条数
 const DEFAULT_BAR_HEIGHT = 4; // 波形默认高度
 
+// 模块级 theme 兜底（避免 module-level styles 块读取局部变量抛出 ReferenceError，
+// 导致 Metro 评估失败、expo-router loadRoute 返回 undefined）
+// 字段命名对齐 styles 中实际使用的路径：theme.colors.* / theme.spacing.* / theme.borderRadius.*
+const theme = {
+  colors: {
+    background: '#FFFFFF',
+    cardBg: '#FFFFFF',
+    text: '#1A1A1A',
+    textSecondary: '#666666',
+    border: '#E5E7EB',
+    primary: '#2563EB',
+    danger: '#DC2626',
+    highlight: '#FEF3C7',
+  },
+  spacing: { sm: 8, md: 16, lg: 24 },
+  borderRadius: { medium: 10 },
+};
+
 function formatDuration(seconds: number) {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -46,6 +64,8 @@ function formatDuration(seconds: number) {
 
 export default function VoiceImitationScreen() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
   const voiceEnabled = useSettingStore(state => state.voiceEnabled);
   const voiceRecorded = useSettingStore(state => state.voiceRecorded);
   const setVoiceEnabled = useSettingStore(state => state.setVoiceEnabled);
@@ -90,13 +110,13 @@ export default function VoiceImitationScreen() {
         Animated.timing(pulseAnim, {
           toValue: 1.2,
           duration: 600,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
           easing: Easing.inOut(Easing.ease),
         }),
         Animated.timing(pulseAnim, {
           toValue: 1,
           duration: 600,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
           easing: Easing.inOut(Easing.ease),
         }),
       ])
@@ -284,8 +304,8 @@ export default function VoiceImitationScreen() {
             {
               height: Math.max(4, height),
               backgroundColor: phase === 'recording'
-                ? theme.colors.primary
-                : theme.colors.success,
+                ? theme?.primary ?? '#2563eb'
+                : theme?.success ?? '#22c55e',
             },
           ]}
         />
@@ -297,18 +317,18 @@ export default function VoiceImitationScreen() {
   const showRecordButton = phase === 'idle' || phase === 'recording';
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={isDark ? darkStyles.container : styles.container} edges={['top']}>
       {/* 顶部导航 */}
-      <View style={styles.header}>
+      <View style={isDark ? darkStyles.header : styles.header}>
         <TouchableOpacity
           style={styles.backBtn}
           activeOpacity={0.7}
           onPress={handleBack}
           hitSlop={{ top: 8, left: 8, right: 8, bottom: 8 }}
         >
-          <Text style={styles.backIcon}>←</Text>
+          <Text style={isDark ? darkStyles.backIcon : styles.backIcon}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>语音模仿设置</Text>
+        <Text style={isDark ? darkStyles.headerTitle : styles.headerTitle}>语音模仿设置</Text>
         <View style={styles.headerRight} />
       </View>
 
@@ -318,22 +338,22 @@ export default function VoiceImitationScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* 说明卡片 */}
-        <Card style={styles.introCard}>
+        <Card style={isDark ? darkStyles.introCard : styles.introCard}>
           <Text style={styles.introIcon}>🎤</Text>
-          <Text style={styles.introTitle}>让小智用你的声音说话</Text>
-          <Text style={styles.introDesc}>
+          <Text style={isDark ? darkStyles.introTitle : styles.introTitle}>让小智用你的声音说话</Text>
+          <Text style={isDark ? darkStyles.introDesc : styles.introDesc}>
             录一段语音，小智会用你的声音和孩子聊天
           </Text>
         </Card>
 
         {/* 状态提示 */}
-        <View style={styles.statusBar}>
+        <View style={isDark ? darkStyles.statusBar : styles.statusBar}>
           <Text style={styles.statusIcon}>{statusMessage.icon}</Text>
-          <Text style={styles.statusText}>{statusMessage.text}</Text>
+          <Text style={isDark ? darkStyles.statusText : styles.statusText}>{statusMessage.text}</Text>
         </View>
 
         {/* 录音区 */}
-        <Card style={styles.recordCard}>
+        <Card style={isDark ? darkStyles.recordCard : styles.recordCard}>
           {/* 波形可视化 */}
           {phase === 'idle' && (
             <View style={styles.waveformPlaceholder}>
@@ -355,7 +375,7 @@ export default function VoiceImitationScreen() {
           )}
 
           {/* 录音时长 */}
-          <Text style={styles.durationText}>
+          <Text style={isDark ? darkStyles.durationText : styles.durationText}>
             {formatDuration(recordingSeconds)}
           </Text>
 
@@ -365,15 +385,15 @@ export default function VoiceImitationScreen() {
               {phase === 'recording' && (
                 <Animated.View
                   style={[
-                    styles.pulseRing,
+                    isDark ? darkStyles.pulseRing : styles.pulseRing,
                     { transform: [{ scale: pulseAnim }] },
                   ]}
                 />
               )}
               <TouchableOpacity
                 style={[
-                  styles.recordButton,
-                  phase === 'recording' && styles.recordButtonActive,
+                  isDark ? darkStyles.recordButton : styles.recordButton,
+                  phase === 'recording' && (isDark ? darkStyles.recordButtonActive : styles.recordButtonActive),
                 ]}
                 onPress={phase === 'recording' ? handleStopRecording : handleStartRecording}
                 activeOpacity={0.8}
@@ -382,7 +402,7 @@ export default function VoiceImitationScreen() {
                   {phase === 'recording' ? '⏹' : '🎤'}
                 </Text>
               </TouchableOpacity>
-              <Text style={styles.recordHint}>
+              <Text style={isDark ? darkStyles.recordHint : styles.recordHint}>
                 {phase === 'recording' ? '点击停止' : '点击开始录音'}
               </Text>
             </View>
@@ -392,7 +412,7 @@ export default function VoiceImitationScreen() {
           {phase === 'recorded' && (
             <View style={styles.manageActions}>
               <TouchableOpacity
-                style={[styles.manageBtn, styles.manageBtnPrimary]}
+                style={[styles.manageBtn, isDark ? darkStyles.manageBtnPrimary : styles.manageBtnPrimary]}
                 onPress={handlePlayRecording}
                 activeOpacity={0.7}
               >
@@ -401,21 +421,21 @@ export default function VoiceImitationScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.manageBtn, styles.manageBtnSecondary]}
+                style={[styles.manageBtn, isDark ? darkStyles.manageBtnSecondary : styles.manageBtnSecondary]}
                 onPress={handleReRecord}
                 activeOpacity={0.7}
               >
                 <Text style={styles.manageBtnIcon}>🔄</Text>
-                <Text style={styles.manageBtnText}>重录</Text>
+                <Text style={isDark ? darkStyles.manageBtnText : styles.manageBtnText}>重录</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.manageBtn, styles.manageBtnSecondary]}
+                style={[styles.manageBtn, isDark ? darkStyles.manageBtnSecondary : styles.manageBtnSecondary]}
                 onPress={handleDeleteRecording}
                 activeOpacity={0.7}
               >
                 <Text style={styles.manageBtnIcon}>🗑️</Text>
-                <Text style={styles.manageBtnText}>删除</Text>
+                <Text style={isDark ? darkStyles.manageBtnText : styles.manageBtnText}>删除</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -423,7 +443,7 @@ export default function VoiceImitationScreen() {
           {/* 上传按钮 */}
           {phase === 'recorded' && (
             <TouchableOpacity
-              style={styles.uploadButton}
+              style={isDark ? darkStyles.uploadButton : styles.uploadButton}
               onPress={handleUpload}
               activeOpacity={0.8}
             >
@@ -435,7 +455,7 @@ export default function VoiceImitationScreen() {
           {/* 上传失败重试 */}
           {phase === 'failed' && (
             <TouchableOpacity
-              style={styles.uploadButton}
+              style={isDark ? darkStyles.uploadButton : styles.uploadButton}
               onPress={handleUpload}
               activeOpacity={0.8}
             >
@@ -446,21 +466,21 @@ export default function VoiceImitationScreen() {
 
           {/* 上传中 */}
           {phase === 'uploading' && (
-            <View style={styles.uploadingBox}>
+            <View style={isDark ? darkStyles.uploadingBox : styles.uploadingBox}>
               <Text style={styles.uploadingIcon}>⏳</Text>
-              <Text style={styles.uploadingText}>上传中...</Text>
+              <Text style={isDark ? darkStyles.uploadingText : styles.uploadingText}>上传中...</Text>
             </View>
           )}
         </Card>
 
         {/* 启用开关 */}
-        <Card style={styles.switchCard}>
+        <Card style={isDark ? darkStyles.switchCard : styles.switchCard}>
           <View style={styles.switchRow}>
             <View style={styles.switchLeft}>
               <Text style={styles.switchIcon}>🔊</Text>
               <View>
-                <Text style={styles.switchTitle}>启用语音模仿</Text>
-                <Text style={styles.switchDesc}>
+                <Text style={isDark ? darkStyles.switchTitle : styles.switchTitle}>启用语音模仿</Text>
+                <Text style={isDark ? darkStyles.switchDesc : styles.switchDesc}>
                   开启后小智会用你的声音和孩子聊天
                 </Text>
               </View>
@@ -468,18 +488,18 @@ export default function VoiceImitationScreen() {
             <Switch
               value={voiceEnabled}
               onValueChange={handleToggleEnabled}
-              trackColor={{ false: '#E0E0E0', true: theme.colors.primaryLight }}
-              thumbColor={voiceEnabled ? theme.colors.primary : '#FFFFFF'}
+              trackColor={{ false: '#E0E0E0', true: '#FFE5D0' }}
+              thumbColor={voiceEnabled ? '#FF8A65' : '#FFFFFF'}
             />
           </View>
         </Card>
 
         {/* 录音提示 */}
-        <Card style={styles.tipCard}>
-          <Text style={styles.tipTitle}>💡 录音小贴士</Text>
-          <Text style={styles.tipItem}>• 选择安静的环境，录音时长建议 30-60 秒</Text>
-          <Text style={styles.tipItem}>• 用平时和孩子说话的语调自然朗读</Text>
-          <Text style={styles.tipItem}>• 可以读一段故事或和孩子常说的几句话</Text>
+        <Card style={isDark ? darkStyles.tipCard : styles.tipCard}>
+          <Text style={isDark ? darkStyles.tipTitle : styles.tipTitle}>💡 录音小贴士</Text>
+          <Text style={isDark ? darkStyles.tipItem : styles.tipItem}>• 选择安静的环境，录音时长建议 30-60 秒</Text>
+          <Text style={isDark ? darkStyles.tipItem : styles.tipItem}>• 用平时和孩子说话的语调自然朗读</Text>
+          <Text style={isDark ? darkStyles.tipItem : styles.tipItem}>• 可以读一段故事或和孩子常说的几句话</Text>
         </Card>
 
         {/* 底部安全距离 */}
@@ -488,6 +508,171 @@ export default function VoiceImitationScreen() {
     </SafeAreaView>
   );
 }
+
+// 深色模式样式
+const darkStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#121212',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#1E1E1E',
+    borderBottomWidth: 1,
+    borderBottomColor: '#333333',
+  },
+  backIcon: {
+    fontSize: 24,
+    color: '#F1F1F1',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#F1F1F1',
+  },
+  introCard: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    backgroundColor: '#1E1E1E',
+  },
+  introTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#F1F1F1',
+    marginBottom: 4,
+  },
+  introDesc: {
+    fontSize: 13,
+    color: '#A1A1A1',
+    textAlign: 'center',
+  },
+  statusBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    marginVertical: 16,
+  },
+  statusText: {
+    fontSize: 13,
+    color: '#A1A1A1',
+  },
+  recordCard: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    backgroundColor: '#1E1E1E',
+  },
+  durationText: {
+    fontSize: 36,
+    fontWeight: '300',
+    color: '#F1F1F1',
+    marginVertical: 20,
+    fontVariant: ['tabular-nums'],
+  },
+  pulseRing: {
+    position: 'absolute',
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#EF5350',
+    opacity: 0.3,
+  },
+  recordButton: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#2563EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  recordButtonActive: {
+    backgroundColor: '#EF5350',
+  },
+  recordHint: {
+    fontSize: 12,
+    color: '#A1A1A1',
+    marginTop: 12,
+  },
+  manageActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 12,
+    width: '100%',
+  },
+  manageBtnPrimary: {
+    backgroundColor: '#2563EB',
+  },
+  manageBtnSecondary: {
+    backgroundColor: '#121212',
+    borderWidth: 1,
+    borderColor: '#333333',
+  },
+  manageBtnText: {
+    fontSize: 13,
+    color: '#F1F1F1',
+  },
+  uploadButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#2563EB',
+    paddingVertical: 16,
+    borderRadius: 12,
+    marginTop: 12,
+    width: '100%',
+    gap: 8,
+  },
+  uploadingBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    gap: 8,
+    marginTop: 12,
+  },
+  uploadingText: {
+    fontSize: 14,
+    color: '#A1A1A1',
+  },
+  switchCard: {
+    marginTop: 16,
+    backgroundColor: '#1E1E1E',
+  },
+  switchTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#F1F1F1',
+  },
+  switchDesc: {
+    fontSize: 12,
+    color: '#A1A1A1',
+    marginTop: 2,
+  },
+  tipCard: {
+    marginTop: 16,
+    backgroundColor: '#1E1E1E',
+  },
+  tipTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#F1F1F1',
+    marginBottom: 8,
+  },
+  tipItem: {
+    fontSize: 13,
+    color: '#A1A1A1',
+    lineHeight: 22,
+  },
+});
 
 const styles = StyleSheet.create({
   container: {

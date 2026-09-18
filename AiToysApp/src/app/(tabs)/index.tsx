@@ -28,6 +28,7 @@ import {
   RefreshControl,
   Animated,
   Easing,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -206,7 +207,7 @@ export default function HomeScreen() {
       toValue: 0,
       duration: 1500,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   }, [devicePulseAt, devicePulseOpacity]);
 
@@ -219,13 +220,13 @@ export default function HomeScreen() {
           toValue: 1,
           duration: 1800,
           easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(breatheAnim, {
           toValue: 0.85,
           duration: 1800,
           easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]),
     );
@@ -240,7 +241,7 @@ export default function HomeScreen() {
     if (lowBatteryAlert) {
       Animated.spring(lowBatterySlide, {
         toValue: 0,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
         tension: 80,
         friction: 9,
       }).start();
@@ -248,7 +249,7 @@ export default function HomeScreen() {
       Animated.timing(lowBatterySlide, {
         toValue: -40,
         duration: 200,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start();
     }
   }, [lowBatteryAlert, lowBatterySlide]);
@@ -339,7 +340,7 @@ export default function HomeScreen() {
           toValue: 1,
           duration: 380,
           easing: Easing.out(Easing.back(1.4)),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]).start();
       // 金色微闪循环
@@ -940,8 +941,6 @@ export default function HomeScreen() {
     </View>
   );
 }
-
-export { HomeScreen };
 
 // ============ 样式 ============
 const styles = StyleSheet.create({

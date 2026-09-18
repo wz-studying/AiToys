@@ -1,79 +1,20 @@
 /**
  * ThemeContext.js - 完整的主题上下文系统（重构版）
  *
- * 设计要点：
- * 1. 单一配置对象 themeConfig：{ mode, autoTimeSwitch, darkStartHour, lightStartHour }
- * 2. 启动时同步读取 localStorage.getItem('themeConfig')：
- *    - 不为 null → JSON.parse 解析 → 作为 useState 初始值
- *    - 为 null   → 写入默认配置对象 → 再作为 useState 初始值
- * 3. 修改函数只负责更新 state（拷贝 → setState），副作用（持久化）由
- *    useEffect([themeConfig]) 统一处理，避免在 setState updater 内执行副作用。
- * 4. effectiveTheme 直接读取入参 themeConfig，不通过 ref，保证依赖与读取变量一致。
- * 5. system 模式使用 window.matchMedia 监听系统深浅色变更（带 typeof window 守卫）。
- * 6. autoTimeSwitch=true 时使用 setInterval 分钟级轮询。
+ * @deprecated 自 2026-08-17 起不再使用，仅作为历史存档保留，请勿引用。
+ * 实际生效主题系统已迁移到同目录的 ThemeContext.tsx（四态主题：
+ * light | dark | system | auto-time，SecureStore + LocalStorage 持久化）。
  *
- * ⚠️ 平台说明：
- * - Web 环境：localStorage（当前实现）
- * - RN 真机：需要把 localStorage 替换为 AsyncStorage，本文件已标注替换点
+ * 本文件未删除原因：保留本地备份以防回滚需求，请勿在新代码中 import。
+ * 旧文件内部仍可独立工作，但与根 _layout.tsx 包裹的 ThemeProvider 完全脱节，
+ * 任何从此文件导入 useTheme 的页面只会拿到孤岛 context，无法响应 App 全局主题。
  *
- * ============================================================
- * 【重要】ThemeProvider 必须包裹应用根布局全部内容
- * 正确示例（_layout.tsx）：
- * ============================================================
- *
- * import { ThemeProvider } from '@/contexts/ThemeContext';
- *
- * export default function RootLayout() {
- *   return (
- *     <GestureHandlerRootView>
- *       <SafeAreaProvider>
- *         <ThemeProvider>
- *           <AuthInitializer>
- *             <Stack />
- *           </AuthInitializer>
- *           <AlertModal />
- *         </ThemeProvider>
- *       </SafeAreaProvider>
- *     </GestureHandlerRootView>
- *   );
- * }
- *
- * ⚠️ 根布局不要写 StatusBar，交给 ThemeContext 内部管理
- *
- * ============================================================
- * 【重要】使用 useTheme 示例
- * ============================================================
- *
- * import { useTheme } from '@/contexts/ThemeContext';
- *
- * function MyComponent() {
- *   const { theme, effectiveTheme, themeConfig, updateThemeConfig } = useTheme();
- *
- *   // 业务组件只读 effectiveTheme（实际生效），样式全部从 theme.colors 取
- *   return (
- *     <View style={{ backgroundColor: theme.colors.background }}>
- *       <Text style={{ color: theme.colors.text }}>Hello</Text>
- *     </View>
- *   );
- * }
- *
- * 设置页面示例（直接使用 updateThemeConfig 修改）：
- *   updateThemeConfig({ mode: 'light' })
- *   updateThemeConfig({ mode: 'dark' })
- *   updateThemeConfig({ mode: 'system' })
- *   updateThemeConfig({ autoTimeSwitch: true })
- *   updateThemeConfig({ darkStartHour: 20, lightStartHour: 6 })
- *
- * ============================================================
- * 排错检查清单：
- * ============================================================
- * 1. 控制台查看日志，确认打印 [ThemeContext] themeConfig.mode 变化
- * 2. ThemeProvider 必须包裹整个应用，SettingThemePage 必须在 Provider 内部
- * 3. 业务页面颜色全部读取 theme.colors，禁止写死 #xxx 颜色
- * 4. 真机环境需要替换 localStorage → AsyncStorage（标记在 STORAGE 注释中）
+ * 统一导入入口改为：
+ *   import { useTheme, useThemeColors } from '@/hooks/use-theme';
  *
  * @author AiToys Team
  * @date 2026-08-13
+ * @deprecated 2026-08-17
  */
 
 import React, {

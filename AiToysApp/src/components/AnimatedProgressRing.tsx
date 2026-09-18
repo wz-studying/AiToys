@@ -11,7 +11,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, Platform } from 'react-native';
 import { palette } from '@/styles/designTokens';
 
 interface Props {
@@ -71,13 +71,13 @@ export function AnimatedProgressRing({
           toValue: 1.08,
           duration: duration * 0.3,
           easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.spring(pulseAnim, {
           toValue: 1,
           friction: 6,
           tension: 100,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]).start();
 
@@ -87,7 +87,7 @@ export function AnimatedProgressRing({
         duration: duration * 0.6,
         delay: duration * 0.2,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start(() => {
         // 重置粒子
         setTimeout(() => particleAnim.setValue(0), 100);

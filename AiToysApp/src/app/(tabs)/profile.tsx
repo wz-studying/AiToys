@@ -26,6 +26,7 @@ import {
   StatusBar,
   Animated,
   Easing,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -149,7 +150,7 @@ function FamilyCard() {
 
   const entries: QuickEntry[] = [
     { id: 'profile', emoji: '👶', label: '儿童档案', color: '#4FC3F7', onPress: () => router.push('/child/detail' as any) },
-    { id: 'device', emoji: '⚙️', label: '设备设置', color: '#BA68C8', onPress: () => router.push('/device/detail' as any) },
+    { id: 'device', emoji: '⚙️', label: '设备设置', color: '#BA68C8', onPress: () => router.push('/device_detail/detail' as any) },
     { id: 'chat', emoji: '💬', label: '消息中心', color: '#FF8A65', onPress: () => router.push('/chat' as any) },
     { id: 'report', emoji: '📊', label: '成长周报', color: '#AED581', onPress: () => router.push('/report' as any) },
   ];
@@ -224,7 +225,7 @@ function XiaozhiCard() {
   }, [batteryLevel]);
 
   const handlePress = useCallback(() => {
-    router.push('/device/detail' as any);
+    router.push('/device_detail/detail' as any);
   }, [router]);
 
   return (
@@ -425,7 +426,7 @@ function PersonalityCard({
 
   return (
     <TouchableOpacity
-      activeOpacity={selected ? 1 : 0.8}
+      activeOpacity={0.8}
       onPress={onSelect}
       style={isDark
         ? (selected ? darkStyles.personalityCardSelected : darkStyles.personalityCard)
@@ -489,13 +490,13 @@ function WaveAnimation() {
             toValue: 1,
             duration: 350,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(val, {
             toValue: 0.3,
             duration: 350,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
       );
@@ -1028,8 +1029,14 @@ const styles = StyleSheet.create({
     minHeight: 130,
   },
   personalityCardSelected: {
-    boxShadow: "inset 0 0 0 2px #ff9845",
+    flex: 1,
     backgroundColor: palette.brandLight,
+    borderRadius: radius.large,
+    padding: spacing.md,
+    paddingTop: spacing.md + 4,
+    alignItems: 'center',
+    minHeight: 130,
+    boxShadow: 'inset 0 0 0 2px ' + palette.brand,
   },
   personalityCheck: {
     position: 'absolute',
@@ -1555,8 +1562,14 @@ const darkStyles = StyleSheet.create({
     minHeight: 130,
   },
   personalityCardSelected: {
-    boxShadow: "inset 0 0 0 2px #ff9845",
+    flex: 1,
     backgroundColor: '#2A1A10',
+    borderRadius: radius.large,
+    padding: spacing.md,
+    paddingTop: spacing.md + 4,
+    alignItems: 'center',
+    minHeight: 130,
+    boxShadow: 'inset 0 0 0 2px ' + palette.brand,
   },
   personalityCheck: {
     position: 'absolute',
@@ -1844,5 +1857,3 @@ const darkStyles = StyleSheet.create({
     marginBottom: spacing.md,
   },
 });
-
-export { ProfileScreen };

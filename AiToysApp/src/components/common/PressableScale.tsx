@@ -78,7 +78,7 @@ export function PressableScale({
     Animated.timing(scale, {
       toValue,
       duration,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   };
 

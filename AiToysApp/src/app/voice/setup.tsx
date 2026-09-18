@@ -5,4 +5,5 @@
  * 路由：/voice/setup
  */
 
-export { default } from '../../pages/Voice/VoiceImitation';
+import VoiceImitationScreen from '../../pages/Voice/VoiceImitation';
+export default VoiceImitationScreen;

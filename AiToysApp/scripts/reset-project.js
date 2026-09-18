@@ -85,7 +85,7 @@ const moveDirectories = async (userInput) => {
     // Create _layout.tsx
     const layoutPath = path.join(newAppDirPath, "_layout.tsx");
     await fs.promises.writeFile(layoutPath, layoutContent);
-    console.log("📄 src/app/_layout.tsx created.");
+    console.log("📄 src/app/ created.");
 
     console.log("\n✅ Project reset complete. Next steps:");
     console.log(

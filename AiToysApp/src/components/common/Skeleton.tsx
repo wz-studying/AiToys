@@ -17,6 +17,7 @@ import {
   StyleSheet,
   ViewStyle,
   StyleProp,
+  Platform,
 } from 'react-native';
 import { palette, radius } from '@/styles/designTokens';
 
@@ -41,12 +42,12 @@ export function Skeleton({
         Animated.timing(opacity, {
           toValue: 1,
           duration: 700,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(opacity, {
           toValue: 0.4,
           duration: 700,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]),
     );

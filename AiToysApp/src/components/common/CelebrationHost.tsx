@@ -30,6 +30,7 @@ import {
   Easing,
   Dimensions,
   Pressable,
+  Platform,
 } from 'react-native';
 import {
   palette,
@@ -92,28 +93,28 @@ function ConfettiPiece({ index, startX, color }: ConfettiPieceProps) {
         duration: CONFETTI_DURATION,
         delay,
         easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(translateX, {
         toValue: drift * SCREEN.width,
         duration: CONFETTI_DURATION,
         delay,
         easing: Easing.inOut(Easing.sin),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(rotate, {
         toValue: rotateTo,
         duration: CONFETTI_DURATION,
         delay,
         easing: Easing.linear,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.sequence([
         Animated.delay(delay + CONFETTI_DURATION - 400),
         Animated.timing(opacity, {
           toValue: 0,
           duration: 400,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]),
     ]).start();
@@ -331,14 +332,14 @@ export function CelebrationHost() {
     Animated.parallel([
       Animated.spring(slideAnim, {
         toValue: 0,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
         tension: 50,
         friction: 9,
       }),
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 280,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
     closeTimerRef.current = setTimeout(() => {
@@ -364,12 +365,12 @@ export function CelebrationHost() {
         toValue: SCREEN.height,
         duration: 240,
         easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(fadeAnim, {
         toValue: 0,
         duration: 240,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start(() => {
       setCurrent(null);

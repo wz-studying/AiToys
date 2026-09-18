@@ -79,6 +79,36 @@ function ToastCard({ item }: { item: ToastItem }) {
   const colors = COLOR_MAP[item.type];
   const translateY = useRef(new Animated.Value(-120)).current;
   const opacity = useRef(new Animated.Value(0)).current;
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const duration = item.duration ?? 5000;
+    if (duration > 0) {
+      timerRef.current = setTimeout(() => {
+        if (isMountedRef.current) {
+          hide(item.id);
+        }
+      }, duration);
+    }
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [item.id, item.duration, hide]);
 
   useEffect(() => {
     Animated.parallel([
@@ -97,6 +127,10 @@ function ToastCard({ item }: { item: ToastItem }) {
   }, [translateY, opacity]);
 
   const onClose = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     Animated.parallel([
       Animated.timing(translateY, {
         toValue: -120,
@@ -109,7 +143,11 @@ function ToastCard({ item }: { item: ToastItem }) {
         duration: 180,
         useNativeDriver: false,
       }),
-    ]).start(() => hide(item.id));
+    ]).start(() => {
+      if (isMountedRef.current) {
+        hide(item.id);
+      }
+    });
   };
 
   return (

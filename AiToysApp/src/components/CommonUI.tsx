@@ -16,6 +16,7 @@ import {
   TouchableWithoutFeedback,
   Animated,
   Easing,
+  Platform,
 } from 'react-native';
 import { palette, radius, spacing } from '@/styles/designTokens';
 
@@ -58,12 +59,12 @@ export function CelebrationModal({ visible, habitName, childName, onClose }: Cel
           toValue: 1,
           duration: 400,
           easing: Easing.elastic(1.2),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(opacityAnim, {
           toValue: 1,
           duration: 300,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]).start();
 
@@ -73,7 +74,7 @@ export function CelebrationModal({ visible, habitName, childName, onClose }: Cel
           toValue: 1,
           duration: 2000,
           easing: Easing.linear,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         })
       ).start();
 
@@ -171,13 +172,13 @@ export function Skeleton({ width = '100%', height = 20, borderRadius = 8, style 
           toValue: 1,
           duration: 1200,
           easing: Easing.ease,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(shimmerAnim, {
           toValue: 0,
           duration: 1200,
           easing: Easing.ease,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );

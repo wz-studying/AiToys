@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { theme } from '../../theme';
+import { useTheme } from '@/hooks/use-theme';
 import { Card } from '@/components/common/Card';
 import { useDeviceStore } from '@/store/useDeviceStore';
 import { toast } from '@/store/useToastStore';
@@ -42,6 +42,8 @@ type UnbindStep = 'idle' | 'confirm' | 'typing_name' | 'typing_code';
 
 export default function DeviceDetailScreen() {
   const router = useRouter();
+  const theme = useTheme();
+  const isDark = theme.background === '#121212' || theme.background === '#000000';
   const currentDevice = useDeviceStore(state => state.currentDevice);
   const updateDevice = useDeviceStore(state => state.updateDevice);
   const unbindDevice = useDeviceStore(state => state.unbindDevice);
@@ -108,10 +110,10 @@ export default function DeviceDetailScreen() {
       return { color: '#CCCCCC', text: '离线', emoji: '⚪' };
     }
     if (batteryLevel <= 20) {
-      return { color: theme.colors.warning, text: '低电量', emoji: '🟡' };
+      return { color: theme?.warning ?? '#f59e0b', text: '低电量', emoji: '🟡' };
     }
-    return { color: theme.colors.success, text: '在线', emoji: '🟢' };
-  }, [isOnline, batteryLevel]);
+    return { color: theme?.success ?? '#22c55e', text: '在线', emoji: '🟢' };
+  }, [isOnline, batteryLevel, theme]);
 
   // 编辑设备名称
   const handleEditName = useCallback(() => {
@@ -281,55 +283,19 @@ export default function DeviceDetailScreen() {
     setUnbindCode('');
   }, []);
 
-  // 渲染信息行
-  const renderInfoItem = (item: InfoItem, index: number) => (
-    <View
-      key={item.label}
-      style={[
-        styles.infoRow,
-        index < infoItems.length - 1 && styles.infoRowBorder,
-      ]}
-    >
-      <Text style={styles.infoLabel}>{item.label}</Text>
-      <View style={styles.infoRight}>
-        <Text style={styles.infoValue} numberOfLines={1}>
-          {item.value}
-        </Text>
-        {item.editable && (
-          <TouchableOpacity
-            onPress={handleEditName}
-            style={styles.infoAction}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.infoActionText}>✏️</Text>
-          </TouchableOpacity>
-        )}
-        {item.copyable && (
-          <TouchableOpacity
-            onPress={() => handleCopy(item.value, item.label)}
-            style={styles.infoAction}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.infoActionText}>📋</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    </View>
-  );
-
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={isDark ? darkStyles.container : styles.container} edges={['top']}>
       {/* 顶部导航 */}
-      <View style={styles.header}>
+      <View style={isDark ? darkStyles.header : styles.header}>
         <TouchableOpacity
           style={styles.backBtn}
           activeOpacity={0.7}
           onPress={handleBack}
           hitSlop={{ top: 8, left: 8, right: 8, bottom: 8 }}
         >
-          <Text style={styles.backIcon}>←</Text>
+          <Text style={isDark ? darkStyles.backIcon : styles.backIcon}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>设备详情</Text>
+        <Text style={isDark ? darkStyles.headerTitle : styles.headerTitle}>设备详情</Text>
         <View style={styles.headerRight} />
       </View>
 
@@ -344,32 +310,32 @@ export default function DeviceDetailScreen() {
           <View style={styles.statusHeader}>
             <View style={styles.statusRow}>
               <View style={[styles.statusDot, { backgroundColor: statusInfo.color }]} />
-              <Text style={styles.statusText}>{statusInfo.text}</Text>
+              <Text style={isDark ? darkStyles.statusText : styles.statusText}>{statusInfo.text}</Text>
             </View>
-            <Text style={styles.deviceName}>{deviceName}</Text>
+            <Text style={isDark ? darkStyles.deviceName : styles.deviceName}>{deviceName}</Text>
           </View>
 
           {/* 大号电量进度条 */}
           <View style={styles.batterySection}>
-            <Text style={styles.batteryLabel}>电量</Text>
-            <View style={styles.batteryBarLarge}>
+            <Text style={isDark ? darkStyles.batteryLabel : styles.batteryLabel}>电量</Text>
+            <View style={isDark ? darkStyles.batteryBarLarge : styles.batteryBarLarge}>
               <View
                 style={[
                   styles.batteryFillLarge,
                   {
                     width: `${batteryLevel}%`,
                     backgroundColor: batteryLevel <= 20
-                      ? theme.colors.danger
+                      ? '#dc2626'
                       : batteryLevel <= 50
-                      ? theme.colors.warning
-                      : theme.colors.success,
+                      ? '#f59e0b'
+                      : '#16a34a',
                   },
                 ]}
               />
             </View>
             <View style={styles.batteryInfoRow}>
-              <Text style={styles.batteryPercent}>{batteryLevel}%</Text>
-              <Text style={styles.batteryRemaining}>
+              <Text style={isDark ? darkStyles.batteryPercent : styles.batteryPercent}>{batteryLevel}%</Text>
+              <Text style={isDark ? darkStyles.batteryRemaining : styles.batteryRemaining}>
                 还可使用 {remainingHours} 小时
               </Text>
             </View>
@@ -381,39 +347,72 @@ export default function DeviceDetailScreen() {
               <Text style={styles.metaIcon}>
                 {networkType === 'wifi' ? '📶' : '📡'}
               </Text>
-              <Text style={styles.metaText}>
+              <Text style={isDark ? darkStyles.metaText : styles.metaText}>
                 {networkType === 'wifi' ? 'WiFi' : '蓝牙'} 已连接
               </Text>
             </View>
             <View style={styles.metaItem}>
               <Text style={styles.metaIcon}>🕐</Text>
-              <Text style={styles.metaText}>最后在线：{lastOnlineTime}</Text>
+              <Text style={isDark ? darkStyles.metaText : styles.metaText}>最后在线：{lastOnlineTime}</Text>
             </View>
           </View>
         </Card>
 
         {/* 设备信息列表 */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>设备信息</Text>
+          <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>设备信息</Text>
           <Card style={styles.infoCard} padding="small">
-            {infoItems.map(renderInfoItem)}
+            {infoItems.map((item, index) => (
+              <View
+                key={item.label}
+                style={[
+                  styles.infoRow,
+                  index < infoItems.length - 1 && (isDark ? darkStyles.infoRowBorder : styles.infoRowBorder),
+                ]}
+              >
+                <Text style={isDark ? darkStyles.infoLabel : styles.infoLabel}>{item.label}</Text>
+                <View style={styles.infoRight}>
+                  <Text style={isDark ? darkStyles.infoValue : styles.infoValue} numberOfLines={1}>
+                    {item.value}
+                  </Text>
+                  {item.editable && (
+                    <TouchableOpacity
+                      onPress={handleEditName}
+                      style={styles.infoAction}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.infoActionText}>✏️</Text>
+                    </TouchableOpacity>
+                  )}
+                  {item.copyable && (
+                    <TouchableOpacity
+                      onPress={() => handleCopy(item.value, item.label)}
+                      style={styles.infoAction}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.infoActionText}>📋</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            ))}
           </Card>
         </View>
 
         {/* 设备操作区 */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>设备操作</Text>
+          <Text style={isDark ? darkStyles.sectionTitle : styles.sectionTitle}>设备操作</Text>
           <Card style={styles.actionCard} padding="small">
             {/* 检查更新 */}
             <TouchableOpacity
-              style={[styles.actionItem, styles.actionItemBorder]}
+              style={styles.actionItem}
               onPress={handleCheckUpdate}
               activeOpacity={0.7}
               disabled={checkingUpdate}
             >
               <View style={styles.actionItemLeft}>
                 <Text style={styles.actionItemIcon}>🔄</Text>
-                <Text style={styles.actionItemText}>检查更新</Text>
+                <Text style={isDark ? darkStyles.actionItemText : styles.actionItemText}>检查更新</Text>
                 {hasUpdate && !checkingUpdate && (
                   <View style={styles.updateBadge}>
                     <Text style={styles.updateBadgeText}>新</Text>
@@ -421,9 +420,9 @@ export default function DeviceDetailScreen() {
                 )}
               </View>
               {checkingUpdate ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <ActivityIndicator size="small" color="#2563eb" />
               ) : (
-                <Text style={styles.actionItemArrow}>›</Text>
+                <Text style={isDark ? darkStyles.actionItemArrow : styles.actionItemArrow}>›</Text>
               )}
             </TouchableOpacity>
 
@@ -442,9 +441,9 @@ export default function DeviceDetailScreen() {
             >
               <View style={styles.actionItemLeft}>
                 <Text style={styles.actionItemIcon}>📡</Text>
-                <Text style={styles.actionItemText}>重新配网</Text>
+                <Text style={isDark ? darkStyles.actionItemText : styles.actionItemText}>重新配网</Text>
               </View>
-              <Text style={styles.actionItemArrow}>›</Text>
+              <Text style={isDark ? darkStyles.actionItemArrow : styles.actionItemArrow}>›</Text>
             </TouchableOpacity>
           </Card>
         </View>
@@ -460,12 +459,12 @@ export default function DeviceDetailScreen() {
             >
               <View style={styles.actionItemLeft}>
                 <Text style={styles.actionItemIcon}>🔌</Text>
-                <Text style={styles.actionItemText}>重启设备</Text>
+                <Text style={isDark ? darkStyles.actionItemText : styles.actionItemText}>重启设备</Text>
               </View>
               {rebooting || isSubmitting ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <ActivityIndicator size="small" color="#2563eb" />
               ) : (
-                <Text style={styles.actionItemArrow}>›</Text>
+                <Text style={isDark ? darkStyles.actionItemArrow : styles.actionItemArrow}>›</Text>
               )}
             </TouchableOpacity>
           </Card>
@@ -474,11 +473,11 @@ export default function DeviceDetailScreen() {
         {/* 危险操作区 */}
         <View style={styles.section}>
           <TouchableOpacity
-            style={styles.unbindButton}
+            style={isDark ? darkStyles.unbindButton : styles.unbindButton}
             onPress={handleUnbindPress}
             activeOpacity={0.7}
           >
-            <Text style={styles.unbindText}>🔴 解绑设备</Text>
+            <Text style={isDark ? darkStyles.unbindText : styles.unbindText}>🔴 解绑设备</Text>
           </TouchableOpacity>
         </View>
 
@@ -495,17 +494,17 @@ export default function DeviceDetailScreen() {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
+          style={isDark ? darkStyles.modalOverlay : styles.modalOverlay}
         >
           <TouchableOpacity
             style={styles.modalOverlayBackdrop}
             activeOpacity={1}
             onPress={handleCancelRename}
           />
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>编辑设备名称</Text>
+          <View style={isDark ? darkStyles.modalContent : styles.modalContent}>
+            <Text style={isDark ? darkStyles.modalTitle : styles.modalTitle}>编辑设备名称</Text>
             <TextInput
-              style={styles.modalInput}
+              style={isDark ? darkStyles.modalInput : styles.modalInput}
               value={newName}
               onChangeText={(v) => {
                 setNewName(v);
@@ -515,19 +514,19 @@ export default function DeviceDetailScreen() {
                 }
               }}
               placeholder="请输入设备名称"
-              placeholderTextColor={theme.colors.textSecondary}
+              placeholderTextColor={isDark ? '#A1A1A1' : '#999999'}
               maxLength={20}
               autoFocus
               editable={!isSubmitting}
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={[styles.modalBtn, styles.modalBtnCancel]}
+                style={[styles.modalBtn, isDark ? darkStyles.modalBtnCancel : styles.modalBtnCancel]}
                 onPress={handleCancelRename}
                 activeOpacity={0.7}
                 disabled={isSubmitting}
               >
-                <Text style={styles.modalBtnCancelText}>取消</Text>
+                <Text style={isDark ? darkStyles.modalBtnCancelText : styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, styles.modalBtnConfirm, isSubmitting && styles.modalBtnDisabled]}
@@ -538,7 +537,7 @@ export default function DeviceDetailScreen() {
                 {isSubmitting ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={styles.modalBtnConfirmText}>保存</Text>
+                  <Text style={isDark ? darkStyles.modalBtnConfirmText : styles.modalBtnConfirmText}>保存</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -554,29 +553,29 @@ export default function DeviceDetailScreen() {
         onRequestClose={handleUnbindCancel}
       >
         <TouchableOpacity
-          style={styles.modalOverlay}
+          style={isDark ? darkStyles.modalOverlay : styles.modalOverlay}
           activeOpacity={1}
           onPress={handleUnbindCancel}
         >
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>确定要解绑吗？</Text>
-            <Text style={styles.modalDesc}>
+          <View style={isDark ? darkStyles.modalContent : styles.modalContent}>
+            <Text style={isDark ? darkStyles.modalTitle : styles.modalTitle}>确定要解绑吗？</Text>
+            <Text style={isDark ? darkStyles.modalDesc : styles.modalDesc}>
               解绑后小智将无法正常使用，相关数据也会丢失。
             </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={[styles.modalBtn, styles.modalBtnCancel]}
+                style={[styles.modalBtn, isDark ? darkStyles.modalBtnCancel : styles.modalBtnCancel]}
                 onPress={handleUnbindCancel}
                 activeOpacity={0.7}
               >
-                <Text style={styles.modalBtnCancelText}>取消</Text>
+                <Text style={isDark ? darkStyles.modalBtnCancelText : styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, styles.modalBtnDanger]}
                 onPress={handleUnbindConfirm}
                 activeOpacity={0.7}
               >
-                <Text style={styles.modalBtnDangerText}>继续</Text>
+                <Text style={isDark ? darkStyles.modalBtnDangerText : styles.modalBtnDangerText}>继续</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -592,35 +591,35 @@ export default function DeviceDetailScreen() {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
+          style={isDark ? darkStyles.modalOverlay : styles.modalOverlay}
         >
           <TouchableOpacity
             style={styles.modalOverlayBackdrop}
             activeOpacity={1}
             onPress={handleUnbindCancel}
           />
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>请输入设备名称</Text>
-            <Text style={styles.modalDesc}>
+          <View style={isDark ? darkStyles.modalContent : styles.modalContent}>
+            <Text style={isDark ? darkStyles.modalTitle : styles.modalTitle}>请输入设备名称</Text>
+            <Text style={isDark ? darkStyles.modalDesc : styles.modalDesc}>
               请输入 "{deviceName}" 以确认解绑
             </Text>
             <TextInput
-              style={styles.modalInput}
+              style={isDark ? darkStyles.modalInput : styles.modalInput}
               value={unbindNameInput}
               onChangeText={setUnbindNameInput}
               placeholder="请输入设备名称"
-              placeholderTextColor={theme.colors.textSecondary}
+              placeholderTextColor={isDark ? '#A1A1A1' : '#999999'}
               autoFocus
               editable={!isSubmitting}
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={[styles.modalBtn, styles.modalBtnCancel]}
+                style={[styles.modalBtn, isDark ? darkStyles.modalBtnCancel : styles.modalBtnCancel]}
                 onPress={handleUnbindCancel}
                 activeOpacity={0.7}
                 disabled={isSubmitting}
               >
-                <Text style={styles.modalBtnCancelText}>取消</Text>
+                <Text style={isDark ? darkStyles.modalBtnCancelText : styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, styles.modalBtnDanger, isSubmitting && styles.modalBtnDisabled]}
@@ -631,7 +630,7 @@ export default function DeviceDetailScreen() {
                 {isSubmitting ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={styles.modalBtnDangerText}>下一步</Text>
+                  <Text style={isDark ? darkStyles.modalBtnDangerText : styles.modalBtnDangerText}>下一步</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -648,24 +647,24 @@ export default function DeviceDetailScreen() {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
+          style={isDark ? darkStyles.modalOverlay : styles.modalOverlay}
         >
           <TouchableOpacity
             style={styles.modalOverlayBackdrop}
             activeOpacity={1}
             onPress={handleUnbindCancel}
           />
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>请输入验证码</Text>
-            <Text style={styles.modalDesc}>
+          <View style={isDark ? darkStyles.modalContent : styles.modalContent}>
+            <Text style={isDark ? darkStyles.modalTitle : styles.modalTitle}>请输入验证码</Text>
+            <Text style={isDark ? darkStyles.modalDesc : styles.modalDesc}>
               验证码已发送，请输入 0000 完成解绑
             </Text>
             <TextInput
-              style={styles.modalInput}
+              style={isDark ? darkStyles.modalInput : styles.modalInput}
               value={unbindCode}
               onChangeText={setUnbindCode}
               placeholder="请输入验证码"
-              placeholderTextColor={theme.colors.textSecondary}
+              placeholderTextColor={isDark ? '#A1A1A1' : '#999999'}
               keyboardType="number-pad"
               maxLength={4}
               autoFocus
@@ -673,12 +672,12 @@ export default function DeviceDetailScreen() {
             />
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={[styles.modalBtn, styles.modalBtnCancel]}
+                style={[styles.modalBtn, isDark ? darkStyles.modalBtnCancel : styles.modalBtnCancel]}
                 onPress={handleUnbindCancel}
                 activeOpacity={0.7}
                 disabled={isSubmitting}
               >
-                <Text style={styles.modalBtnCancelText}>取消</Text>
+                <Text style={isDark ? darkStyles.modalBtnCancelText : styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, styles.modalBtnDanger, isSubmitting && styles.modalBtnDisabled]}
@@ -689,7 +688,7 @@ export default function DeviceDetailScreen() {
                 {isSubmitting ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={styles.modalBtnDangerText}>确认解绑</Text>
+                  <Text style={isDark ? darkStyles.modalBtnDangerText : styles.modalBtnDangerText}>确认解绑</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -705,29 +704,29 @@ export default function DeviceDetailScreen() {
         onRequestClose={handleRebootCancel}
       >
         <TouchableOpacity
-          style={styles.modalOverlay}
+          style={isDark ? darkStyles.modalOverlay : styles.modalOverlay}
           activeOpacity={1}
           onPress={handleRebootCancel}
         >
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>重启设备</Text>
-            <Text style={styles.modalDesc}>
+          <View style={isDark ? darkStyles.modalContent : styles.modalContent}>
+            <Text style={isDark ? darkStyles.modalTitle : styles.modalTitle}>重启设备</Text>
+            <Text style={isDark ? darkStyles.modalDesc : styles.modalDesc}>
               确定要重启小智吗？{'\n'}重启期间设备将暂时离线。
             </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={[styles.modalBtn, styles.modalBtnCancel]}
+                style={[styles.modalBtn, isDark ? darkStyles.modalBtnCancel : styles.modalBtnCancel]}
                 onPress={handleRebootCancel}
                 activeOpacity={0.7}
               >
-                <Text style={styles.modalBtnCancelText}>取消</Text>
+                <Text style={isDark ? darkStyles.modalBtnCancelText : styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, styles.modalBtnConfirm]}
                 onPress={handleRebootConfirm}
                 activeOpacity={0.7}
               >
-                <Text style={styles.modalBtnConfirmText}>确认重启</Text>
+                <Text style={isDark ? darkStyles.modalBtnConfirmText : styles.modalBtnConfirmText}>确认重启</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -742,14 +741,14 @@ export default function DeviceDetailScreen() {
         onRequestClose={() => {}}
       >
         <TouchableOpacity
-          style={styles.modalOverlay}
+          style={isDark ? darkStyles.modalOverlay : styles.modalOverlay}
           activeOpacity={1}
           onPress={() => {}}
         >
-          <View style={[styles.modalContent, styles.rebootModalContent]}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={[styles.modalTitle, { marginTop: 16 }]}>正在重启设备...</Text>
-            <Text style={styles.modalDesc}>请稍候，约需 30 秒</Text>
+          <View style={[isDark ? darkStyles.modalContent : styles.modalContent, styles.rebootModalContent]}>
+            <ActivityIndicator size="large" color="#2563eb" />
+            <Text style={[isDark ? darkStyles.modalTitle : styles.modalTitle, { marginTop: 16 }]}>正在重启设备...</Text>
+            <Text style={isDark ? darkStyles.modalDesc : styles.modalDesc}>请稍候，约需 30 秒</Text>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -757,10 +756,168 @@ export default function DeviceDetailScreen() {
   );
 }
 
+// 深色模式样式
+const darkStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#121212',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#1E1E1E',
+    borderBottomWidth: 1,
+    borderBottomColor: '#333333',
+  },
+  backIcon: {
+    fontSize: 24,
+    color: '#F1F1F1',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#F1F1F1',
+  },
+  statusText: {
+    fontSize: 14,
+    color: '#A1A1A1',
+  },
+  deviceName: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#F1F1F1',
+  },
+  batteryLabel: {
+    fontSize: 13,
+    color: '#A1A1A1',
+    marginBottom: 8,
+  },
+  batteryBarLarge: {
+    height: 12,
+    backgroundColor: '#333333',
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  batteryPercent: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#F1F1F1',
+  },
+  batteryRemaining: {
+    fontSize: 13,
+    color: '#A1A1A1',
+  },
+  metaText: {
+    fontSize: 13,
+    color: '#A1A1A1',
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#A1A1A1',
+    marginBottom: 8,
+  },
+  infoRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#333333',
+  },
+  infoLabel: {
+    fontSize: 15,
+    color: '#F1F1F1',
+  },
+  infoValue: {
+    fontSize: 14,
+    color: '#A1A1A1',
+    maxWidth: 180,
+  },
+  actionItemBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#333333',
+  },
+  actionItemText: {
+    fontSize: 15,
+    color: '#F1F1F1',
+  },
+  actionItemArrow: {
+    fontSize: 20,
+    color: '#A1A1A1',
+  },
+  unbindButton: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    backgroundColor: '#1E1E1E',
+    borderRadius: 12,
+  },
+  unbindText: {
+    fontSize: 15,
+    color: '#EF5350',
+    fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: '#1E1E1E',
+    borderRadius: 16,
+    padding: 20,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#F1F1F1',
+    marginBottom: 8,
+  },
+  modalDesc: {
+    fontSize: 14,
+    color: '#A1A1A1',
+    marginBottom: 20,
+    lineHeight: 20,
+  },
+  modalInput: {
+    backgroundColor: '#121212',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: '#F1F1F1',
+    borderWidth: 1,
+    borderColor: '#333333',
+    marginBottom: 20,
+  },
+  modalBtnCancel: {
+    backgroundColor: '#121212',
+  },
+  modalBtnCancelText: {
+    fontSize: 15,
+    color: '#F1F1F1',
+    fontWeight: '500',
+  },
+  modalBtnConfirmText: {
+    fontSize: 15,
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  modalBtnDangerText: {
+    fontSize: 15,
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+});
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: '#ffffff',
   },
 
   // 顶部导航
@@ -768,11 +925,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    backgroundColor: theme.colors.cardBg,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#ffffff',
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: '#e5e5e5',
   },
   backBtn: {
     width: 40,
@@ -782,12 +939,12 @@ const styles = StyleSheet.create({
   },
   backIcon: {
     fontSize: 24,
-    color: theme.colors.text,
+    color: '#1a1a1a',
   },
   headerTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: theme.colors.text,
+    color: '#1a1a1a',
   },
   headerRight: {
     width: 40,
@@ -798,52 +955,52 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: theme.spacing.md,
+    padding: 16,
   },
 
   // 设备状态卡片
   statusCard: {
-    padding: theme.spacing.lg,
+    padding: 20,
   },
   statusHeader: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: 20,
   },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.sm,
+    marginBottom: 8,
   },
   statusDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    marginRight: theme.spacing.sm,
+    marginRight: 8,
   },
   statusText: {
     fontSize: 14,
-    color: theme.colors.textSecondary,
+    color: '#666666',
   },
   deviceName: {
     fontSize: 24,
     fontWeight: '700',
-    color: theme.colors.text,
+    color: '#1a1a1a',
   },
 
   // 电量
   batterySection: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: 20,
   },
   batteryLabel: {
     fontSize: 13,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.sm,
+    color: '#666666',
+    marginBottom: 8,
   },
   batteryBarLarge: {
     height: 12,
-    backgroundColor: theme.colors.border,
+    backgroundColor: '#e5e5e5',
     borderRadius: 6,
     overflow: 'hidden',
-    marginBottom: theme.spacing.sm,
+    marginBottom: 8,
   },
   batteryFillLarge: {
     height: '100%',
@@ -857,17 +1014,17 @@ const styles = StyleSheet.create({
   batteryPercent: {
     fontSize: 28,
     fontWeight: '700',
-    color: theme.colors.text,
+    color: '#1a1a1a',
   },
   batteryRemaining: {
     fontSize: 13,
-    color: theme.colors.textSecondary,
+    color: '#666666',
   },
 
   // 连接状态
   metaRow: {
     flexDirection: 'row',
-    gap: theme.spacing.lg,
+    gap: 16,
   },
   metaItem: {
     flexDirection: 'row',
@@ -879,18 +1036,18 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 13,
-    color: theme.colors.textSecondary,
+    color: '#666666',
   },
 
   // 区块
   section: {
-    marginTop: theme.spacing.lg,
+    marginTop: 16,
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.sm,
+    color: '#666666',
+    marginBottom: 8,
   },
 
   // 设备信息
@@ -902,31 +1059,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   infoRowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: '#e5e5e5',
   },
   infoLabel: {
     fontSize: 15,
-    color: theme.colors.text,
+    color: '#1a1a1a',
   },
   infoRight: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
     justifyContent: 'flex-end',
-    marginLeft: theme.spacing.md,
+    marginLeft: 12,
   },
   infoValue: {
     fontSize: 14,
-    color: theme.colors.textSecondary,
+    color: '#666666',
     maxWidth: 180,
   },
   infoAction: {
-    marginLeft: theme.spacing.sm,
+    marginLeft: 8,
     padding: 4,
   },
   infoActionText: {
@@ -942,12 +1099,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   actionItemBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: '#e5e5e5',
   },
   actionItemLeft: {
     flexDirection: 'row',
@@ -956,22 +1113,22 @@ const styles = StyleSheet.create({
   },
   actionItemIcon: {
     fontSize: 20,
-    marginRight: theme.spacing.md,
+    marginRight: 12,
   },
   actionItemText: {
     fontSize: 15,
-    color: theme.colors.text,
+    color: '#1a1a1a',
   },
   actionItemArrow: {
     fontSize: 20,
-    color: theme.colors.textSecondary,
+    color: '#666666',
   },
   updateBadge: {
-    backgroundColor: theme.colors.danger,
+    backgroundColor: '#FF4D4F',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
-    marginLeft: theme.spacing.sm,
+    marginLeft: 8,
   },
   updateBadgeText: {
     fontSize: 10,
@@ -979,25 +1136,25 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   updateResult: {
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.md,
-    backgroundColor: theme.colors.highlight,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    backgroundColor: '#FFF8F0',
   },
   updateResultText: {
     fontSize: 13,
-    color: theme.colors.primary,
+    color: '#FF8C42',
   },
 
   // 解绑
   unbindButton: {
     alignItems: 'center',
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.cardBg,
-    borderRadius: theme.borderRadius.medium,
+    paddingVertical: 16,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
   },
   unbindText: {
     fontSize: 15,
-    color: theme.colors.danger,
+    color: '#FF4D4F',
     fontWeight: '600',
   },
 
@@ -1011,7 +1168,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 16,
   },
   modalOverlayBackdrop: {
     ...StyleSheet.absoluteFill,
@@ -1020,9 +1177,9 @@ const styles = StyleSheet.create({
   modalContent: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: theme.colors.cardBg,
-    borderRadius: theme.borderRadius.large,
-    padding: theme.spacing.lg,
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 20,
   },
   rebootModalContent: {
     alignItems: 'center',
@@ -1030,47 +1187,47 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: theme.colors.text,
-    marginBottom: theme.spacing.sm,
+    color: '#1a1a1a',
+    marginBottom: 8,
   },
   modalDesc: {
     fontSize: 14,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.lg,
+    color: '#666666',
+    marginBottom: 20,
     lineHeight: 20,
   },
   modalInput: {
-    backgroundColor: theme.colors.background,
-    borderRadius: theme.borderRadius.small,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     fontSize: 15,
-    color: theme.colors.text,
+    color: '#1a1a1a',
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: theme.spacing.lg,
+    borderColor: '#e5e5e5',
+    marginBottom: 20,
   },
   modalActions: {
     flexDirection: 'row',
-    gap: theme.spacing.sm,
+    gap: 8,
   },
   modalBtn: {
     flex: 1,
     height: 44,
-    borderRadius: theme.borderRadius.medium,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalBtnCancel: {
-    backgroundColor: theme.colors.background,
+    backgroundColor: '#f5f5f5',
   },
   modalBtnCancelText: {
     fontSize: 15,
-    color: theme.colors.text,
+    color: '#1a1a1a',
     fontWeight: '500',
   },
   modalBtnConfirm: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: '#2563eb',
   },
   modalBtnDisabled: {
     opacity: 0.6,
@@ -1081,7 +1238,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   modalBtnDanger: {
-    backgroundColor: theme.colors.danger,
+    backgroundColor: '#FF4D4F',
   },
   modalBtnDangerText: {
     fontSize: 15,
@@ -1089,3 +1246,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+export { DeviceDetailScreen };

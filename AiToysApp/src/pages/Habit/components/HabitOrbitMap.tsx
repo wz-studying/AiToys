@@ -134,13 +134,13 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
               toValue: 0.78,
               duration: 1000,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: !isWeb,
             }),
             Animated.timing(scaleAnim, {
               toValue: 1.1,
               duration: 1000,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: !isWeb,
             }),
           ]),
           Animated.parallel([
@@ -148,13 +148,13 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
               toValue: 0.55,
               duration: 1000,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: !isWeb,
             }),
             Animated.timing(scaleAnim, {
               toValue: 1,
               duration: 1000,
               easing: Easing.inOut(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: !isWeb,
             }),
           ]),
         ]),
@@ -178,7 +178,7 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
       toValue: isActive ? 1.15 : 1,
       duration: 200,
       easing: Easing.out(Easing.ease),
-      useNativeDriver: true,
+      useNativeDriver: !isWeb,
     }).start();
   }, [isActive, hoverAnim]);
 
@@ -197,7 +197,7 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
       toValue: 1.15,
       duration: 200,
       easing: Easing.out(Easing.ease),
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   };
 
@@ -208,7 +208,7 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
         toValue: 1,
         duration: 200,
         easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start();
     }
   };
@@ -297,7 +297,7 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
               toValue: 1.15,
               duration: 200,
               easing: Easing.out(Easing.ease),
-              useNativeDriver: true,
+              useNativeDriver: Platform.OS !== 'web',
             }).start();
           },
           onMouseLeave: () => {
@@ -306,7 +306,7 @@ function PlanetDot({ task, colorIndex, isActive, onActivate, onPress }: { task: 
                 toValue: 1,
                 duration: 200,
                 easing: Easing.out(Easing.ease),
-                useNativeDriver: true,
+                useNativeDriver: Platform.OS !== 'web',
               }).start();
             }
           },
@@ -348,13 +348,13 @@ function CenterAvatar({ completed, total }: { completed: number; total: number }
             toValue: 0.68,
             duration: 1450,
             easing: Easing.inOut(Easing.ease),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(scaleAnim, {
             toValue: 1.06,
             duration: 1450,
             easing: Easing.inOut(Easing.ease),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
         Animated.parallel([
@@ -362,13 +362,13 @@ function CenterAvatar({ completed, total }: { completed: number; total: number }
             toValue: 0.5,
             duration: 1450,
             easing: Easing.inOut(Easing.ease),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(scaleAnim, {
             toValue: 1,
             duration: 1450,
             easing: Easing.inOut(Easing.ease),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
       ]),

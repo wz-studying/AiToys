@@ -102,7 +102,7 @@ const playSwitchAnimation = useCallback(
     Animated.timing(slideAnim, {
       toValue: 1,
       duration: 380,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start(() => {
       // 短暂停留展示"切换中"
       setTimeout(() => {
@@ -111,7 +111,7 @@ const playSwitchAnimation = useCallback(
         Animated.timing(slideAnim, {
           toValue: -1,
           duration: 280,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }).start(() => {
           setSwitching(false);
           slideAnim.setValue(0);
@@ -588,7 +588,7 @@ function SwipeableAccountRow({
   useEffect(() => {
     Animated.spring(translateX, {
       toValue: isExpanded ? -ACTION_WIDTH : 0,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
       bounciness: 4,
     }).start();
   }, [isExpanded, translateX]);
@@ -618,7 +618,7 @@ function SwipeableAccountRow({
           draggingRef.current = false;
           Animated.spring(translateX, {
             toValue: isExpanded ? -ACTION_WIDTH : 0,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }).start();
           return;
         }

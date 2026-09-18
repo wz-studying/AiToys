@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   Animated,
   Easing,
+  Platform,
 } from 'react-native';
 
 interface CheckInConfirmModalProps {
@@ -46,12 +47,12 @@ export function CheckInConfirmModal({
           toValue: 1,
           friction: 6,
           tension: 100,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(opacityAnim, {
           toValue: 1,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]).start(() => {
         // 飘字动画
@@ -61,7 +62,7 @@ export function CheckInConfirmModal({
               toValue: 1,
               duration: 1200,
               easing: Easing.out(Easing.quad),
-              useNativeDriver: true,
+              useNativeDriver: Platform.OS !== 'web',
             }),
           ]),
           { iterations: 1 }

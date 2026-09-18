@@ -11,7 +11,7 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import { theme } from '@/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type PaddingSize = 'small' | 'medium' | 'large';
 
@@ -35,14 +35,14 @@ export function Card({
   style,
   onPress,
   padding = 'medium',
-  background = theme.colors.cardBg,
   elevated = true,
 }: CardProps) {
+  const theme = useTheme();
   const paddingValue = paddingMap[padding];
 
   const cardStyle: ViewStyle = {
-    backgroundColor: background,
-    borderRadius: theme.borderRadius.medium,
+    backgroundColor: theme.surface,
+    borderRadius: 12,
     padding: paddingValue,
     ...(elevated && styles.elevated),
   };
@@ -64,9 +64,9 @@ export function Card({
 
 const styles = StyleSheet.create({
   elevated: {
-    shadowColor: theme.colors.shadow,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
   },

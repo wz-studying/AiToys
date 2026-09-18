@@ -14,7 +14,7 @@
 
 import React, { useRef } from 'react';
 import { Tabs } from 'expo-router';
-import { Text, View, Animated } from 'react-native';
+import { Text, View, Animated, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const TAB_ACTIVE = '#7DD3FC';
@@ -40,12 +40,12 @@ function TabIcon({
         toValue: focused ? 1 : 0.85,
         friction: 8,
         tension: 100,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(opacityAnim, {
         toValue: focused ? 1 : 0.7,
         duration: 150,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
   }, [focused, scaleAnim, opacityAnim]);

@@ -18,6 +18,7 @@ import {
   Animated,
   Easing,
   TouchableOpacity,
+  Platform,
 } from 'react-native';
 import { useSyncStore } from '@/store/useSyncStore';
 import { palette, spacing, fontSize, fontWeight, radius } from '@/styles/designTokens';
@@ -39,7 +40,7 @@ export function SyncBanner() {
       toValue: visible ? 0 : -60,
       duration: 240,
       easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
     if (visible) lastShownAt.current = Date.now();
   }, [visible, slideAnim]);
@@ -52,7 +53,7 @@ export function SyncBanner() {
           toValue: 1,
           duration: 1000,
           easing: Easing.linear,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       );
       loop.start();

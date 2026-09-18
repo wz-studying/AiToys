@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { View, Animated, StyleSheet, ViewStyle, StyleProp } from 'react-native';
+import { View, Animated, StyleSheet, ViewStyle, StyleProp, Platform } from 'react-native';
 import { theme } from '@/theme';
 
 interface SkeletonProps {
@@ -31,12 +31,12 @@ export function Skeleton({
         Animated.timing(opacity, {
           toValue: 0.7,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(opacity, {
           toValue: 0.3,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ])
     );

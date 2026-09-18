@@ -1,13 +1,20 @@
 /**
  * SettingThemePage.js - 主题设置页面（适配重构后的 ThemeContext）
  *
- * 功能：
- * 1. 单选选择主题模式（system / light / dark）
- * 2. autoTimeSwitch 开关 + 自定义深色 / 浅色开始小时
- * 3. 主题预览（实时响应 effectiveTheme 变化）
- * 4. 恢复默认按钮
+ * @deprecated 自 2026-08-17 起不再使用，仅作为历史存档保留，请勿引用。
+ * 当前生效的主题设置页为：
+ *   - src/app/ThemeSettings.tsx            (expo-router 页面)
+ *   - src/components/ThemeSettingScreen.tsx (Stack 页面)
  *
- * 所有样式、页面背景、文字颜色全部消费 useTheme().theme / effectiveTheme，
+ * 本文件未删除原因：保留本地备份以防回滚需求，请勿在路由中引用。
+ * 文件内仍可独立创建 ThemeProvider 形成孤岛子树，但与 _layout.tsx 包裹的
+ * 全局 ThemeProvider 完全脱节，状态无法跨页面同步。
+ *
+ * 统一导入入口改为：
+ *   import { useTheme, useThemeColors } from '@/hooks/use-theme';
+ *
+ * @deprecated 2026-08-17
+ */
  * 禁止直接读取 themeConfig.mode 做样式判断。
  *
  * ============================================================
