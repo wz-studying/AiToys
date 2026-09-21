@@ -1,4 +1,4 @@
-/**
+﻿/**
  * EmotionHistoryItem
  *
  * 单条情绪历史记录

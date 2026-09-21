@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AI 对话列表页
  *
  * 路由：/chat  （由 app/(tabs)/chat 与 app/chat/index 转发）

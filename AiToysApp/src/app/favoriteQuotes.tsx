@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FavoriteQuotesPage - 童言无忌收藏夹
  *
  * 路由：/favorite-quotes

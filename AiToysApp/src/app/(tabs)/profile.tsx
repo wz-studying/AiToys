@@ -149,10 +149,10 @@ function FamilyCard() {
   const statusLabel = !isOnline ? '休息中' : battery <= 20 ? '有点困了' : '精神饱满';
 
   const entries: QuickEntry[] = [
-    { id: 'profile', emoji: '👶', label: '儿童档案', color: '#4FC3F7', onPress: () => router.push('/child/detail' as any) },
+    { id: 'profile', emoji: '👶', label: '儿童档案', color: '#4FC3F7', onPress: () => router.push('/children/profile' as any) },
     { id: 'device', emoji: '⚙️', label: '设备设置', color: '#BA68C8', onPress: () => router.push('/device_detail/detail' as any) },
     { id: 'chat', emoji: '💬', label: '消息中心', color: '#FF8A65', onPress: () => router.push('/chat' as any) },
-    { id: 'report', emoji: '📊', label: '成长周报', color: '#AED581', onPress: () => router.push('/report' as any) },
+    { id: 'report', emoji: '📊', label: '成长周报', color: '#AED581', onPress: () => router.push('/reports/weekly' as any) },
   ];
 
   return (
@@ -721,7 +721,7 @@ function AllSettingsButton() {
   const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handlePress = useCallback(() => {
-    router.push('/SettingPage');
+    router.push('/settingPage' as any);
   }, [router]);
 
   return (

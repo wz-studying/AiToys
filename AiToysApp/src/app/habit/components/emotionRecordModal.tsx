@@ -1,4 +1,4 @@
-/**
+﻿/**
  * EmotionRecordModal
  *
  * 情绪记录弹窗

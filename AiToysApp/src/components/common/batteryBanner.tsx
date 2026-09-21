@@ -1,4 +1,4 @@
-/**
+﻿/**
  * BatteryBanner
  *
  * 设备电量 Banner — 实时显示小智在线状态 + 电量

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 微信授权确认页
  *
  * 路由: /WechatAuthorize
@@ -49,12 +49,12 @@ export default function WechatAuthorizePage() {
       const skipped = useBindingStore.getState().skippedBinding;
       // 有设备或已跳过绑定 → 完整首页；否则 → BindGuide
       if (devices.length > 0 || skipped) {
-        router.replace('/(tabs)');
+        router.replace('/(tabs)' as any);
       } else {
-        router.replace('/BindGuide');
+        router.replace('/bindGuide' as any);
       }
     } catch {
-      router.replace('/BindGuide');
+      router.replace('/bindGuide' as any);
     }
   }, [fetchDevices, router]);
 
@@ -92,7 +92,7 @@ export default function WechatAuthorizePage() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backBtn}
-          onPress={() => router.back()}
+          onPress={() => router.back() as any}
           hitSlop={10}
         >
           <Text style={styles.backArrow}>‹</Text>
@@ -158,7 +158,7 @@ export default function WechatAuthorizePage() {
         {/* 取消 */}
         <TouchableOpacity
           style={styles.cancelBtn}
-          onPress={() => router.back()}
+          onPress={() => router.back() as any}
           disabled={loading}
         >
           <Text style={styles.cancelText}>暂不使用</Text>

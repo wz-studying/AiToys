@@ -46,7 +46,7 @@ export default function SettingsPage() {
       try {
         await logout();
         toastSuccess('已退出登录');
-        router.replace('/');
+        router.replace('/' as any);
       } catch (err) {
         console.error('[Settings] logout error:', err);
       }
@@ -80,7 +80,7 @@ export default function SettingsPage() {
           <SettingsRow
             title="未成年人模式"
             arrow
-            onPress={() => router.push('/MinorMode')}
+            onPress={() => router.push('/minorMode' as any)}
           />
         </View>
 
@@ -107,13 +107,13 @@ export default function SettingsPage() {
           <SettingsRow
             title="设备管理"
             arrow
-            onPress={() => router.push('/devices')}
+            onPress={() => router.push('/devices' as any)}
           />
           <View style={styles.divider} />
           <SettingsRow
             title="推送通知权限"
             arrow
-            onPress={() => router.push('/PushNotification')}
+            onPress={() => router.push('/pushNotification' as any)}
           />
         </View>
 
@@ -181,7 +181,7 @@ export default function SettingsPage() {
           <TouchableOpacity
             style={styles.row}
             activeOpacity={0.7}
-            onPress={() => router.push('/deleteAccount')}
+            onPress={() => router.push('/deleteAccount' as any)}
           >
             <Text style={styles.rowTitle}>⏻  账号注销</Text>
             <Text style={styles.rowArrow}>›</Text>
@@ -190,7 +190,7 @@ export default function SettingsPage() {
           <SettingsRow
             title="↔  切换账号"
             arrow
-            onPress={() => router.push('/AccountSwitch')}
+            onPress={() => router.push('/accountSwitch' as any)}
           />
         </View>
 

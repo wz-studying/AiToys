@@ -1,4 +1,4 @@
-/**
+﻿/**
  * RedeemConfirmModal - 兑换确认弹窗
  */
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SyncBanner 同步状态条
  *
  * 顶部胶囊条，根据 SyncStore.status 显示不同状态：

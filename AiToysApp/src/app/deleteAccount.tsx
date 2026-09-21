@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 注销账号页（独立全屏页面，绕开 Modal 的闪退问题）
  *
  * 路由: /DeleteAccount
@@ -142,7 +142,7 @@ export default function DeleteAccountPage() {
         setStep('done');
         setTimeout(() => {
           try {
-            router.replace('/');
+            router.replace('/' as any);
           } catch (navErr) {
             console.warn('[DeleteAccountPage] router.replace failed:', navErr);
           }

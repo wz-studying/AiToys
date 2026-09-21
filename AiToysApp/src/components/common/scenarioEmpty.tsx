@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ScenarioEmpty — 增强版场景化空状态
  *
  * 与老 EmptyState 并存，不破坏现有调用。
@@ -14,7 +14,7 @@
  *     title="还没有绑定设备"
  *     description="扫描包装盒上的二维码，绑定你的AI玩具吧"
  *     actionText="立即绑定"
- *     onAction={() => router.push('/devices/bind')}
+ *     onAction={() => router.push('/devices/bind' as any)}
  *   />
  */
 

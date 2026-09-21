@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ProgressRing - 圆形进度环
  *
  * 纯 RN View 实现（不依赖 react-native-svg / reanimated）

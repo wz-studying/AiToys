@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AnimatedProgressRing
  *
  * 带动画的进度环（打卡完成时触发）

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 儿童选择页面
  * 用于选择当前操作的儿童（绑定到设备的儿童、查看的儿童数据等）
  */
@@ -105,7 +105,7 @@ export default function ChildSelectPage() {
         <Text style={styles.headerTitle}>选择儿童</Text>
         <TouchableOpacity
           style={styles.headerAction}
-          onPress={() => router.push('/ChildManage')}
+          onPress={() => router.push('/childManage' as any)}
         >
           <Text style={styles.headerActionText}>管理</Text>
         </TouchableOpacity>
@@ -128,7 +128,7 @@ export default function ChildSelectPage() {
             <Text style={styles.hint}>请先到儿童管理中添加儿童档案</Text>
             <TouchableOpacity
               style={styles.addButton}
-              onPress={() => router.push('/ChildManage')}
+              onPress={() => router.push('/childManage' as any)}
             >
               <Text style={styles.addButtonText}>前往添加</Text>
             </TouchableOpacity>

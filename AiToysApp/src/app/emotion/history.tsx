@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 情绪历史记录页
  * - 顶部导航：返回 + 标题 + 右上"记录"快捷入口
  * - 列表：从 emotionStore.getHistory 读取该儿童全部历史
@@ -162,7 +162,7 @@ export default function EmotionHistoryPage() {
         <Text style={styles.headerTitle}>情绪记录</Text>
         <TouchableOpacity
           style={styles.headerAction}
-          onPress={() => router.push('/emotion')}
+          onPress={() => router.push('/emotion' as any)}
         >
           <Text style={styles.headerActionText}>记录</Text>
         </TouchableOpacity>
@@ -180,7 +180,7 @@ export default function EmotionHistoryPage() {
             title="还没有情绪记录"
             description="今晚陪孩子一起记录今天的情绪吧"
             actionText="去记录"
-            onAction={() => router.push('/emotion')}
+            onAction={() => router.push('/emotion' as any)}
           />
         </View>
       ) : (

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 成长档案 - 展示孩子的成长历程、里程碑和精选时刻
  *
  * 页面结构：
@@ -116,7 +116,7 @@ function ChildInfoCard({ child }: { child: any }) {
         </View>
         <TouchableOpacity
           style={styles.editBtn}
-          onPress={() => router.push('/children/profile')}
+          onPress={() => router.push('/children/profile' as any)}
         >
           <Text style={styles.editBtnText}>编辑</Text>
         </TouchableOpacity>
@@ -429,7 +429,7 @@ export default function GrowthProfilePage() {
 
         <FeaturedDialoguesCard
           dialogues={featuredDialogues}
-          onPress={(id) => router.push(`/chat/session/${id}`)}
+          onPress={(id) => router.push(`/chat/session/${id}` as any)}
         />
 
         <View style={{ height: spacing.xl }} />

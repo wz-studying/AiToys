@@ -1,4 +1,4 @@
-/**
+﻿/**
  * FloatingScoreContext
  *
  * 全局积分飘字动画系统

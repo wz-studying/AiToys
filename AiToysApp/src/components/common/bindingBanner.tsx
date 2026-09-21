@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 绑定提示条 - 已跳过绑定的用户进入完整首页后显示
  *
  * 顶部固定显示，带动画滑入。
@@ -60,7 +60,7 @@ export function BindingBanner() {
 
   const handleBindNow = () => {
     handleDismiss();
-    router.push('/devices/bind');
+    router.push('/devices/bind' as any);
   };
 
   const topInset = Platform.OS === 'ios' ? 44 : (StatusBar.currentHeight ?? 24);

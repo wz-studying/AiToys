@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DeviceRefreshHost
  *
  * 监听 AppState 变化，App 从后台切回前台时自动刷新设备状态。

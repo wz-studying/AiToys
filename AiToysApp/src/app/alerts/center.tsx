@@ -252,7 +252,7 @@ export default function MessageCenterPage() {
 
   const handleMessagePress = useCallback((alert: AlertListItem) => {
     markRead(alert.id);
-    router.push(`/alerts/${alert.id}`);
+    router.push(`/alerts/${alert.id}` as any);
   }, [markRead, router]);
 
   const renderItem = ({ item }: { item: AlertListItem }) => (

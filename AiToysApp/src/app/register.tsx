@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 注册页
  *  - 用户名 / 邮箱 / 密码 / 确认密码 必填，昵称 / 手机号 选填
  *  - 失焦实时校验 + 表单下方内联错误提示
@@ -208,7 +208,7 @@ export default function RegisterPage() {
     if (ok) {
       alert.show(REGISTER_PAGE.successTitle, REGISTER_PAGE.successMsg, [
         { text: '取消', style: 'cancel' },
-        { text: REGISTER_PAGE.goLogin, onPress: () => router.replace('/Login') },
+        { text: REGISTER_PAGE.goLogin, onPress: () => router.replace('/login' as any) },
       ]);
     } else {
       const errMsg = useAuthStore.getState().error;
@@ -458,7 +458,7 @@ export default function RegisterPage() {
             <View style={styles.footer}>
               <Text style={styles.footerText}>{REGISTER_PAGE.noAccount}</Text>
               <TouchableOpacity
-                onPress={() => router.replace('/Login')}
+                onPress={() => router.replace('/login' as any)}
                 disabled={isLoading}
                 hitSlop={6}
               >

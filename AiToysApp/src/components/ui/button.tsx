@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 统一按钮组件
  *  - variant: primary（主色实心）/ secondary（次色）/ ghost（文字）/ danger（危险）
  *  - size: sm / md / lg

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ProgressRing
  *
  * 极简进度环（不依赖 reanimated / svg）

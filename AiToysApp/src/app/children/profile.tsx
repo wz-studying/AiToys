@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 儿童档案页（查看 + 编辑双模式）
  * 路由：/children/profile?id={childId}
  *

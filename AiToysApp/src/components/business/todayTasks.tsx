@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 今日任务组件 - 首页展示
  *
  * 功能：
@@ -90,7 +90,7 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
       <View style={styles.compactCard}>
         <View style={styles.compactHeader}>
           <Text style={styles.compactTitle}>今日任务</Text>
-          <TouchableOpacity onPress={() => router.push('/habits' as any)}>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/habits' as any)}>
             <Text style={styles.compactMore}>查看全部</Text>
           </TouchableOpacity>
         </View>
@@ -121,7 +121,7 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={styles.compactItem}
-                onPress={() => router.push(`/HabitTask/${item.id}` as any)}
+                onPress={() => router.push(`/habit/task/${item.id}` as any)}
               >
                 <HabitCard
                   task={item}
@@ -173,7 +173,7 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
           <Text style={styles.emptyTitle}>今日任务全部完成！</Text>
           <TouchableOpacity
             style={styles.addBtn}
-            onPress={() => router.push('/HabitTask/create' as any)}
+            onPress={() => router.push('/habit/task/create' as any)}
           >
             <Text style={styles.addBtnText}>添加新任务</Text>
           </TouchableOpacity>
@@ -192,7 +192,7 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
                   ? () => handleCheckIn(item.id)
                   : undefined
               }
-              onPress={() => router.push(`/HabitTask/${item.id}` as any)}
+              onPress={() => router.push(`/habit/task/${item.id}` as any)}
             />
           )}
         />

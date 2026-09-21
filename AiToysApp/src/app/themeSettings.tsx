@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ThemeSettings.tsx - 主题设置页面
  * 适配 ThemeContext.js 重构后的新 API
  */

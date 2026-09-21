@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PressableScale - 带缩放反馈的可点击容器
  *
  * 取代 TouchableOpacity：

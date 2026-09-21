@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SettingPage.tsx - 全部设置页面
  *
  * Phase 2 重构：从 profile.tsx 拆分出的全部设置页面
@@ -39,7 +39,7 @@ function AppearanceSection() {
   const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handleDarkMode = useCallback(() => {
-    router.push('/ThemeSettings');
+    router.push('/themeSettings' as any);
   }, [router]);
 
   return (
@@ -79,7 +79,7 @@ function NotificationSection() {
   const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handleNotice = useCallback(() => {
-    router.push('/PushNotification' as any);
+    router.push('/pushNotification' as any);
   }, [router]);
 
   return (
@@ -134,15 +134,15 @@ function AccountSection() {
   }, [user]);
 
   const handleMinorMode = useCallback(() => {
-    router.push('/MinorMode' as any);
+    router.push('/minorMode' as any);
   }, [router]);
 
   const handleSwitchAccount = useCallback(() => {
-    router.push('/AccountSwitch' as any);
+    router.push('/accountSwitch' as any);
   }, [router]);
 
   const handleChangePassword = useCallback(() => {
-    router.push('/ChangePassword' as any);
+    router.push('/changePassword' as any);
   }, [router]);
 
   const handleLogout = useCallback(() => {
@@ -157,7 +157,7 @@ function AccountSection() {
         try {
           await logout();
           toast.success('已退出登录');
-          router.replace('/Login' as any);
+          router.replace('/login' as any);
         } catch {
           toast.error('退出失败，请重试');
         } finally {
@@ -383,7 +383,7 @@ function DeactivateSection() {
 
   const handlePress = useCallback(() => {
     try {
-      router.push('/DeleteAccount');
+      router.push('/deleteAccount' as any);
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn('[DeactivateSection] navigate failed:', e);
@@ -417,7 +417,7 @@ export default function SettingPage() {
 
       {/* 顶部标题栏 */}
       <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm, backgroundColor: isDark ? '#1A1A1A' : palette.brand }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={8}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back() as any} hitSlop={8}>
           <Text style={styles.backBtnText}>‹</Text>
         </TouchableOpacity>
         <Text style={[styles.topTitle, { color: '#FFFFFF' }]}>⚙️ 全部设置</Text>

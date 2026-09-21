@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 引导绑定页 - 已登录但未绑定设备
  * 温馨引导用户绑定第一个设备，或选择跳过
  */
@@ -27,19 +27,19 @@ export default function BindGuide() {
   // 如果已有设备，直接跳转
   useEffect(() => {
     if (devices.length > 0) {
-      router.replace('/(tabs)');
+      router.replace('/(tabs)' as any);
     }
   }, [devices.length]);
 
   const handleBindDevice = () => {
     // 跳转配网页
-    router.push('/devices/bind');
+    router.push('/devices/bind' as any);
   };
 
   const handleSkip = async () => {
     // 标记跳过绑定，下次登录直接进入完整首页
     await setSkippedBinding(true);
-    router.replace('/(tabs)');
+    router.replace('/(tabs)' as any);
   };
 
   const nickname = user?.nickname || user?.username || '用户';

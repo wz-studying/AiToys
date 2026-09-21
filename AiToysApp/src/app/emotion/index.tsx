@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 情绪记录页面（独立页面入口，与弹窗共用同一数据源 api/emotion）
  */
 
@@ -55,13 +55,13 @@ export default function EmotionRecordPage() {
   }, [selectedEmotion, note, currentChild, router]);
 
   const goHistory = useCallback(() => {
-    router.push('/emotion/history');
+    router.replace('/emotion/history' as any);
   }, [router]);
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back() as any}>
           <Text style={styles.backBtnText}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>情绪记录</Text>

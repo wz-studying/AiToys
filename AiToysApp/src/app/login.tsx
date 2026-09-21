@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 登录页
  * - 用户名 / 邮箱 + 密码登录
  * - 表单下方内联错误提示
@@ -93,7 +93,7 @@ export default function LoginPage() {
           await AsyncStorage.removeItem(REMEMBER_KEY);
         }
       } catch {}
-      router.replace('/(tabs)');
+      router.replace('/(tabs)' as any);
     } else {
       setError(MSG.WrongCredential);
     }
@@ -222,7 +222,7 @@ export default function LoginPage() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => router.push('/ResetPassword')}
+                onPress={() => router.push('/resetPassword' as any)}
                 disabled={isLoading}
               >
                 <Text style={styles.forgotText}>{LOGIN_PAGE.forgetPassword}</Text>
@@ -249,7 +249,7 @@ export default function LoginPage() {
             <View style={styles.footer}>
               <Text style={styles.footerText}>{LOGIN_PAGE.noAccount}</Text>
               <TouchableOpacity
-                onPress={() => router.push('/Register')}
+                onPress={() => router.push('/register' as any)}
                 disabled={isLoading}
                 hitSlop={6}
               >

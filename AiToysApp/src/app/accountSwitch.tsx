@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 切换账号页面
  * - 列出本机登录过的所有账号记录
  * - 点击某个账号：弹出密码输入框，验证通过后切换
@@ -140,7 +140,7 @@ const playSwitchAnimation = useCallback(
       resetAlerts();
       closePasswordModal();
       playSwitchAnimation(() => {
-        router.replace('/(tabs)');
+        router.replace('/(tabs)' as any);
       });
     } else {
       alert.show('切换失败', '密码错误或账号不可用');
@@ -247,7 +247,7 @@ const playSwitchAnimation = useCallback(
       resetAlerts();
       closeAddModal();
       playSwitchAnimation(() => {
-        router.replace('/(tabs)');
+        router.replace('/(tabs)' as any);
       });
     } else {
       alert.show('登录失败', '请检查用户名和密码');

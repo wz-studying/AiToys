@@ -32,7 +32,7 @@ export default function EmptyHomepage() {
   // 跳过绑定后访问 EmptyHomepage，重定向到完整首页
   useEffect(() => {
     if (skippedBinding) {
-      router.replace('/(tabs)');
+      router.replace('/(tabs)' as any);
     }
   }, [skippedBinding, router]);
 
@@ -42,7 +42,7 @@ export default function EmptyHomepage() {
     hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好';
 
   const handleBindDevice = () => {
-    router.push('/devices/bind');
+    router.push('/devices/bind' as any);
   };
 
   const handleSetupHabits = () => {
@@ -52,7 +52,7 @@ export default function EmptyHomepage() {
 
   const handleSkip = async () => {
     await useBindingStore.getState().setSkippedBinding(true);
-    router.replace('/(tabs)');
+    router.replace('/(tabs)' as any);
   };
 
   return (

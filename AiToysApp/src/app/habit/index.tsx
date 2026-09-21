@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 习惯主页面（含三个 Tab）
  *
  * 路由：/habit（来自 app/(tabs)/habits）

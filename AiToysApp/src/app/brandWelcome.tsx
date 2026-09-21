@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 品牌欢迎页 - 未登录用户第一眼看到的页面
  * 目标：清晰传达产品价值，引导用户完成注册/登录
  */
@@ -30,7 +30,7 @@ export default function BrandWelcome() {
     }
     // 记住勾选状态
     await AsyncStorage.setItem('@aitoys_agreed', '1').catch(() => {});
-    router.push('/Login');
+    router.push('/login' as any);
   };
 
   const openUserAgreement = () => {
@@ -85,7 +85,7 @@ export default function BrandWelcome() {
           {/* 微信登录 */}
           <TouchableOpacity
             style={styles.wechatBtn}
-            onPress={() => router.push('/WechatAuthorize')}
+            onPress={() => router.push('/wechatAuthorize' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.wechatBtnText}>微信一键登录</Text>
@@ -94,7 +94,7 @@ export default function BrandWelcome() {
           {/* 次入口 */}
           <TouchableOpacity
             style={styles.secondaryBtn}
-            onPress={() => router.push('/Login')}
+            onPress={() => router.push('/login' as any)}
             activeOpacity={0.7}
           >
             <Text style={styles.secondaryBtnText}>已有账号？去登录</Text>

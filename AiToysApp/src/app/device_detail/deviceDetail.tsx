@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 设备详情页
  *
  * 展示设备完整状态、信息和操作入口，支持设备名称编辑、设备ID复制、
@@ -195,7 +195,7 @@ export default function DeviceDetailScreen() {
   // 重新配网：跳转到配网页
   const handleReconnect = useCallback(() => {
     toast.info('正在跳转配网页面...');
-    router.push('/devices/bind');
+    router.push('/devices/bind' as any);
   }, [router]);
 
   // 重启设备
@@ -260,7 +260,7 @@ export default function DeviceDetailScreen() {
       setUnbindCode('');
       // 短暂延迟让 toast 可见，再跳转
       setTimeout(() => {
-        router.replace('/(tabs)');
+        router.replace('/(tabs)' as any);
       }, 1200);
     } else {
       const errMsg = useDeviceStore.getState().error || '';

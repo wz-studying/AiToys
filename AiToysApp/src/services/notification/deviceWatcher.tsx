@@ -1,4 +1,4 @@
-/**
+﻿/**
  * DeviceWatcher
  *
  * 周期轮询设备状态并写入 useDeviceStore。

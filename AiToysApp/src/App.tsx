@@ -1,4 +1,4 @@
-/**
+﻿/**
  * App - 根组件示例
  *
  * 演示如何：
@@ -230,7 +230,7 @@ function HomeScreen({ navigation }: { navigation: any }) {
       {/* 跳转到设置页面 */}
       <TouchableOpacity
         style={[styles.settingButton, { backgroundColor: theme.colors.primary }]}
-        onPress={() => navigation.navigate('ThemeSettings')}
+        onPress={() => navigation.navigate('themeSettings' as any)}
       >
         <Text style={styles.settingButtonText}>打开主题设置页面</Text>
       </TouchableOpacity>
