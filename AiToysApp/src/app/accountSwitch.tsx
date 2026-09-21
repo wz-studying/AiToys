@@ -140,7 +140,7 @@ const playSwitchAnimation = useCallback(
       resetAlerts();
       closePasswordModal();
       playSwitchAnimation(() => {
-        router.replace('/(tabs)' as any);
+        router.replace('/(tabs)');
       });
     } else {
       alert.show('切换失败', '密码错误或账号不可用');
@@ -247,7 +247,7 @@ const playSwitchAnimation = useCallback(
       resetAlerts();
       closeAddModal();
       playSwitchAnimation(() => {
-        router.replace('/(tabs)' as any);
+        router.replace('/(tabs)');
       });
     } else {
       alert.show('登录失败', '请检查用户名和密码');

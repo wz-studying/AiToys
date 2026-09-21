@@ -116,7 +116,7 @@ function ChildInfoCard({ child }: { child: any }) {
         </View>
         <TouchableOpacity
           style={styles.editBtn}
-          onPress={() => router.push('/children/profile' as any)}
+          onPress={() => router.push('/children/profile')}
         >
           <Text style={styles.editBtnText}>编辑</Text>
         </TouchableOpacity>
@@ -429,7 +429,7 @@ export default function GrowthProfilePage() {
 
         <FeaturedDialoguesCard
           dialogues={featuredDialogues}
-          onPress={(id) => router.push(`/chat/session/${id}` as any)}
+          onPress={(id) => router.push(`/chat/session/${id}`)}
         />
 
         <View style={{ height: spacing.xl }} />

@@ -196,7 +196,7 @@ export default function MonthlyReportPage() {
             title="还没有添加宝贝"
             description="先添加一个孩子，再查看他的成长月报"
             actionText="去添加"
-            onAction={() => router.push('/(tabs)/profile' as any)}
+            onAction={() => router.push('/(tabs)/profile')}
           />
         </View>
       </SafeAreaView>

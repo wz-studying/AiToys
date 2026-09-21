@@ -302,7 +302,7 @@ export default function HabitEdit() {
             if (ok) {
               toast.success('已删除');
               // 跳回习惯主页（列表）
-              router.replace('/habit' as any);
+              router.replace('/habit');
             } else {
               toast.error('删除失败');
             }

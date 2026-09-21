@@ -55,13 +55,13 @@ export default function EmotionRecordPage() {
   }, [selectedEmotion, note, currentChild, router]);
 
   const goHistory = useCallback(() => {
-    router.replace('/emotion/history' as any);
+    router.replace('/emotion/history');
   }, [router]);
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back() as any}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
           <Text style={styles.backBtnText}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>情绪记录</Text>

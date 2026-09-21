@@ -74,7 +74,7 @@ export default function VoiceImitationScreen() {
 
   const handleBack = useCallback(() => {
     if (router.canGoBack?.()) router.back();
-    else router.replace('/(tabs)/profile' as any);
+    else router.replace('/(tabs)/profile');
   }, [router]);
 
   const [phase, setPhase] = useState<RecordingPhase>(

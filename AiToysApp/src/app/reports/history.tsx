@@ -177,7 +177,7 @@ export default function WeeklyReportHistoryPage() {
             <Text style={styles.emptyHint}>坚持打卡和记录，第一份周报马上就来！</Text>
             <TouchableOpacity
               style={styles.generateBtn}
-              onPress={() => router.push('/reports/weekly' as any)}
+              onPress={() => router.push('/reports/weekly')}
             >
               <Text style={styles.generateBtnText}>查看本周周报</Text>
             </TouchableOpacity>

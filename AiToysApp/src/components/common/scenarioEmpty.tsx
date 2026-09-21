@@ -14,7 +14,7 @@
  *     title="还没有绑定设备"
  *     description="扫描包装盒上的二维码，绑定你的AI玩具吧"
  *     actionText="立即绑定"
- *     onAction={() => router.push('/devices/bind' as any)}
+ *     onAction={() => router.push('/devices/bind')}
  *   />
  */
 

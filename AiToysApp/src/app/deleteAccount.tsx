@@ -58,7 +58,7 @@ export default function DeleteAccountPage() {
       router.dismiss?.();
     } catch {}
     try {
-      router.replace('/(tabs)/profile' as any);
+      router.replace('/(tabs)/profile');
     } catch (navErr) {
       console.warn('[DeleteAccountPage] router.replace failed:', navErr);
     }
@@ -142,7 +142,7 @@ export default function DeleteAccountPage() {
         setStep('done');
         setTimeout(() => {
           try {
-            router.replace('/' as any);
+            router.replace('/');
           } catch (navErr) {
             console.warn('[DeleteAccountPage] router.replace failed:', navErr);
           }

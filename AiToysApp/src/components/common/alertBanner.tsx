@@ -50,9 +50,9 @@ export function AlertBanner({ variant = 'full', style, onPress }: Props) {
       return;
     }
     if (latest) {
-      router.push(`/alerts/${latest.id}` as any);
+      router.push(`/alerts/${latest.id}`);
     } else {
-      router.push('/alerts' as any);
+      router.push('/alerts');
     }
   };
 

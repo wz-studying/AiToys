@@ -282,7 +282,7 @@ export default function BindDevicePage() {
       setBound(true);
       // 1.5 秒后跳设备管理
       setTimeout(() => {
-        router.replace('/devices' as any);
+        router.replace('/devices');
       }, 1500);
     } catch (e: any) {
       setPreviewError(e?.message || '绑定失败，请稍后重试');

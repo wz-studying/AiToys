@@ -147,7 +147,7 @@ export default function AlertsPage() {
   }, [alerts, filter]);
 
   const handleAlertPress = useCallback((alert: AlertListItem) => {
-    router.push(`/alerts/${alert.id}` as any);
+    router.push(`/alerts/${alert.id}`);
   }, [router]);
 
   const handleComplete = useCallback((alert: AlertListItem) => {

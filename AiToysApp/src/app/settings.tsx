@@ -46,7 +46,7 @@ export default function SettingsPage() {
       try {
         await logout();
         toastSuccess('已退出登录');
-        router.replace('/' as any);
+        router.replace('/');
       } catch (err) {
         console.error('[Settings] logout error:', err);
       }
@@ -80,7 +80,7 @@ export default function SettingsPage() {
           <SettingsRow
             title="未成年人模式"
             arrow
-            onPress={() => router.push('/minorMode' as any)}
+            onPress={() => router.push('/minorMode')}
           />
         </View>
 
@@ -107,13 +107,13 @@ export default function SettingsPage() {
           <SettingsRow
             title="设备管理"
             arrow
-            onPress={() => router.push('/devices' as any)}
+            onPress={() => router.push('/devices')}
           />
           <View style={styles.divider} />
           <SettingsRow
             title="推送通知权限"
             arrow
-            onPress={() => router.push('/pushNotification' as any)}
+            onPress={() => router.push('/pushNotification')}
           />
         </View>
 
@@ -145,13 +145,13 @@ export default function SettingsPage() {
           <SettingsRow
             title="用户协议"
             arrow
-            onPress={() => router.push('/agreement?type=user' as any)}
+            onPress={() => router.push('/agreement?type=user')}
           />
           <View style={styles.divider} />
           <SettingsRow
             title="隐私政策"
             arrow
-            onPress={() => router.push('/agreement?type=privacy' as any)}
+            onPress={() => router.push('/agreement?type=privacy')}
           />
           <View style={styles.divider} />
           <SettingsRow
@@ -181,7 +181,7 @@ export default function SettingsPage() {
           <TouchableOpacity
             style={styles.row}
             activeOpacity={0.7}
-            onPress={() => router.push('/deleteAccount' as any)}
+            onPress={() => router.push('/deleteAccount')}
           >
             <Text style={styles.rowTitle}>⏻  账号注销</Text>
             <Text style={styles.rowArrow}>›</Text>
@@ -190,7 +190,7 @@ export default function SettingsPage() {
           <SettingsRow
             title="↔  切换账号"
             arrow
-            onPress={() => router.push('/accountSwitch' as any)}
+            onPress={() => router.push('/accountSwitch')}
           />
         </View>
 

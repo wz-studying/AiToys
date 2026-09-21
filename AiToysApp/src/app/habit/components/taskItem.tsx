@@ -72,7 +72,7 @@ export const TaskItem = React.memo(function TaskItem({
 
   const handleCardPress = () => {
     if (taskId == null) return;
-    router.push(`/habit/detail/${taskId}` as any);
+    router.push(`/habit/detail/${taskId}`);
   };
 
   return (

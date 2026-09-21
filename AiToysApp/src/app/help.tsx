@@ -170,7 +170,7 @@ export default function HelpPage() {
 
   const handleBack = useCallback(() => {
     if (router.canGoBack?.()) router.back();
-    else router.replace('/(tabs)/profile' as any);
+    else router.replace('/(tabs)/profile');
   }, [router]);
 
   const toggle = useCallback((id: string) => {

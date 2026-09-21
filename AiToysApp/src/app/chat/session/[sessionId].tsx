@@ -78,7 +78,7 @@ export default function SessionDetailScreen() {
 
   const handleBack = useCallback(() => {
     if (router.canGoBack?.()) router.back();
-    else router.replace('/chat' as any);
+    else router.replace('/chat');
   }, [router]);
 
   const handlePlayAll = useCallback(() => {

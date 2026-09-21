@@ -93,7 +93,7 @@ export default function LoginPage() {
           await AsyncStorage.removeItem(REMEMBER_KEY);
         }
       } catch {}
-      router.replace('/(tabs)' as any);
+      router.replace('/(tabs)');
     } else {
       setError(MSG.WrongCredential);
     }
@@ -222,7 +222,7 @@ export default function LoginPage() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => router.push('/resetPassword' as any)}
+                onPress={() => router.push('/resetPassword')}
                 disabled={isLoading}
               >
                 <Text style={styles.forgotText}>{LOGIN_PAGE.forgetPassword}</Text>
@@ -249,7 +249,7 @@ export default function LoginPage() {
             <View style={styles.footer}>
               <Text style={styles.footerText}>{LOGIN_PAGE.noAccount}</Text>
               <TouchableOpacity
-                onPress={() => router.push('/register' as any)}
+                onPress={() => router.push('/register')}
                 disabled={isLoading}
                 hitSlop={6}
               >
@@ -263,7 +263,7 @@ export default function LoginPage() {
               登录即代表同意
             </Text>
             <TouchableOpacity
-              onPress={() => router.push('/agreement?type=user' as any)}
+              onPress={() => router.push('/agreement?type=user')}
               hitSlop={6}
               disabled={isLoading}
             >
@@ -271,7 +271,7 @@ export default function LoginPage() {
             </TouchableOpacity>
             <Text style={styles.legal}>和</Text>
             <TouchableOpacity
-              onPress={() => router.push('/agreement?type=privacy' as any)}
+              onPress={() => router.push('/agreement?type=privacy')}
               hitSlop={6}
               disabled={isLoading}
             >

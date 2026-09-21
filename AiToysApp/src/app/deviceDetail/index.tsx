@@ -175,7 +175,7 @@ export default function DeviceDetailScreen() {
   // 返回上一页
   const handleBack = useCallback(() => {
     if (router.canGoBack?.()) router.back();
-    else router.replace('/(tabs)/profile' as any);
+    else router.replace('/(tabs)/profile');
   }, [router]);
 
   // 检查更新
@@ -195,7 +195,7 @@ export default function DeviceDetailScreen() {
   // 重新配网：跳转到配网页
   const handleReconnect = useCallback(() => {
     toast.info('正在跳转配网页面...');
-    router.push('/devices/bind' as any);
+    router.push('/devices/bind');
   }, [router]);
 
   // 重启设备
@@ -260,7 +260,7 @@ export default function DeviceDetailScreen() {
       setUnbindCode('');
       // 短暂延迟让 toast 可见，再跳转
       setTimeout(() => {
-        router.replace('/(tabs)' as any);
+        router.replace('/(tabs)');
       }, 1200);
     } else {
       const errMsg = useDeviceStore.getState().error || '';

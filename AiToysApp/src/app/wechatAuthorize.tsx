@@ -49,12 +49,12 @@ export default function WechatAuthorizePage() {
       const skipped = useBindingStore.getState().skippedBinding;
       // 有设备或已跳过绑定 → 完整首页；否则 → BindGuide
       if (devices.length > 0 || skipped) {
-        router.replace('/(tabs)' as any);
+        router.replace('/(tabs)');
       } else {
-        router.replace('/bindGuide' as any);
+        router.replace('/bindGuide');
       }
     } catch {
-      router.replace('/bindGuide' as any);
+      router.replace('/bindGuide');
     }
   }, [fetchDevices, router]);
 
@@ -92,7 +92,7 @@ export default function WechatAuthorizePage() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backBtn}
-          onPress={() => router.back() as any}
+          onPress={() => router.back()}
           hitSlop={10}
         >
           <Text style={styles.backArrow}>‹</Text>
@@ -158,7 +158,7 @@ export default function WechatAuthorizePage() {
         {/* 取消 */}
         <TouchableOpacity
           style={styles.cancelBtn}
-          onPress={() => router.back() as any}
+          onPress={() => router.back()}
           disabled={loading}
         >
           <Text style={styles.cancelText}>暂不使用</Text>

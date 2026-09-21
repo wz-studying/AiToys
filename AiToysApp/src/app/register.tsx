@@ -208,7 +208,7 @@ export default function RegisterPage() {
     if (ok) {
       alert.show(REGISTER_PAGE.successTitle, REGISTER_PAGE.successMsg, [
         { text: '取消', style: 'cancel' },
-        { text: REGISTER_PAGE.goLogin, onPress: () => router.replace('/login' as any) },
+        { text: REGISTER_PAGE.goLogin, onPress: () => router.replace('/login') },
       ]);
     } else {
       const errMsg = useAuthStore.getState().error;
@@ -422,7 +422,7 @@ export default function RegisterPage() {
                 onPress={(e) => {
                   // 阻止冒泡到外层 Toggle
                   e?.stopPropagation?.();
-                  router.push('/agreement?type=user' as any);
+                  router.push('/agreement?type=user');
                 }}
               >
                 《用户协议》
@@ -431,7 +431,7 @@ export default function RegisterPage() {
                 style={styles.agreeLink}
                 onPress={(e) => {
                   e?.stopPropagation?.();
-                  router.push('/agreement?type=privacy' as any);
+                  router.push('/agreement?type=privacy');
                 }}
               >
                 《隐私协议》
@@ -458,7 +458,7 @@ export default function RegisterPage() {
             <View style={styles.footer}>
               <Text style={styles.footerText}>{REGISTER_PAGE.noAccount}</Text>
               <TouchableOpacity
-                onPress={() => router.replace('/login' as any)}
+                onPress={() => router.replace('/login')}
                 disabled={isLoading}
                 hitSlop={6}
               >

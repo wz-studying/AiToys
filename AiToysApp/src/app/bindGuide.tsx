@@ -27,19 +27,19 @@ export default function BindGuide() {
   // 如果已有设备，直接跳转
   useEffect(() => {
     if (devices.length > 0) {
-      router.replace('/(tabs)' as any);
+      router.replace('/(tabs)');
     }
   }, [devices.length]);
 
   const handleBindDevice = () => {
     // 跳转配网页
-    router.push('/devices/bind' as any);
+    router.push('/devices/bind');
   };
 
   const handleSkip = async () => {
     // 标记跳过绑定，下次登录直接进入完整首页
     await setSkippedBinding(true);
-    router.replace('/(tabs)' as any);
+    router.replace('/(tabs)');
   };
 
   const nickname = user?.nickname || user?.username || '用户';

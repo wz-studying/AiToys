@@ -149,10 +149,10 @@ function FamilyCard() {
   const statusLabel = !isOnline ? '休息中' : battery <= 20 ? '有点困了' : '精神饱满';
 
   const entries: QuickEntry[] = [
-    { id: 'profile', emoji: '👶', label: '儿童档案', color: '#4FC3F7', onPress: () => router.push('/children/profile' as any) },
-    { id: 'device', emoji: '⚙️', label: '设备设置', color: '#BA68C8', onPress: () => router.push('/device_detail/detail' as any) },
-    { id: 'chat', emoji: '💬', label: '消息中心', color: '#FF8A65', onPress: () => router.push('/chat' as any) },
-    { id: 'report', emoji: '📊', label: '成长周报', color: '#AED581', onPress: () => router.push('/reports/weekly' as any) },
+    { id: 'profile', emoji: '👶', label: '儿童档案', color: '#4FC3F7', onPress: () => router.push('/children/profile') },
+    { id: 'device', emoji: '⚙️', label: '设备设置', color: '#BA68C8', onPress: () => router.push('/deviceDetail') },
+    { id: 'chat', emoji: '💬', label: '消息中心', color: '#FF8A65', onPress: () => router.push('/chat') },
+    { id: 'report', emoji: '📊', label: '成长周报', color: '#AED581', onPress: () => router.push('/reports/weekly') },
   ];
 
   return (
@@ -225,7 +225,7 @@ function XiaozhiCard() {
   }, [batteryLevel]);
 
   const handlePress = useCallback(() => {
-    router.push('/device_detail/detail' as any);
+    router.push('/deviceDetail');
   }, [router]);
 
   return (
@@ -363,7 +363,7 @@ function LivenessSection() {
       {latestFunnyMessage && latestFunnyMessage.user && (
         <TouchableOpacity
           style={isDark ? darkStyles.dialoguePreviewCard : styles.dialoguePreviewCard}
-          onPress={() => router.push('/chat' as any)}
+          onPress={() => router.push('/chat')}
           activeOpacity={0.7}
         >
           <View style={styles.dialoguePreviewHeader}>
@@ -616,7 +616,7 @@ function VoiceSection() {
   }, [voiceRecorded, voiceEnabled]);
 
   const handlePress = useCallback(() => {
-    router.push('/voice/setup' as any);
+    router.push('/voice/setup');
   }, [router]);
 
   return (
@@ -679,7 +679,7 @@ function ChatHistorySection() {
   }, [latestMessages]);
 
   const handleOpenChat = useCallback(() => {
-    router.push('/chat' as any);
+    router.push('/chat');
   }, [router]);
 
   const isLoading = listLoading || messagesLoading;
@@ -721,7 +721,7 @@ function AllSettingsButton() {
   const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handlePress = useCallback(() => {
-    router.push('/settingPage' as any);
+    router.push('/settingPage');
   }, [router]);
 
   return (

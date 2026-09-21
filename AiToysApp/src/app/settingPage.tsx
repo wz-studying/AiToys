@@ -39,7 +39,7 @@ function AppearanceSection() {
   const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handleDarkMode = useCallback(() => {
-    router.push('/themeSettings' as any);
+    router.push('/themeSettings');
   }, [router]);
 
   return (
@@ -79,7 +79,7 @@ function NotificationSection() {
   const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handleNotice = useCallback(() => {
-    router.push('/pushNotification' as any);
+    router.push('/pushNotification');
   }, [router]);
 
   return (
@@ -134,15 +134,15 @@ function AccountSection() {
   }, [user]);
 
   const handleMinorMode = useCallback(() => {
-    router.push('/minorMode' as any);
+    router.push('/minorMode');
   }, [router]);
 
   const handleSwitchAccount = useCallback(() => {
-    router.push('/accountSwitch' as any);
+    router.push('/accountSwitch');
   }, [router]);
 
   const handleChangePassword = useCallback(() => {
-    router.push('/changePassword' as any);
+    router.push('/changePassword');
   }, [router]);
 
   const handleLogout = useCallback(() => {
@@ -157,7 +157,7 @@ function AccountSection() {
         try {
           await logout();
           toast.success('已退出登录');
-          router.replace('/login' as any);
+          router.replace('/login');
         } catch {
           toast.error('退出失败，请重试');
         } finally {
@@ -278,19 +278,19 @@ function OthersSection() {
   const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handleUserAgreement = useCallback(() => {
-    router.push('/agreement?type=user' as any);
+    router.push('/agreement?type=user');
   }, [router]);
 
   const handlePrivacy = useCallback(() => {
-    router.push('/agreement?type=privacy' as any);
+    router.push('/agreement?type=privacy');
   }, [router]);
 
   const handleAbout = useCallback(() => {
-    router.push('/about' as any);
+    router.push('/about');
   }, [router]);
 
   const handleHelp = useCallback(() => {
-    router.push('/help' as any);
+    router.push('/help');
   }, [router]);
 
   return (
@@ -383,7 +383,7 @@ function DeactivateSection() {
 
   const handlePress = useCallback(() => {
     try {
-      router.push('/deleteAccount' as any);
+      router.push('/deleteAccount');
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn('[DeactivateSection] navigate failed:', e);
@@ -417,7 +417,7 @@ export default function SettingPage() {
 
       {/* 顶部标题栏 */}
       <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm, backgroundColor: isDark ? '#1A1A1A' : palette.brand }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back() as any} hitSlop={8}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={8}>
           <Text style={styles.backBtnText}>‹</Text>
         </TouchableOpacity>
         <Text style={[styles.topTitle, { color: '#FFFFFF' }]}>⚙️ 全部设置</Text>

@@ -280,7 +280,7 @@ export default function ChatListScreen() {
   // ===== 操作 =====
   const openSession = useCallback(
     (s: ChatSession) => {
-      router.push(`/chat/session/${s.id}` as any);
+      router.push(`/chat/session/${s.id}`);
     },
     [router],
   );
@@ -453,7 +453,7 @@ export default function ChatListScreen() {
       title={`${childName} 今天还在和小智交朋友`}
       description="多聊聊天，有趣对话会出现在这里 ✨"
       actionText="🎤 去和小智说话"
-      onAction={() => router.push('/chat/session/new' as any)}
+      onAction={() => router.push('/chat/session/new')}
     />
   );
 

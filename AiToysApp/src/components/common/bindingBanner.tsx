@@ -60,7 +60,7 @@ export function BindingBanner() {
 
   const handleBindNow = () => {
     handleDismiss();
-    router.push('/devices/bind' as any);
+    router.push('/devices/bind');
   };
 
   const topInset = Platform.OS === 'ios' ? 44 : (StatusBar.currentHeight ?? 24);

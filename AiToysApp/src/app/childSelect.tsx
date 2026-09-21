@@ -105,7 +105,7 @@ export default function ChildSelectPage() {
         <Text style={styles.headerTitle}>选择儿童</Text>
         <TouchableOpacity
           style={styles.headerAction}
-          onPress={() => router.push('/childManage' as any)}
+          onPress={() => router.push('/childManage')}
         >
           <Text style={styles.headerActionText}>管理</Text>
         </TouchableOpacity>
@@ -128,7 +128,7 @@ export default function ChildSelectPage() {
             <Text style={styles.hint}>请先到儿童管理中添加儿童档案</Text>
             <TouchableOpacity
               style={styles.addButton}
-              onPress={() => router.push('/childManage' as any)}
+              onPress={() => router.push('/childManage')}
             >
               <Text style={styles.addButtonText}>前往添加</Text>
             </TouchableOpacity>

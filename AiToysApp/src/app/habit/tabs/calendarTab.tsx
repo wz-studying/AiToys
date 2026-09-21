@@ -59,7 +59,7 @@ export function CalendarTab({ childId }: CalendarTabProps) {
 
   /** 点击日期 → 跳转详情 */
   const handlePressDate = (date: string) => {
-    router.push(`/habit/day/${date}` as any);
+    router.push(`/habit/day/${date}`);
   };
 
   return (

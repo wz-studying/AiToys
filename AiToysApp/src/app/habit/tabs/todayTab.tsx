@@ -478,7 +478,7 @@ export function TodayTab({ childId }: TodayTabProps) {
             title={HABIT.NoTasksTitle}
             description={HABIT.NoTasksDesc}
             actionText={HABIT.NoTasksAction}
-            onAction={() => router.push('/habit/task/create' as any)}
+            onAction={() => router.push('/habit/task/create')}
           />
         )}
 
@@ -545,7 +545,7 @@ export function TodayTab({ childId }: TodayTabProps) {
           <View style={habitStyles.pointsActionRow}>
             <TouchableOpacity
               style={[habitStyles.pointsActionBtn, habitStyles.pointsActionBtnPrimary]}
-              onPress={() => router.push('/points/redeem' as any)}
+              onPress={() => router.push('/points/redeem')}
               activeOpacity={0.8}
             >
               <Text style={habitStyles.pointsActionBtnPrimaryText}>
@@ -573,7 +573,7 @@ export function TodayTab({ childId }: TodayTabProps) {
           const d = new Date();
           const pad = (n: number) => `${n}`.padStart(2, '0');
           const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-          router.push(`/habit/day/${dateStr}` as any);
+          router.push(`/habit/day/${dateStr}`);
           void today;
         }}
         activeOpacity={0.85}

@@ -137,7 +137,7 @@ export default function PointsScreen() {
               </Text>
               {totalPoints === 0 && (
                 <TouchableOpacity
-                  onPress={() => router.push('/(tabs)/habits' as any)}
+                  onPress={() => router.push('/habit')}
                   activeOpacity={0.7}
                 >
                   <Text style={commonStyles.guideBannerLink}>去打卡 ›</Text>
@@ -221,7 +221,7 @@ export default function PointsScreen() {
                 variant="brand"
                 size="lg"
                 block
-                onPress={() => router.push('/points/redeem' as any)}
+                onPress={() => router.push('/points/redeem')}
               />
               <TouchableOpacity
                 style={commonStyles.redeemRuleBtn}

@@ -63,13 +63,13 @@ export default function HabitMainPage() {
   const fromAlert = !!fromAlertId;
   const handleBack = useCallback(() => {
     if (fromAlertId) {
-      router.replace(`/alerts/${fromAlertId}` as any);
+      router.replace(`/alerts/${fromAlertId}`);
       return;
     }
     if (router.canGoBack?.()) {
       router.back();
     } else {
-      router.replace('/(tabs)/habits' as any);
+      router.replace('/habit');
     }
   }, [fromAlertId, router]);
 
@@ -97,7 +97,7 @@ export default function HabitMainPage() {
         rightSlot={
           <View style={habitStyles.headerActions}>
             <TouchableOpacity
-              onPress={() => router.push('/reports/weekly' as any)}
+              onPress={() => router.push('/reports/weekly')}
               style={habitStyles.headerIconBtn}
               hitSlop={10}
               accessibilityLabel="查看本周周报"
@@ -105,7 +105,7 @@ export default function HabitMainPage() {
               <Text style={habitStyles.headerIconBtnText}>📊</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push('/habit/calendar' as any)}
+              onPress={() => router.push('/habit/calendar')}
               style={habitStyles.headerIconBtn}
               hitSlop={10}
               accessibilityLabel="日历全屏"
@@ -113,7 +113,7 @@ export default function HabitMainPage() {
               <Text style={habitStyles.headerIconBtnText}>📅</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push('/habit/task/create' as any)}
+              onPress={() => router.push('/habit/task/create')}
               style={habitStyles.headerIconBtn}
               hitSlop={10}
               accessibilityLabel="添加自定义任务"

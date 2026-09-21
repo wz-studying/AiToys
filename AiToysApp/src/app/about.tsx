@@ -44,7 +44,7 @@ export default function AboutPage() {
 
   const handleBack = useCallback(() => {
     if (router.canGoBack?.()) router.back();
-    else router.replace('/(tabs)/profile' as any);
+    else router.replace('/(tabs)/profile');
   }, [router]);
 
   const handleEmail = useCallback(() => {

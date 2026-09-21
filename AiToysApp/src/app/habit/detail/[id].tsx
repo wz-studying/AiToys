@@ -246,11 +246,11 @@ export default function HabitDetail() {
   // ---- 顶部操作 ----
   const handleBack = useCallback(() => {
     if (router.canGoBack?.()) router.back();
-    else router.replace('/habit' as any);
+    else router.replace('/habit');
   }, [router]);
 
   const handleEdit = useCallback(() => {
-    router.push(`/habit/edit/${habitId}` as any);
+    router.push(`/habit/edit/${habitId}`);
   }, [router, habitId]);
 
   const handleDatePress = useCallback((c: DayCell) => {
@@ -282,7 +282,7 @@ export default function HabitDetail() {
   }, []);
 
   const handleEditHabit = useCallback(() => {
-    router.push(`/habit/edit/${habitId}` as any);
+    router.push(`/habit/edit/${habitId}`);
   }, [router, habitId]);
 
   const handleTogglePause = useCallback(async () => {
@@ -345,7 +345,7 @@ export default function HabitDetail() {
           </Text>
           <TouchableOpacity
             style={styles.emptyBtn}
-            onPress={() => router.push('/habit/task/wizard' as any)}
+            onPress={() => router.push('/habit/task/wizard')}
             activeOpacity={0.8}
           >
             <Text style={styles.emptyBtnText}>✨ 创建第一个习惯</Text>

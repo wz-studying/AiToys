@@ -121,11 +121,11 @@ export default function DevicesPage() {
   };
 
   const goDetail = (id: number) => {
-    router.push(`/devices/${id}` as any);
+    router.push('/deviceDetail');
   };
 
   const goBind = () => {
-    router.push('/devices/bind' as any);
+    router.push('/devices/bind');
   };
 
   const handleUnbind = (device: DeviceListItem) => {

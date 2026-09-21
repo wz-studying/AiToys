@@ -71,7 +71,7 @@ export default function HabitDayDetail() {
 
   const handleBack = () => {
     if (router.canGoBack?.()) router.back();
-    else router.replace('/(tabs)/habits' as any);
+    else router.replace('/habit');
   };
 
   // ===== Loading =====

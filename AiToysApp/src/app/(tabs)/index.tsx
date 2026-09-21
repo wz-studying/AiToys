@@ -407,15 +407,15 @@ export default function HomeScreen() {
   }, [refresh, refreshDeviceStatus]);
 
   const goHabits = useCallback(() => {
-    router.push('/(tabs)/habits' as any);
+    router.push('/habit');
   }, [router]);
 
   const goEmotion = useCallback(() => {
-    router.push('/(tabs)/habits?tab=emotion' as any);
+    router.push('/habit?tab=emotion');
   }, [router]);
 
   const goChat = useCallback(() => {
-    router.push('/chat' as any);
+    router.push('/chat');
   }, [router]);
 
   /** 发送提醒给小智（小智会去提醒孩子） */
@@ -520,7 +520,7 @@ export default function HomeScreen() {
         {showBatteryAlert ? (
           <TouchableOpacity
             activeOpacity={0.85}
-            onPress={() => router.push('/devices' as any)}
+            onPress={() => router.push('/devices')}
             style={[
               styles.batteryAlertBar,
               battery <= 20
@@ -587,7 +587,7 @@ export default function HomeScreen() {
             </Text>
             {favoriteQuotes.length > 0 ? (
               <TouchableOpacity
-                onPress={() => router.push('/favorite-quotes' as any)}
+                onPress={() => router.push('/favoriteQuotes')}
                 hitSlop={8}
               >
                 <Text style={styles.quotesMore}>查看全部 {favoriteQuotes.length} 条 ›</Text>
@@ -604,7 +604,7 @@ export default function HomeScreen() {
                     key={q.id}
                     style={styles.favoriteItem}
                     activeOpacity={0.8}
-                    onPress={() => router.push(`/chat/session/${q.sessionId}` as any)}
+                    onPress={() => router.push(`/chat/session/${q.sessionId}`)}
                   >
                     <Text style={styles.favoriteEmoji}>❤️</Text>
                     <Text style={styles.favoriteContent} numberOfLines={2}>

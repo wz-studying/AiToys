@@ -121,7 +121,7 @@ export default function FavoriteQuotesPage() {
         toast.info('该对话已不可追溯');
         return;
       }
-      router.push(`/chat/session/${q.sessionId}` as any);
+      router.push(`/chat/session/${q.sessionId}`);
     },
     [router],
   );
@@ -171,7 +171,7 @@ export default function FavoriteQuotesPage() {
             </Text>
             <TouchableOpacity
               style={styles.primaryBtn}
-              onPress={() => router.push('/chat' as any)}
+              onPress={() => router.push('/chat')}
             >
               <Text style={styles.primaryBtnText}>💬 去收集童言</Text>
             </TouchableOpacity>

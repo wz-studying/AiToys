@@ -202,7 +202,7 @@ export default function RedeemScreen() {
               再攒 {pointsGap} 分就能兑换「贴纸包」啦！
             </Text>
             <TouchableOpacity
-              onPress={() => router.push('/(tabs)/habits' as any)}
+              onPress={() => router.push('/habit')}
               activeOpacity={0.7}
             >
               <Text style={commonStyles.guideBannerLink}>去打卡赚积分 ›</Text>

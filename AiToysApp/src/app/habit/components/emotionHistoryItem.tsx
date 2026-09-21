@@ -75,7 +75,7 @@ export const EmotionHistoryItem = React.memo(function EmotionHistoryItem({
     }
     // 默认行为：跳转到当天详情页（包含任务 + 情绪 + 文字记录）
     const date = emotionDateKey(item.recordedAt);
-    router.push(`/habit/day/${date}` as any);
+    router.push(`/habit/day/${date}`);
   }, [onPress, item, router]);
 
   return (

@@ -85,7 +85,7 @@ function ChatTabContent() {
         <TouchableOpacity
           style={isDark ? darkLocalStyles.sessionItem : localStyles.sessionItem}
           activeOpacity={0.8}
-          onPress={() => router.push(`/chat/session/${item.id}` as any)}
+          onPress={() => router.push(`/chat/session/${item.id}`)}
         >
           <Text style={localStyles.sessionEmoji}>💬</Text>
           <View style={{ flex: 1 }}>
@@ -203,7 +203,7 @@ function FavoritesTabContent() {
         <TouchableOpacity
           style={isDark ? darkLocalStyles.favoriteItem : localStyles.favoriteItem}
           activeOpacity={0.8}
-          onPress={() => router.push(`/chat/session/${item.sessionId}` as any)}
+          onPress={() => router.push(`/chat/session/${item.sessionId}`)}
         >
           <Text style={localStyles.favoriteEmoji}>❤️</Text>
           <Text style={[isDark ? darkLocalStyles.favoriteContent : localStyles.favoriteContent, { color: isDark ? '#FFB088' : '#7C2D12' }]} numberOfLines={2}>
