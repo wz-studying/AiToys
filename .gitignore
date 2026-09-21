@@ -29,3 +29,5 @@ tmp/
 .env.local
 .env.*.local
 .cursorrules
+设计/
+.agent/
