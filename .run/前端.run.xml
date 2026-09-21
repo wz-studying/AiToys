@@ -1,5 +1,5 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="start" type="js.build_tools.npm" nameIsGenerated="true">
+  <configuration default="false" name="前端" type="js.build_tools.npm">
     <package-json value="$PROJECT_DIR$/AiToysApp/package.json" />
     <command value="run" />
     <scripts>
