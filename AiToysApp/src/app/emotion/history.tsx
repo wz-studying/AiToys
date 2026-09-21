@@ -17,9 +17,9 @@ import {
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useChildStore } from '@/store';
-import { emotionStore, EMOTION_META, type EmotionTag, type EmotionRecord } from '@/api/emotion';
-import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
-import { SkeletonList } from '@/components/common/Skeleton';
+import { emotionStore, EMOTION_META, type EmotionTag, type EmotionRecord } from '@/api/emotionApi';
+import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
+import { SkeletonList } from '@/components/common/skeleton';
 
 function pad2(n: number): string {
   return `${n}`.padStart(2, '0');

@@ -15,7 +15,7 @@
  */
 
 import { create } from 'zustand';
-import { setStorage, getStorage } from '@/utils/storage';
+import { setStorage, getStorage } from '@/utils/storageUtils';
 
 const STORAGE_KEY = '@device_activity_log_v1';
 const MAX_ENTRIES_PER_CHILD = 200;

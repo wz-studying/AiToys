@@ -36,12 +36,12 @@ import {
   deviceApi,
   type DeviceListItem,
   getDeviceTypeLabel,
-} from '@/api/device';
-import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/ScenarioEmpty';
-import { SkeletonList } from '@/components/common/Skeleton';
-import { PAGE_TITLE, MSG, BTN } from '@/copy/messages';
+} from '@/api/deviceApi';
+import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/scenarioEmpty';
+import { SkeletonList } from '@/components/common/skeleton';
+import { PAGE_TITLE, MSG, BTN } from '@/constants/messages';
 import { Button, PageHeader } from '@/components/ui';
-import type { ChildListItem } from '@/api/child';
+import type { ChildListItem } from '@/api/childApi';
 
 const DEVICE_TYPE_EMOJI: Record<string, string> = {
   plush_toy: '🧸',

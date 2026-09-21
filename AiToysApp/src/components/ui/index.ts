@@ -2,16 +2,16 @@
  * UI 组件库聚合导出
  */
 
-export { Button } from './Button';
-export type { ButtonVariant, ButtonSize } from './Button';
+export { Button } from './button';
+export type { ButtonVariant, ButtonSize } from './button';
 
-export { Input } from './Input';
+export { Input } from './input';
 
-export { Card } from './Card';
+export { Card } from './card';
 
-export { ListItem } from './ListItem';
+export { ListItem } from './listItem';
 
-export { PageHeader } from './PageHeader';
+export { PageHeader } from './pageHeader';
 
 export {
   palette,

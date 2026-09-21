@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 消息中心
  *
  * 整合所有类型的消息通知：
@@ -26,13 +26,13 @@ import {
 import { SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore, useAlertStore } from '@/store';
-import { useWeeklyReportStore } from '@/pages/WeeklyReport/store';
-import type { AlertListItem, AlertLevel } from '@/api/alert';
+import { useWeeklyReportStore } from '@/app/reports/weeklyStore/store';
+import type { AlertListItem, AlertLevel } from '@/api/alertApi';
 import {
   getAlertTypeLabel,
   getAlertTypeIcon,
   getAlertLevelColor,
-} from '@/api/alert';
+} from '@/api/alertApi';
 import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
 
 // ============== 消息分类配置 ==============

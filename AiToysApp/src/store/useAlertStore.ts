@@ -8,8 +8,8 @@
  */
 
 import { create } from 'zustand';
-import { alertApi } from '@/api/alert';
-import type { AlertListItem, AlertLevel, AlertType } from '@/api/alert';
+import { alertApi } from '@/api/alertApi';
+import type { AlertListItem, AlertLevel, AlertType } from '@/api/alertApi';
 
 // ---------- Mock 数据 ----------
 const MOCK_ALERTS: AlertListItem[] = [

@@ -1,5 +1,5 @@
 /**
- * App.tsx - 根组件示例
+ * App - 根组件示例
  *
  * 演示如何：
  * 1. 使用 ThemeProvider 包裹应用
@@ -25,10 +25,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as SecureStore from 'expo-secure-store';
 
 // ---- 主题系统 ----
-import { ThemeProvider, useTheme, themes } from '@/contexts/ThemeContext';
+import { ThemeProvider, useTheme, themes } from '@/contexts/themeContext';
 
 // ---- 页面组件 ----
-import ThemeSettingScreen from '@/components/ThemeSettingScreen';
+import ThemeSettingScreen from '@/components/themeSettingScreen';
 
 // ============================================================
 // 常量
@@ -96,7 +96,7 @@ function AppContent() {
         barStyle={theme.colors.statusBarStyle}
         backgroundColor={theme.colors.background}
       />
-      <Stack.Navigator
+      <Stack.Group
         screenOptions={{
           headerShown: true,
           headerStyle: {
@@ -121,7 +121,7 @@ function AppContent() {
           component={ThemeSettingScreen}
           options={{ title: '主题设置' }}
         />
-      </Stack.Navigator>
+      </Stack.Group>
     </NavigationContainer>
   );
 }
@@ -460,30 +460,3 @@ const styles = StyleSheet.create({
   },
 });
 
-// ============================================================
-// 备选：极简 App.tsx（直接让 ThemeProvider 管理 SplashScreen）
-// ============================================================
-
-/**
- * 如果你不需要在根组件处理其他初始化逻辑，可以使用这个简化版本：
- *
- * ```tsx
- * import { ThemeProvider } from '@/contexts/ThemeContext';
- * import { SafeAreaProvider } from 'react-native-safe-area-context';
- * import { NavigationContainer } from '@react-navigation/native';
- *
- * export default function App() {
- *   return (
- *     <SafeAreaProvider>
- *       <ThemeProvider manageSplashScreen={true}>
- *         <NavigationContainer>
- *           {/* 你的导航结构 */}
- *         </NavigationContainer>
- *       </ThemeProvider>
- *     </SafeAreaProvider>
- *   );
- * }
- * ```
- *
- * ThemeProvider 会自动在主题加载完成后隐藏 SplashScreen。
- */

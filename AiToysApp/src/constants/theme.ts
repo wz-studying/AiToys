@@ -27,7 +27,6 @@ export const Colors = {
     cardBg: '#FFFFFF',
     // 文字扩展
     textPrimary: '#0F172A',
-    textSecondary: '#6B7280',
     textTertiary: '#9AA3B2',
   },
   dark: {
@@ -49,7 +48,6 @@ export const Colors = {
     cardBg: '#1A1A1A',
     // 文字扩展（深色模式）
     textPrimary: '#F5F5F5',
-    textSecondary: '#9CA3AF',
     textTertiary: '#6B7280',
   },
 } as const;

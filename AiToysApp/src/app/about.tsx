@@ -21,13 +21,13 @@ import {
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
-import { ExternalLink } from '@/components/external-link';
+import { ExternalLink } from '@/components/externalLink';
 import { PageHeader } from '@/components/ui';
 
 const BG_COLOR = '#F5F7FA';
 const CARD_COLOR = '#FFFFFF';
 
-// 协议地址（与 (tabs)/profile.tsx 中的 PRIVACY_URL/TERMS_URL 保持一致）
+// 协议地址（与 (tabs)/profile 中的 PRIVACY_URL/TERMS_URL 保持一致）
 const PRIVACY_URL = 'https://example.com/privacy';
 const TERMS_URL = 'https://example.com/terms';
 

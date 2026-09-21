@@ -3,7 +3,7 @@
  */
 
 import { create } from 'zustand';
-import { pointsApi, type PointsAccount, type PointsTransaction } from '@/api/points';
+import { pointsApi, type PointsAccount, type PointsTransaction } from '@/api/pointsApi';
 
 interface PointsState {
   // 状态

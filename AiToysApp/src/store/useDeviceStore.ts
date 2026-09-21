@@ -9,7 +9,7 @@
  */
 
 import { create } from 'zustand';
-import { deviceApi, type DeviceListItem, type DeviceDetail } from '@/api/device';
+import { deviceApi, type DeviceListItem, type DeviceDetail } from '@/api/deviceApi';
 import {
   notifyDeviceLowBattery,
   notifyDeviceOffline,

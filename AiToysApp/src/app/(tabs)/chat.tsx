@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 陪伴 Tab — 整合三个子 Tab
  *
  * 子 Tab：
@@ -22,12 +22,12 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useChildStore } from '@/store';
-import { useSessionList } from '@/pages/Chat/hooks/useSessionList';
+import { useSessionList } from '@/app/chat/hooks/useSessionList';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
-import { useEmotion } from '@/pages/Habit/hooks/useEmotion';
-import { EMOTION_META, type EmotionType } from '@/pages/Habit/components/emotionMeta';
+import { useEmotion } from '@/app/habit/hooks/useEmotion';
+import { EMOTION_META, type EmotionType } from '@/app/habit/components/emotionMeta';
 import { palette, spacing, radius, fontSize, fontWeight, shadow } from '@/styles/designTokens';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/useTheme';
 
 // ============ 子 Tab 定义 ============
 
@@ -54,7 +54,7 @@ function ChatTabContent() {
   const childId = currentChild?.id ?? null;
   const { list, refreshing, refresh } = useSessionList(childId);
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const [refreshingLocal, setRefreshingLocal] = useState(false);
   const onRefresh = useCallback(async () => {
@@ -110,7 +110,7 @@ function EmotionTabContent() {
   const childId = currentChild?.id ?? null;
   const { history, loading, refresh } = useEmotion(childId);
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
   const [refreshingLocal, setRefreshingLocal] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshingLocal(true);
@@ -178,7 +178,7 @@ function FavoritesTabContent() {
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   useEffect(() => { hydrate(); }, [hydrate]);
 
@@ -221,10 +221,10 @@ function FavoritesTabContent() {
 export default function ChatTab() {
   const [activeTab, setActiveTab] = useState<TabKey>('chat');
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.page }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.theme.colors.page }]} edges={['top']}>
       {/* 顶部标题 */}
       <View style={styles.header}>
         <Text style={[styles.title, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>💬 陪伴</Text>

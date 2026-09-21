@@ -34,7 +34,7 @@ import {
   getDeviceTypeLabel,
   type CheckSnResult,
   type DeviceDetail,
-} from '@/api/device';
+} from '@/api/deviceApi';
 import { useAuthStore, useChildStore, alert } from '@/store';
 
 type Tab = 'scan' | 'manual';

@@ -41,16 +41,16 @@ import Animated, {
   FadeOut,
 } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/ScenarioEmpty';
+import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/scenarioEmpty';
 import {
   achievementApi,
   type MedalItem,
-} from '@/api/achievement';
+} from '@/api/achievementApi';
 import {
   CATEGORY_THEME,
   type AchievementCategory,
 } from '@/types/achievement';
-import { PAGE_TITLE } from '@/copy/messages';
+import { PAGE_TITLE } from '@/constants/messages';
 import { useChildStore } from '@/store';
 import { PageHeader } from '@/components/ui';
 

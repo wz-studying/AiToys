@@ -16,7 +16,7 @@
  */
 
 import { create } from 'zustand';
-import { setStorage, getStorage } from '@/utils/storage';
+import { setStorage, getStorage } from '@/utils/storageUtils';
 import { notifyFunnyQuote } from '@/services/notification/notifiers';
 import { useChildStore } from './useChildStore';
 

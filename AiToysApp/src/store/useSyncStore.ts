@@ -17,7 +17,7 @@
  */
 
 import { create } from 'zustand';
-import { deviceApi } from '@/api/device';
+import { deviceApi } from '@/api/deviceApi';
 import { habitApi } from '@/api/habitApi';
 import { useDialogStore } from '@/store/useDialogStore';
 import { useDeviceStore } from '@/store/useDeviceStore';

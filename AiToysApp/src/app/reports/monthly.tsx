@@ -29,11 +29,11 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
-import { calculateAge } from '@/api/child';
-import { ScenarioEmpty } from '@/components/common/ScenarioEmpty';
-import { SkeletonList } from '@/components/common/Skeleton';
-import { HabitTrendChart } from '@/components/common/HabitTrendChart';
-import { EmotionPieChart, type PieDatum } from '@/components/common/EmotionPieChart';
+import { calculateAge } from '@/api/childApi';
+import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
+import { SkeletonList } from '@/components/common/skeleton';
+import { HabitTrendChart } from '@/components/common/habitTrendChart';
+import { EmotionPieChart, type PieDatum } from '@/components/common/emotionPieChart';
 import {
   monthlyReportApi,
   getCurrentMonth,
@@ -41,8 +41,8 @@ import {
   EMOTION_PIE_COLORS,
   EMOTION_LABEL,
   type MonthlyReport,
-} from '@/api/monthlyReport';
-import { EMOTION_KEY_MAP, type EmotionKey } from '@/api/weeklyStats';
+} from '@/api/monthlyReportApi';
+import { EMOTION_KEY_MAP, type EmotionKey } from '@/api/weeklyStatsApi';
 
 export default function MonthlyReportPage() {
   const router = useRouter();

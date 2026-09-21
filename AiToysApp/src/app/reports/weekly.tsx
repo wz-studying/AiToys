@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 成长周报页
  * 路由：/reports/weekly
  *
@@ -42,16 +42,16 @@ import {
   type WeeklyStats,
   type DayStats,
   type EmotionKey,
-} from '@/api/weeklyStats';
-import { pointsApi } from '@/api/points';
-import { generateAISummary } from '@/utils/aiSummaryGenerator';
-import { AISummaryCard } from '@/components/common/AISummaryCard';
-import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/ScenarioEmpty';
-import { PageLoading } from '@/components/common/PageLoading';
-import { PAGE_TITLE, MSG } from '@/copy/messages';
-import { calculateAge } from '@/api/child';
+} from '@/api/weeklyStatsApi';
+import { pointsApi } from '@/api/pointsApi';
+import { generateAISummary } from '@/utils/aiSummaryGeneratorUtils';
+import { AISummaryCard } from '@/components/common/aiSummaryCard';
+import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/scenarioEmpty';
+import { PageLoading } from '@/components/common/pageLoading';
+import { PAGE_TITLE, MSG } from '@/constants/messages';
+import { calculateAge } from '@/api/childApi';
 import { PageHeader } from '@/components/ui';
-import { EmotionTrendChart } from '@/pages/Habit/components/EmotionTrendChart';
+import { EmotionTrendChart } from '@/app/habit/components/emotionTrendChart';
 
 export default function WeeklyReportPage() {
   const router = useRouter();

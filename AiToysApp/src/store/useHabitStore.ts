@@ -9,11 +9,11 @@ import type {
   CreateTaskRequest,
   UpdateTaskRequest,
   CheckInStatus,
-} from '@/api/habit';
-import { habitApi, isTaskDueToday } from '@/api/habit';
+} from '@/api/habitTypes';
+import { habitApi, isTaskDueToday } from '@/api/habitTypes';
 import type { SendReminderRequest } from '@/api/habitApi';
 import { habitApi as habitApiV2 } from '@/api/habitApi';
-import { saveHabitTasks, getHabitTasks } from '@/utils/storage';
+import { saveHabitTasks, getHabitTasks } from '@/utils/storageUtils';
 
 interface HabitState {
   tasks: TaskListItem[];

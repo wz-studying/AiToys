@@ -24,7 +24,7 @@
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { achievementApi, type MedalItem } from '@/api/achievement';
+import { achievementApi, type MedalItem } from '@/api/achievementApi';
 import type { Achievement } from '@/types/achievement';
 import { notifyMedalUnlocked } from '@/services/notification/notifiers';
 import { useChildStore } from '@/store/useChildStore';

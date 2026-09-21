@@ -20,9 +20,9 @@ import {
 import { SafeAreaView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useChildStore } from '@/store';
-import { useWeeklyReportStore } from '@/pages/WeeklyReport/store';
-import type { WeeklyReport } from '@/pages/WeeklyReport/types';
-import { weekKeyOf, formatRange, weekEndKeyOf } from '@/pages/WeeklyReport/utils/date';
+import { useWeeklyReportStore } from './weeklyStore/store';
+import type { WeeklyReport } from './weeklyStore/types';
+import { weekKeyOf, formatRange, weekEndKeyOf } from './weeklyStore/utils/date';
 import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
 
 interface ReportItem {

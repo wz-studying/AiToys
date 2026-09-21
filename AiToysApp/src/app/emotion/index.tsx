@@ -1,5 +1,5 @@
 /**
- * 情绪记录页面（独立页面入口，与弹窗共用同一数据源 api/emotion.ts）
+ * 情绪记录页面（独立页面入口，与弹窗共用同一数据源 api/emotion）
  */
 
 import React, { useState, useCallback } from 'react';
@@ -19,7 +19,7 @@ import {
   EMOTION_META,
   emotionStore,
   type EmotionTag,
-} from '@/api/emotion';
+} from '@/api/emotionApi';
 import { toast } from '@/store/useToastStore';
 
 export default function EmotionRecordPage() {

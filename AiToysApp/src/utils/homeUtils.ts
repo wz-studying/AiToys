@@ -1,7 +1,7 @@
 /**
  * 首页共享工具函数
  *
- * 从 app/index.tsx 和 app/(tabs)/index.tsx 提取的公共逻辑
+ * 从 app/index 和 app/(tabs)/index 提取的公共逻辑
  */
 
 /** 获取问候语 */

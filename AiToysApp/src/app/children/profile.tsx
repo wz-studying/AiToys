@@ -39,7 +39,7 @@ import {
   type ChildGender,
   type ChildStatus,
   type UpdateChildRequest,
-} from '@/api/child';
+} from '@/api/childApi';
 import { useChildStore, alert as dialog } from '@/store';
 
 // ⚠️ 项目里没有 expo-image-picker。Web 端用隐藏的 <input type="file">

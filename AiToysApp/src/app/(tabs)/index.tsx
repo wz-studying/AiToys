@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 今日 Tab — 星空成长指挥中心
  *
  * 定位："3 秒了解孩子今天的状态"
@@ -43,17 +43,17 @@ import {
 import { useChildStore, useDeviceStore, useHabitStore } from '@/store';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
 import { useActivityLogStore } from '@/store/useActivityLogStore';
-import { ProgressRing } from '@/pages/Habit/components/ProgressRing';
-import { useTodayCheckin } from '@/pages/Habit/hooks/useTodayCheckin';
-import { useEmotion } from '@/pages/Habit/hooks/useEmotion';
-import { EMOTION_META, type EmotionType } from '@/pages/Habit/components/emotionMeta';
-import { useSessionList } from '@/pages/Chat/hooks/useSessionList';
-import { useMessages } from '@/pages/Chat/hooks/useMessages';
-import { SkeletonList } from '@/components/common/Skeleton';
-import { HabitOrbitMap } from '@/pages/Habit/components/HabitOrbitMap';
-import { BatteryBanner } from '@/components/common/BatteryBanner';
+import { ProgressRing } from '@/app/habit/components/progressRing';
+import { useTodayCheckin } from '@/app/habit/hooks/useTodayCheckin';
+import { useEmotion } from '@/app/habit/hooks/useEmotion';
+import { EMOTION_META, type EmotionType } from '@/app/habit/components/emotionMeta';
+import { useSessionList } from '@/app/chat/hooks/useSessionList';
+import { useMessages } from '@/app/chat/hooks/useMessages';
+import { SkeletonList } from '@/components/common/skeleton';
+import { HabitOrbitMap } from '@/app/habit/components/habitOrbitMap';
+import { BatteryBanner } from '@/components/common/batteryBanner';
 import { toast } from '@/store/useToastStore';
-import { eventBus, HabitEvents } from '@/utils/eventBus';
+import { eventBus, HabitEvents } from '@/utils/eventBusUtils';
 import { getGreeting, getLifeDays, formatTimeSince, getDeviceCopy } from '@/utils/homeUtils';
 
 // ============ 孩子档案（来自 useChildStore）===========

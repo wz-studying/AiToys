@@ -15,12 +15,12 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useAlertStore, useChildStore } from '@/store';
-import { alertApi, type AlertLevel } from '@/api/alert';
+import { alertApi, type AlertLevel } from '@/api/alertApi';
 import {
   getAlertTypeLabel,
   getAlertTypeIcon,
   getAlertLevelColor,
-} from '@/api/alert';
+} from '@/api/alertApi';
 
 /** 习惯类预警：可触发「去完成」按钮跳转到今日打卡页 */
 const HABIT_RELATED_TYPES = new Set(['HABIT_MISSING', 'POSTURE_WARNING']);

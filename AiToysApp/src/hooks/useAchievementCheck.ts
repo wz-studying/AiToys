@@ -21,8 +21,8 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
-import { achievementApi } from '@/api/achievement';
-import { apiClient } from '@/api/client';
+import { achievementApi } from '@/api/achievementApi';
+import { apiClient } from '@/api/clientApi';
 
 interface AchievementCheckResult {
   /** 是否有新解锁 */

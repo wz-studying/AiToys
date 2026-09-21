@@ -14,8 +14,8 @@ import {
   recordAccountLogin,
   getAccountRecords,
   removeAccountRecord,
-} from '@/api/auth';
-import { clearStorage } from '@/utils/storage';
+} from '@/api/authApi';
+import { clearStorage } from '@/utils/storageUtils';
 
 interface AuthState {
   // 状态

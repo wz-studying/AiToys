@@ -14,9 +14,9 @@
  * 当前后端未实现，所有 GET 在 404/501 时回退到 Mock 数据
  */
 
-import { apiClient } from './client';
+import { apiClient } from './clientApi';
 import type { ApiResponse } from '@/types';
-import type { TaskListItem, TodaySummary } from './habit';
+import type { TaskListItem, TodaySummary } from './habitTypes';
 
 // ============== 类型 ==============
 

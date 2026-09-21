@@ -17,13 +17,13 @@ import {
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useChildStore, useAlertStore } from '@/store';
-import type { AlertListItem, AlertLevel } from '@/api/alert';
+import type { AlertListItem, AlertLevel } from '@/api/alertApi';
 import {
   getAlertTypeLabel,
   getAlertTypeIcon,
   getAlertLevelColor,
-} from '@/api/alert';
-import { SkeletonCard } from '@/components/common/Skeleton';
+} from '@/api/alertApi';
+import { SkeletonCard } from '@/components/common/skeleton';
 
 const FILTER_TABS = [
   { key: 'all', label: '全部' },

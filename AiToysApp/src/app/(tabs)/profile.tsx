@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 「小智的家」- 家长端个人设置页
  *
  * Phase 2 重构后的页面结构（从顶部到尾部）：
@@ -42,11 +42,11 @@ import {
   fontWeight,
   shadow,
 } from '@/styles/designTokens';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/useTheme';
 // 聊天历史入口
-import { useSessionStats } from '@/pages/Chat/hooks/useSessionStats';
-import { useSessionList } from '@/pages/Chat/hooks/useSessionList';
-import { useMessages } from '@/pages/Chat/hooks/useMessages';
+import { useSessionStats } from '@/app/chat/hooks/useSessionStats';
+import { useSessionList } from '@/app/chat/hooks/useSessionList';
+import { useMessages } from '@/app/chat/hooks/useMessages';
 import { useActivityLogStore } from '@/store/useActivityLogStore';
 
 // ============== 类型 ==============
@@ -143,7 +143,7 @@ function FamilyCard() {
   const battery = (device as any)?.batteryLevel ?? (device as any)?.battery ?? 0;
   const childName = currentChild?.name ?? currentChild?.childName ?? '小明';
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const statusColor = !isOnline ? '#9E9E9E' : battery <= 20 ? '#FFB020' : '#34C759';
   const statusLabel = !isOnline ? '休息中' : battery <= 20 ? '有点困了' : '精神饱满';
@@ -306,7 +306,7 @@ function LivenessSection() {
   const latestSessionId = sessionList[0]?.id ?? null;
   const { messages: latestMessages } = useMessages(latestSessionId, childId);
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   // 今日问候次数
   const todayGreetingCount = useMemo(() => {
@@ -422,7 +422,7 @@ function PersonalityCard({
   onPlayPreview: () => void;
 }) {
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   return (
     <TouchableOpacity
@@ -528,7 +528,7 @@ function PersonalitySection() {
   const [playingKey, setPlayingKey] = useState<Personality | null>(null);
   const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handleSelect = useCallback(
     (key: Personality) => {
@@ -602,7 +602,7 @@ function VoiceSection() {
   const router = useRouter();
   const { voiceRecorded, voiceEnabled } = useSettingStore();
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   /** 状态文案：未录制 / 学习中 / 已启用 */
   const statusInfo = useMemo(() => {
@@ -661,7 +661,7 @@ function ChatHistorySection() {
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const { stats } = useSessionStats(childId);
   const { list: sessionList, loading: listLoading } = useSessionList(childId);
@@ -718,7 +718,7 @@ function ChatHistorySection() {
 function AllSettingsButton() {
   const router = useRouter();
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   const handlePress = useCallback(() => {
     router.push('/SettingPage');
@@ -744,7 +744,7 @@ function AllSettingsButton() {
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const isDark = theme.background === '#121212' || theme.background === '#000000';
+  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
 
   return (
     <View style={[styles.container, { backgroundColor: isDark ? '#0F0F0F' : palette.bg.page }]}>
@@ -1480,6 +1480,10 @@ const styles = StyleSheet.create({
 
 // 深色模式样式
 const darkStyles = StyleSheet.create({
+  // 卡片包裹
+  cardWrap: {
+    marginBottom: spacing.lg,
+  },
   // 活人感卡片
   livenessCard: {
     backgroundColor: '#1A1A1A',

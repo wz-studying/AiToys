@@ -27,7 +27,7 @@
 const ENABLE_WS = true;
 
 import { Platform } from 'react-native';
-import { API_BASE_URL } from '@/api/client';
+import { API_BASE_URL } from '@/api/clientApi';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { SyncEvent, SyncEventType } from './syncTypes';
 

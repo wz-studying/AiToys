@@ -8,7 +8,7 @@
 import { create } from 'zustand';
 import type { ChatMessage, ChatContext, ChatSender } from '@/types';
 import { sessionApi, messageApi } from '@/api';
-import { saveChatHistory, getChatHistory, clearChatHistory } from '@/utils/storage';
+import { saveChatHistory, getChatHistory, clearChatHistory } from '@/utils/storageUtils';
 
 interface ChatState {
   // 状态

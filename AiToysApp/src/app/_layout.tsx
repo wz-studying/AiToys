@@ -10,16 +10,16 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store';
-import { AlertModal } from '@/components/AlertModal';
-import { ToastHost } from '@/components/common/ToastHost';
-import { CelebrationHost } from '@/components/common/CelebrationHost';
-import { DeviceRefreshHost } from '@/components/common/DeviceRefreshHost';
-import { NetworkBanner } from '@/components/common/NetworkBanner';
-import { SyncBanner } from '@/components/common/SyncBanner';
-import { NotificationHost } from '@/services/notification/NotificationHost';
-import { DeviceWatcher } from '@/services/notification/DeviceWatcher';
-import { SyncHost } from '@/services/sync/SyncHost';
-import { ThemeProvider } from '@/contexts/ThemeContext';
+import { AlertModal } from '@/components/alertModal';
+import { ToastHost } from '@/components/common/toastHost';
+import { CelebrationHost } from '@/components/common/celebrationHost';
+import { DeviceRefreshHost } from '@/components/common/deviceRefreshHost';
+import { NetworkBanner } from '@/components/common/networkBanner';
+import { SyncBanner } from '@/components/common/syncBanner';
+import { NotificationHost } from '@/services/notification/notificationHost';
+import { DeviceWatcher } from '@/services/notification/deviceWatcher';
+import { SyncHost } from '@/services/sync/syncHost';
+import { ThemeProvider } from '@/contexts/themeContext';
 
 // 全局 JS 错误兜底：把 unhandled rejection 转为 toast，不让 RN 闪退 App
 // ⚠️ 不能从这里让 App 完全屏蔽报错，只在 non-fatal 时吞，fatal 仍交给原生

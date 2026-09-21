@@ -4,8 +4,8 @@
 
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { childApi, type ChildListItem, type ChildDetail, calculateAge } from '@/api/child';
-import { getAuthToken } from '@/api/client';
+import { childApi, type ChildListItem, type ChildDetail, calculateAge } from '@/api/childApi';
+import { getAuthToken } from '@/api/clientApi';
 
 interface Child {
   id: number;

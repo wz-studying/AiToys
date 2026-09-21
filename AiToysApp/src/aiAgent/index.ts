@@ -7,17 +7,17 @@ export {
   getAIAgent, 
   initAIAgent, 
   resetAIAgent 
-} from './AIAgent';
-export type { AIAgentConfig } from './AIAgent';
+} from './aiAgent';
+export type { AIAgentConfig } from './aiAgent';
 
 export { 
   ChatContextBuilder, 
   createContextBuilder, 
   buildBasicContext 
-} from './ContextBuilder';
+} from './contextBuilder';
 
 export { 
   TaskCompletionChecker, 
   checkTaskCompletion 
-} from './TaskChecker';
-export type { TaskCompletionResult } from './TaskChecker';
+} from './taskChecker';
+export type { TaskCompletionResult } from './taskChecker';

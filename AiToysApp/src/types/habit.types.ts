@@ -1,5 +1,5 @@
 /**
- * 习惯打卡相关类型（已迁移到 @/api/habit.ts）
+ * 习惯打卡相关类型（已迁移到 @/api/habit）
  * 本文件仅保留纯工具函数
  */
 
@@ -11,18 +11,18 @@ export type {
   TodayTaskItem,
   CheckInRecord,
   SortTasksRequest,
-} from '@/api/habit';
+} from '@/api/habitTypes';
 
-export type { CalendarDay } from '@/api/habit';
+export type { CalendarDay } from '@/api/habitTypes';
 
 export type {
   TaskStatus,
   RepeatType,
   CheckInStatus,
-} from '@/api/habit';
+} from '@/api/habitTypes';
 
 // 导出日历日类型（别名以保持兼容性）
-export type CalendarDayItem = import('@/api/habit').CalendarDay;
+export type CalendarDayItem = import('@/api/habitApi').HabitCalendarDay;
 
 export {
   habitApi,
@@ -30,7 +30,7 @@ export {
   getRepeatDaysLabel,
   getTaskStatusLabel,
   isTaskDueToday,
-} from '@/api/habit';
+} from '@/api/habitTypes';
 
 /** 打卡状态标签 */
 export function getCheckInStatusLabel(status: 'completed' | 'pending' | 'missed' | 'skipped' | undefined): string {
