@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"gopkg.in/yaml.v3"
@@ -55,10 +56,18 @@ func getConfigPath() string {
 	if envPath := os.Getenv("CONFIG_PATH"); envPath != "" {
 		return envPath
 	}
-	// 默认使用当前目录下的 config 目录
-	execPath, _ := os.Executable()
-	dir := filepath.Dir(execPath)
-	return filepath.Join(dir, "config", "dev.yml")
+	// 其次按 APP_ENV 选择 config/<env>.yml
+	env := os.Getenv("APP_ENV")
+	if env == "" {
+		env = "dev"
+	}
+	// 默认从当前工作目录查找，便于热读取（改 yml/env 后重启即可生效）
+	dir, err := os.Getwd()
+	if err != nil {
+		execPath, _ := os.Executable()
+		dir = filepath.Dir(execPath)
+	}
+	return filepath.Join(dir, "config", env+".yml")
 }
 
 // Load 加载配置文件
@@ -82,6 +91,9 @@ func (c *ConfigManager) Load() error {
 
 // loadYAML 加载 YAML 配置文件
 func (c *ConfigManager) loadYAML(path string) error {
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return fmt.Errorf("配置文件不存在: %s", path)
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -121,12 +133,12 @@ func (c *ConfigManager) loadYAML(path string) error {
 	return nil
 }
 
-// loadPostgresEnv 加载 PostgreSQL 环境变量配置
+// loadPostgresEnv 加载环境变量文件配置（覆盖 YAML 中对应的敏感项）
 func (c *ConfigManager) loadPostgresEnv() error {
 	envPath := c.getPostgresEnvPath()
 	if _, err := os.Stat(envPath); os.IsNotExist(err) {
-		// 如果 postgres.env 不存在，使用 YAML 配置
-		return nil
+		// env 文件是敏感配置的唯一来源，缺失即报错，避免带着错误的库名/密码启动
+		return fmt.Errorf("环境变量文件不存在: %s (请参考 %s 手动创建)", envPath, filepath.Join(filepath.Dir(envPath), "postgres.env.example"))
 	}
 
 	data, err := os.ReadFile(envPath)
@@ -134,58 +146,93 @@ func (c *ConfigManager) loadPostgresEnv() error {
 		return err
 	}
 
-	// 解析 .env 格式
-	dbConfig := &DBConfig{}
-	for _, line := range splitLines(string(data)) {
-		line = trimSpace(line)
-		if line == "" || startsWith(line, "#") {
-			continue
-		}
-
-		key, value, found := splitFirst(line, "=")
-		if !found {
-			continue
-		}
-
-		switch key {
-		case "POSTGRES_HOST":
-			dbConfig.Host = value
-		case "POSTGRES_PORT":
-			dbConfig.Port = parseInt(value)
-		case "POSTGRES_DB":
-			dbConfig.DBName = value
-		case "POSTGRES_USER":
-			dbConfig.User = value
-		case "POSTGRES_PASSWORD":
-			dbConfig.Password = value
-		}
+	if c.DBConfig == nil {
+		c.DBConfig = &DBConfig{}
 	}
 
-	// 合并配置（环境变量覆盖 YAML 配置）
-	if dbConfig.Host != "" {
-		c.DBConfig.Host = dbConfig.Host
+	// 解析 .env 格式（通用 KEY=VALUE）
+	env := parseEnvFile(string(data))
+
+	// 合并配置（env 覆盖 YAML）
+	if v, ok := env["POSTGRES_HOST"]; ok && v != "" {
+		c.DBConfig.Host = v
 	}
-	if dbConfig.Port > 0 {
-		c.DBConfig.Port = dbConfig.Port
+	if v, ok := env["POSTGRES_PORT"]; ok && parseInt(v) > 0 {
+		c.DBConfig.Port = parseInt(v)
 	}
-	if dbConfig.DBName != "" {
-		c.DBConfig.DBName = dbConfig.DBName
+	if v, ok := env["POSTGRES_DB"]; ok && v != "" {
+		c.DBConfig.DBName = v
 	}
-	if dbConfig.User != "" {
-		c.DBConfig.User = dbConfig.User
+	if v, ok := env["POSTGRES_USER"]; ok && v != "" {
+		c.DBConfig.User = v
 	}
-	if dbConfig.Password != "" {
-		c.DBConfig.Password = dbConfig.Password
+	if v, ok := env["POSTGRES_PASSWORD"]; ok && v != "" {
+		c.DBConfig.Password = v
+	}
+
+	// 必填项校验：缺失任一项都直接报错，不带着半成品配置启动
+	missing := make([]string, 0, 5)
+	if c.DBConfig.Host == "" {
+		missing = append(missing, "POSTGRES_HOST")
+	}
+	if c.DBConfig.Port == 0 {
+		missing = append(missing, "POSTGRES_PORT")
+	}
+	if c.DBConfig.DBName == "" {
+		missing = append(missing, "POSTGRES_DB")
+	}
+	if c.DBConfig.User == "" {
+		missing = append(missing, "POSTGRES_USER")
+	}
+	if c.DBConfig.Password == "" {
+		missing = append(missing, "POSTGRES_PASSWORD")
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("环境变量文件 %s 缺少必填项: %s", envPath, strings.Join(missing, ", "))
 	}
 
 	return nil
 }
 
+// parseEnvFile 解析 .env 格式内容为 key-value 映射
+func parseEnvFile(content string) map[string]string {
+	result := make(map[string]string)
+	for _, line := range splitLines(content) {
+		line = trimSpace(line)
+		if line == "" || startsWith(line, "#") {
+			continue
+		}
+		// 支持 export KEY=VALUE 写法
+		if startsWith(line, "export ") {
+			line = trimSpace(line[len("export "):])
+		}
+		key, value, found := splitFirst(line, "=")
+		if !found {
+			continue
+		}
+		key = trimSpace(key)
+		value = trimSpace(value)
+		// 去掉包裹的引号
+		if len(value) >= 2 &&
+			((value[0] == '"' && value[len(value)-1] == '"') ||
+				(value[0] == '\'' && value[len(value)-1] == '\'')) {
+			value = value[1 : len(value)-1]
+		}
+		if key != "" {
+			result[key] = value
+		}
+	}
+	return result
+}
+
 // getPostgresEnvPath 获取 postgres.env 文件路径
 func (c *ConfigManager) getPostgresEnvPath() string {
-	execPath, _ := os.Executable()
-	dir := filepath.Dir(execPath)
-	return filepath.Join(dir, "config", "postgres.env")
+	// 优先从环境变量读取 env 文件路径
+	if envPath := os.Getenv("ENV_FILE"); envPath != "" {
+		return envPath
+	}
+	// 与 YAML 配置同目录，便于热读取
+	return filepath.Join(filepath.Dir(c.configPath), "postgres.env")
 }
 
 // GetDSN 获取数据库连接字符串

@@ -28,6 +28,9 @@ tmp/
 .env
 .env.local
 .env.*.local
+# 含数据库密码等敏感信息，不提交 Git（模板见 postgres.env.example）
+AiToysApi/config/postgres.env
+AiToysApi/config/*.env
 .cursorrules
 设计/
 .agent/
