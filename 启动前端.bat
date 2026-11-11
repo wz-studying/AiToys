@@ -20,6 +20,17 @@ if not exist "node_modules" (
     )
 )
 
+rem Stop any previous Expo / Metro instance so port 8081 is free
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+    "$ErrorActionPreference='SilentlyContinue';" ^
+    "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | " ^
+    "Where-Object { $_.CommandLine -match 'expo|metro|AiToysApp' } | " ^
+    "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8081" ^| findstr "LISTENING"') do (
+    taskkill /F /PID %%p >nul 2>nul
+)
+
 echo [启动] 前端开发服务器：http://localhost:8081
 pnpm start
 pause
