@@ -74,6 +74,8 @@ func (pm *PostgresManager) connect() error {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
 
+	poolSize, maxOverflow := config.GetConfigManager().PoolConfig()
+
 	gormLogger := logger.Default.LogMode(logger.Info)
 
 	db, err := gorm.Open(postgres.Open(pm.dsn), &gorm.Config{
@@ -89,9 +91,9 @@ func (pm *PostgresManager) connect() error {
 		return fmt.Errorf("获取数据库连接失败: %w", err)
 	}
 
-	// 配置连接池
-	sqlDB.SetMaxIdleConns(10)
-	sqlDB.SetMaxOpenConns(100)
+	// 配置连接池：最大连接数 = pool_size + max_overflow
+	sqlDB.SetMaxIdleConns(poolSize)
+	sqlDB.SetMaxOpenConns(poolSize + maxOverflow)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 
 	pm.db = db

@@ -30,13 +30,6 @@ func (r *ChildInfoRepository) Create(ctx context.Context, child *entity.ChildInf
 		child.Status = entity.ChildStatusNormal
 	}
 
-	// emotion_alert_enabled 在 schema 中为 SMALLINT(0/1)（历史遗留），
-	// pgx 无法直接编码 Go 的 bool 到 OID 21 (int2)，需要显式转为 int(0/1)
-	emotionAlertInt := 0
-	if child.EmotionAlertEnabled {
-		emotionAlertInt = 1
-	}
-
 	// 使用 RETURNING id 把数据库生成的主键回填到 child.ID
 	return r.db.WithContext(ctx).
 		Raw(
@@ -47,7 +40,7 @@ func (r *ChildInfoRepository) Create(ctx context.Context, child *entity.ChildInf
 			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			 RETURNING id`,
 			child.UserID, child.ChildName, child.BirthDate, child.Gender, child.Avatar,
-			child.Personality, child.PreferredVoice, child.WakeWord, emotionAlertInt,
+			child.Personality, child.PreferredVoice, child.WakeWord, child.EmotionAlertEnabled,
 			child.Status, child.ExtData, child.CreatedBy, child.UpdatedBy,
 			child.CreatedAt, child.UpdatedAt,
 		).
@@ -83,7 +76,7 @@ func (r *ChildInfoRepository) GetByUserID(ctx context.Context, userID int64) ([]
 func (r *ChildInfoRepository) Update(ctx context.Context, child *entity.ChildInfoDOEntity) error {
 	child.UpdatedAt = time.Now()
 
-	// 使用 map 构造更新值，避免 bool → smallint 编码失败
+	// 使用 map 构造更新值
 	updates := map[string]interface{}{
 		"user_id":               child.UserID,
 		"child_name":            child.ChildName,
@@ -93,7 +86,7 @@ func (r *ChildInfoRepository) Update(ctx context.Context, child *entity.ChildInf
 		"personality":           child.Personality,
 		"preferred_voice":       child.PreferredVoice,
 		"wake_word":             child.WakeWord,
-		"emotion_alert_enabled": boolToInt(child.EmotionAlertEnabled),
+		"emotion_alert_enabled": child.EmotionAlertEnabled,
 		"status":                child.Status,
 		"ext_data":              child.ExtData,
 		"updated_by":            child.UpdatedBy,
@@ -104,14 +97,6 @@ func (r *ChildInfoRepository) Update(ctx context.Context, child *entity.ChildInf
 		Model(&entity.ChildInfoDOEntity{}).
 		Where("id = ? AND deleted_at IS NULL", child.ID).
 		Updates(updates).Error
-}
-
-// boolToInt 将 bool 转为 int，兼容 smallint 字段
-func boolToInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // Delete 软删除儿童信息

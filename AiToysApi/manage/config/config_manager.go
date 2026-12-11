@@ -27,12 +27,13 @@ type AppConfig struct {
 
 // DBConfig 数据库配置
 type DBConfig struct {
-	Host     string
-	Port     int
-	DBName   string
-	User     string
-	Password string
-	PoolSize int
+	Host        string
+	Port        int
+	DBName      string
+	User        string
+	Password    string
+	PoolSize    int
+	MaxOverflow int
 }
 
 var (
@@ -85,6 +86,11 @@ func (c *ConfigManager) Load() error {
 		return fmt.Errorf("加载PostgreSQL配置失败: %w", err)
 	}
 
+	// 连接池大小必须配置，缺失直接报错
+	if c.DBConfig.PoolSize <= 0 {
+		return fmt.Errorf("数据库配置缺少 pool_size（config/%s.yml）", os.Getenv("APP_ENV"))
+	}
+
 	return nil
 }
 
@@ -101,12 +107,13 @@ func (c *ConfigManager) loadYAML(path string) error {
 	var config struct {
 		App      *AppConfig `yaml:"app"`
 		Database *struct {
-			Host     string `yaml:"host"`
-			Port     int    `yaml:"port"`
-			Name     string `yaml:"name"`
-			User     string `yaml:"user"`
-			Password string `yaml:"password"`
-			PoolSize int    `yaml:"pool_size"`
+			Host        string `yaml:"host"`
+			Port        int    `yaml:"port"`
+			Name        string `yaml:"name"`
+			User        string `yaml:"user"`
+			Password    string `yaml:"password"`
+			PoolSize    int    `yaml:"pool_size"`
+			MaxOverflow int    `yaml:"max_overflow"`
 		} `yaml:"database"`
 	}
 
@@ -120,12 +127,13 @@ func (c *ConfigManager) loadYAML(path string) error {
 
 	if config.Database != nil {
 		c.DBConfig = &DBConfig{
-			Host:     config.Database.Host,
-			Port:     config.Database.Port,
-			DBName:   config.Database.Name,
-			User:     config.Database.User,
-			Password: config.Database.Password,
-			PoolSize: config.Database.PoolSize,
+			Host:        config.Database.Host,
+			Port:        config.Database.Port,
+			DBName:      config.Database.Name,
+			User:        config.Database.User,
+			Password:    config.Database.Password,
+			PoolSize:    config.Database.PoolSize,
+			MaxOverflow: config.Database.MaxOverflow,
 		}
 	}
 
@@ -245,6 +253,16 @@ func (c *ConfigManager) GetDSN() string {
 		c.DBConfig.User,
 		c.DBConfig.Password,
 	)
+}
+
+// PoolConfig 返回连接池配置（空闲连接数、可超出连接数）。
+func (c *ConfigManager) PoolConfig() (poolSize, maxOverflow int) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.DBConfig == nil {
+		return 0, 0
+	}
+	return c.DBConfig.PoolSize, c.DBConfig.MaxOverflow
 }
 
 // 辅助函数

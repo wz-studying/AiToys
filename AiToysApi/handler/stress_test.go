@@ -208,9 +208,6 @@ func TestWebSocketConnectAndPing(t *testing.T) {
 	}
 }
 
-// TestWebSocketSubscribeAndBroadcast 订阅后应能收到服务端推送的事件。
-//
-// 身份由升级请求的令牌确定，客户端不能自报 userId。
 func TestWebSocketSubscribeAndBroadcast(t *testing.T) {
 	te, tm := newAuthApp(t)
 	const userID int64 = 8888

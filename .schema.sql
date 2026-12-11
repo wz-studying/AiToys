@@ -1,8 +1,9 @@
--- ==============================================
+﻿-- ==============================================
 -- 数据库初始化脚本（完整版）
 -- 数据库: aitoys
 -- PostgreSQL版本: 12+
 -- 适用阶段: 0-5万用户
+-- 注意：正式建库请使用 AiToysApi/migrations（goose），本文件仅作结构参考。
 -- ==============================================
 
 -- 创建数据库
@@ -707,7 +708,7 @@ CREATE INDEX idx_alert_read_status ON child_alert (is_read, created_at);
 CREATE INDEX idx_alert_handled_status ON child_alert (is_handled, created_at);
 CREATE INDEX idx_alert_created_at ON child_alert (created_at);
 CREATE INDEX idx_alert_unread_unhandled ON child_alert (child_id, is_read, is_handled)
-    WHERE deleted_at IS NULL AND is_read = 0 AND is_handled = 0;
+    WHERE deleted_at IS NULL AND NOT is_read AND NOT is_handled;
 CREATE INDEX idx_alert_deleted_at ON child_alert (deleted_at);
 
 COMMENT ON TABLE child_alert IS '儿童异常行为预警表';
@@ -807,7 +808,7 @@ CREATE TRIGGER trg_retention_policy_modify
 
 -- 1. 预警未读查询 - 家长查看孩子未处理的预警（最高频）
 CREATE INDEX idx_alert_unread_handled ON child_alert (child_id, created_at DESC) 
-WHERE is_read = 0 AND is_handled = 0 AND deleted_at IS NULL;
+WHERE NOT is_read AND NOT is_handled AND deleted_at IS NULL;
 
 -- 2. 在线设备查询 - 设备状态监控，只关心在线的设备
 CREATE INDEX idx_devices_online_active ON devices (user_id, last_online_at DESC) 
@@ -819,7 +820,7 @@ WHERE status = 1 AND deleted_at IS NULL;
 
 -- 4. 待完成打卡记录 - 查看未完成的打卡
 CREATE INDEX idx_habit_record_pending ON habit_record (task_id, complete_date) 
-WHERE is_finish = 0 AND deleted_at IS NULL;
+WHERE NOT is_finish AND deleted_at IS NULL;
 
 -- 5. 最近对话查询 - 查看最近的对话消息
 CREATE INDEX idx_chat_message_recent ON chat_message (session_id, created_at DESC) 
@@ -906,7 +907,7 @@ BEGIN
         (
             SELECT 
                 ht.child_id,
-                COUNT(DISTINCT CASE WHEN hr.is_finish = 1 THEN hr.id END) as habit_done,
+                COUNT(DISTINCT CASE WHEN hr.is_finish THEN hr.id END) as habit_done,
                 COUNT(DISTINCT hr.id) as habit_total
             FROM habit_task ht
             LEFT JOIN habit_record hr ON hr.task_id = ht.id 
@@ -945,7 +946,7 @@ BEGIN
             SELECT 
                 child_id,
                 COUNT(*) as posture_count,
-                SUM(CASE WHEN is_corrected = 1 THEN 1 ELSE 0 END) as posture_correct
+                SUM(CASE WHEN is_corrected THEN 1 ELSE 0 END) as posture_correct
             FROM child_posture_record
             WHERE DATE(created_at) = p_date
                 AND status = 1
@@ -1066,12 +1067,12 @@ VALUES (
 -- 插入默认数据清理策略
 INSERT INTO data_retention_policy (table_name, table_display_name, retention_days, archive_enabled, auto_clean_enabled, clean_batch_size, status)
 VALUES
-    ('chat_message', '对话消息表', 90, 1, 1, 1000, 1),
-    ('chat_session', '对话会话表', 180, 1, 1, 500, 1),
-    ('child_posture_record', '姿态识别记录表', 30, 1, 1, 1000, 1),
-    ('habit_record', '打卡记录表', 365, 0, 1, 500, 1),
-    ('points_transaction', '积分明细表', 730, 1, 1, 500, 1),
-    ('device_bind_history', '设备绑定历史表', 1095, 1, 1, 200, 1);
+    ('chat_message', '对话消息表', 90, true, true, 1000, 1),
+    ('chat_session', '对话会话表', 180, true, true, 500, 1),
+    ('child_posture_record', '姿态识别记录表', 30, true, true, 1000, 1),
+    ('habit_record', '打卡记录表', 365, false, true, 500, 1),
+    ('points_transaction', '积分明细表', 730, true, true, 500, 1),
+    ('device_bind_history', '设备绑定历史表', 1095, true, true, 200, 1);
 
 -- ==============================================
 -- 业务触发器函数

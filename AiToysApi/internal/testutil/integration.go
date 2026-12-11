@@ -2,6 +2,7 @@
 package testutil
 
 import (
+	"database/sql"
 	"fmt"
 	"net"
 	"os"
@@ -12,6 +13,9 @@ import (
 	"sync"
 	"time"
 
+	"aitoys/aitoysapi/manage/database/migrate"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -115,8 +119,14 @@ const dataDirName = "aitoys-pgdata-integration"
 
 // ensureDataDir 确保数据目录已初始化（已初始化则直接复用）。
 func ensureDataDir(binDir, dataDir string) error {
-	// 已初始化则跳过
-	if fileExists(filepath.Join(dataDir, "PG_VERSION")) {
+	// 以 postgresql.conf 判断是否初始化完成：initdb 中断会留下残缺目录
+	initialized := fileExists(filepath.Join(dataDir, "postgresql.conf"))
+	if !initialized && fileExists(filepath.Join(dataDir, "PG_VERSION")) {
+		if err := os.RemoveAll(dataDir); err != nil {
+			return fmt.Errorf("清理残缺数据目录失败: %w", err)
+		}
+	}
+	if initialized {
 		return nil
 	}
 
@@ -196,76 +206,66 @@ func readLogTail(path string) string {
 	return strings.Join(lines, "\n")
 }
 
-// loadSchema 加载仓库根目录的 .schema.sql。
+// loadSchema 用 goose 迁移建库，与生产建库路径一致。
 func loadSchema(dsn string) error {
-	schemaPath, err := findSchemaFile()
-	if err != nil {
+	// 先删库重建，保证每次测试从空库迁移
+	if err := dropDatabase(); err != nil {
+		return err
+	}
+	if err := createDatabase(); err != nil {
 		return err
 	}
 
-	psql := findPsql(binDir())
-	if psql == "" {
-		return fmt.Errorf("未找到 psql 可执行文件")
-	}
-
-	// schema.sql 开头是 CREATE DATABASE aitoys; \c aitoys;
-	// 若库已存在会报错并中断（ON_ERROR_STOP=1）。先删掉重建，保证 schema 是最新的。
-	if err := dropDatabase(psql); err != nil {
-		return err
-	}
-
-	// 用 psql 执行而不是 GORM（schema 含 psql 元命令 \c）
-	cmd := exec.Command(psql,
-		"-h", "127.0.0.1",
-		"-p", fmt.Sprintf("%d", integrationPort),
-		"-U", integrationUser,
-		"-d", "postgres",
-		"-v", "ON_ERROR_STOP=1",
-		"-f", schemaPath,
-	)
-	out, err := cmd.CombinedOutput()
+	sqlDB, err := sql.Open("pgx", dsn)
 	if err != nil {
-		return fmt.Errorf("加载 schema 失败: %w\n%s", err, out)
+		return fmt.Errorf("连接测试库失败: %w", err)
+	}
+	defer sqlDB.Close()
+
+	if err := migrate.Up(sqlDB); err != nil {
+		return fmt.Errorf("迁移测试库失败: %w", err)
 	}
 	return nil
 }
 
-// dropDatabase 删除测试库（若存在），以便 schema 脚本能重建。
-func dropDatabase(psql string) error {
-	cmd := exec.Command(psql,
-		"-h", "127.0.0.1",
-		"-p", fmt.Sprintf("%d", integrationPort),
-		"-U", integrationUser,
-		"-d", "postgres",
-		"-c", fmt.Sprintf("DROP DATABASE IF EXISTS %s", integrationDB),
-	)
-	out, err := cmd.CombinedOutput()
+// adminDB 连接 postgres 维护库，用于建库/删库。
+func adminDB() (*sql.DB, error) {
+	adminDSN := fmt.Sprintf("host=127.0.0.1 port=%d user=%s password=%s dbname=postgres sslmode=disable connect_timeout=10",
+		integrationPort, integrationUser, integrationPass)
+	admin, err := sql.Open("pgx", adminDSN)
 	if err != nil {
-		return fmt.Errorf("删除测试库失败: %w\n%s", err, out)
+		return nil, fmt.Errorf("连接 postgres 库失败: %w", err)
+	}
+	return admin, nil
+}
+
+// dropDatabase 删除测试库（若存在），以便从空库重新迁移。
+func dropDatabase() error {
+	admin, err := adminDB()
+	if err != nil {
+		return err
+	}
+	defer admin.Close()
+
+	// WITH (FORCE) 断开残留连接（PostgreSQL 13+）
+	if _, err := admin.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", integrationDB)); err != nil {
+		return fmt.Errorf("删除测试库失败: %w", err)
 	}
 	return nil
 }
 
-// findSchemaFile 定位 .schema.sql。
-func findSchemaFile() (string, error) {
-	// 从当前目录向上查找
-	dir, err := os.Getwd()
+// createDatabase 创建空测试库。
+func createDatabase() error {
+	admin, err := adminDB()
 	if err != nil {
-		return "", err
+		return err
 	}
+	defer admin.Close()
 
-	for i := 0; i < 5; i++ {
-		candidate := filepath.Join(dir, ".schema.sql")
-		if fileExists(candidate) {
-			return candidate, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			break
-		}
-		dir = parent
+	if _, err := admin.Exec(fmt.Sprintf("CREATE DATABASE %s", integrationDB)); err != nil {
+		return fmt.Errorf("创建测试库失败: %w", err)
 	}
-	return "", fmt.Errorf("未找到 .schema.sql")
+	return nil
 }
 
 // binDir 缓存二进制目录。
