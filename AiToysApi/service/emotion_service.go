@@ -52,7 +52,9 @@ func (s *EmotionService) RecordEmotion(ctx context.Context, req *EmotionRecordRe
 	}
 
 	// 设置情绪颜色
-	emotionColor := string(entity.EmotionColor(req.EmotionType).GetByEmotionType(entity.EmotionType(req.EmotionType)))
+	// 注意：GetByEmotionType 按情绪类型返回颜色，不能把 EmotionType(int) 直接转成
+	// EmotionColor(string)，否则会得到无意义的单字符结果。
+	emotionColor := string(entity.EmotionColor("").GetByEmotionType(entity.EmotionType(req.EmotionType)))
 
 	// 生成AI回复
 	aiResponse := s.getRandomPhrase(ctx, entity.PhraseCategoryEmotion, req.EmotionType)
@@ -151,14 +153,14 @@ func (s *EmotionService) GetUnviewedEmotionAlerts(ctx context.Context, childID i
 
 // EmotionRecordReq 情绪记录请求
 type EmotionRecordReq struct {
-	ChildID          int64
-	DeviceID         int64
-	LogTime          string
-	EmotionType      int
-	EventText        *string
-	EventAudioURL    *string
-	AudioDuration    *int
-	KeywordExtracted entity.JSONB
-	SentimentScore   *float64
-	OperatorID       int64
+	ChildID          int64          `json:"childId" binding:"required"`
+	DeviceID         int64          `json:"deviceId" binding:"required"`
+	LogTime          string         `json:"logTime"`
+	EmotionType      int            `json:"emotionType" binding:"required"`
+	EventText        *string        `json:"eventText"`
+	EventAudioURL    *string        `json:"eventAudioUrl"`
+	AudioDuration    *int           `json:"audioDuration"`
+	KeywordExtracted entity.JSONB   `json:"keywordExtracted"`
+	SentimentScore   *float64       `json:"sentimentScore"`
+	OperatorID       int64          `json:"-"`
 }

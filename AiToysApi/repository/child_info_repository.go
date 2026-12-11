@@ -25,7 +25,12 @@ func (r *ChildInfoRepository) Create(ctx context.Context, child *entity.ChildInf
 	child.CreatedAt = now
 	child.UpdatedAt = now
 
-	// 兼容老库 emotion_alert_enabled 为 smallint（int2）的场景：
+	// 未指定状态时归一为「正常」（否则会违反 chk_child_status 检查约束）
+	if child.Status == 0 {
+		child.Status = entity.ChildStatusNormal
+	}
+
+	// emotion_alert_enabled 在 schema 中为 SMALLINT(0/1)（历史遗留），
 	// pgx 无法直接编码 Go 的 bool 到 OID 21 (int2)，需要显式转为 int(0/1)
 	emotionAlertInt := 0
 	if child.EmotionAlertEnabled {

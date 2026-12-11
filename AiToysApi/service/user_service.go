@@ -210,11 +210,11 @@ func now() time.Time {
 
 // UserRegisterReq 用户注册请求
 type UserRegisterReq struct {
-	Username string
-	Password string
-	Email    *string
-	Nickname *string
-	Phone    *string
+	Username string  `json:"username" binding:"required"`
+	Password string  `json:"password" binding:"required"`
+	Email    *string `json:"email"`
+	Nickname *string `json:"nickname"`
+	Phone    *string `json:"phone"`
 }
 
 // UserUpdateReq 用户更新请求

@@ -54,8 +54,14 @@ type Hub struct {
 type wsSession struct {
 	UserID int64
 	conn   *websocket.Conn
-	send   chan []byte // 无缓冲 channel，goroutine 安全
+	// send 事件缓冲 channel。
+	// 必须带缓冲：Hub.Broadcast 使用非阻塞发送（select+default），
+	// 无缓冲 channel 在写端尚未被 writePump 接收时会直接丢事件。
+	send chan []byte
 }
+
+// sendBufferSize 单个会话的事件缓冲深度
+const sendBufferSize = 64
 
 // 全局单例
 var globalHub *Hub
@@ -85,7 +91,7 @@ func (h *Hub) Register(userID int64, conn *websocket.Conn) {
 	sess := &wsSession{
 		UserID: userID,
 		conn:   conn,
-		send:   make(chan []byte),
+		send:   make(chan []byte, sendBufferSize),
 	}
 	h.sessions[userID] = sess
 	log.Printf("[hub] user %d connected, total: %d", userID, len(h.sessions))
@@ -127,11 +133,12 @@ func (h *Hub) Broadcast(userID int64, eventType EventType, payload map[string]in
 		return
 	}
 
+	// 持有读锁直到发送结束：Unregister/Register 会 close(sess.send)，
+	// 若在释放锁后再发送，可能触发 "send on closed channel" panic。
 	h.mu.RLock()
 	sess, ok := h.sessions[userID]
-	h.mu.RUnlock()
-
 	if !ok {
+		h.mu.RUnlock()
 		// 用户不在线，静默忽略
 		return
 	}
@@ -140,9 +147,10 @@ func (h *Hub) Broadcast(userID int64, eventType EventType, payload map[string]in
 	case sess.send <- raw:
 		log.Printf("[hub] broadcast %s to user %d", eventType, userID)
 	default:
-		// channel 已满（写入阻塞超过 1s），跳过本次推送
+		// 缓冲已满，跳过本次推送
 		log.Printf("[hub] channel full, skip %s to user %d", eventType, userID)
 	}
+	h.mu.RUnlock()
 }
 
 // BroadcastToUsers 向多个 userId 批量推送同一事件

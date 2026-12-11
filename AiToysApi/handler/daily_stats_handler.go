@@ -103,7 +103,8 @@ func (h *DailyStatsHandler) GetDailyStats(c *gin.Context) {
 	emotion, err := h.emotionSvc.GetTodayEmotion(c.Request.Context(), childID)
 	if err == nil && emotion != nil {
 		stats.Emotion = &EmotionResult{
-			Tag: string(emotion.EmotionType),
+			// Tag 是展示用的情绪标签，取中文描述而非枚举数值
+			Tag: emotion.EmotionType.Desc(),
 		}
 		if emotion.EventText != nil {
 			stats.Emotion.Note = *emotion.EventText

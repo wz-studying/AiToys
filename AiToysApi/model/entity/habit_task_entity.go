@@ -2,6 +2,9 @@ package entity
 
 import (
 	"database/sql/driver"
+	"fmt"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -86,52 +89,97 @@ func (m GameMode) Desc() string {
 // IntArray PostgreSQL整数数组类型
 type IntArray []int
 
+// Value 序列化为 PostgreSQL 数组字面量，如 {1,2,3}。
+//
+// 注意：必须用 strconv 转换，不能手工按位拼十进制，
+// 否则 1 会变成 "01"、负数会变成非法字符、多位数会被截断。
 func (a IntArray) Value() (driver.Value, error) {
 	if a == nil || len(a) == 0 {
 		return "{}", nil
 	}
-	var result []byte
-	result = append(result, '{')
-	for i, v := range a {
-		if i > 0 {
-			result = append(result, ',')
-		}
-		result = append(result, byte('0'+v/10), byte('0'+v%10))
+
+	parts := make([]string, 0, len(a))
+	for _, v := range a {
+		parts = append(parts, strconv.Itoa(v))
 	}
-	result = append(result, '}')
-	return string(result), nil
+	return "{" + strings.Join(parts, ",") + "}", nil
 }
 
+// Scan 从数据库读取整数数组。
+//
+// 需要兼容多种驱动返回类型：[]byte、string、[]int32、[]int64、[]int。
 func (a *IntArray) Scan(value interface{}) error {
 	if value == nil {
 		*a = nil
 		return nil
 	}
-	bytes, ok := value.([]byte)
-	if !ok {
-		return nil
-	}
-	str := string(bytes)
-	if str == "{}" || str == "" {
-		*a = []int{}
-		return nil
-	}
-	// 去除 {}
-	str = str[1 : len(str)-1]
-	if str == "" {
-		*a = []int{}
-		return nil
-	}
-	var result []int
-	for _, part := range splitAndTrim(str, ",") {
-		var num int
-		for _, c := range part {
-			if c >= '0' && c <= '9' {
-				num = num*10 + int(c-'0')
-			}
+
+	switch v := value.(type) {
+	case []int32:
+		result := make(IntArray, len(v))
+		for i, n := range v {
+			result[i] = int(n)
 		}
-		result = append(result, num)
+		*a = result
+		return nil
+
+	case []int64:
+		result := make(IntArray, len(v))
+		for i, n := range v {
+			result[i] = int(n)
+		}
+		*a = result
+		return nil
+
+	case []int:
+		result := make(IntArray, len(v))
+		copy(result, v)
+		*a = result
+		return nil
+
+	case []byte:
+		return a.scanString(string(v))
+
+	case string:
+		return a.scanString(v)
+
+	default:
+		return fmt.Errorf("entity.IntArray: 不支持的类型 %T", value)
 	}
+}
+
+// scanString 解析 PostgreSQL 数组字面量，如 "{1,2,-3}"。
+func (a *IntArray) scanString(s string) error {
+	s = strings.TrimSpace(s)
+	if s == "" || s == "{}" {
+		*a = IntArray{}
+		return nil
+	}
+
+	// 去除首尾的 {}
+	if !strings.HasPrefix(s, "{") || !strings.HasSuffix(s, "}") {
+		return fmt.Errorf("entity.IntArray: 非法数组字面量 %q", s)
+	}
+	s = s[1 : len(s)-1]
+	if strings.TrimSpace(s) == "" {
+		*a = IntArray{}
+		return nil
+	}
+
+	parts := splitAndTrim(s, ",")
+	result := make(IntArray, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			return fmt.Errorf("entity.IntArray: 数组字面量 %q 含空元素", s)
+		}
+		n, err := strconv.Atoi(part)
+		if err != nil {
+			return fmt.Errorf("entity.IntArray: 解析元素 %q 失败: %w", part, err)
+		}
+		result = append(result, n)
+	}
+
 	*a = result
 	return nil
 }

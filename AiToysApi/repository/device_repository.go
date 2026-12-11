@@ -25,12 +25,8 @@ func (r *DeviceRepository) Create(ctx context.Context, device *entity.DeviceDOEn
 	device.CreatedAt = now
 	device.UpdatedAt = now
 
-	// 兼容老库 auto_mode_switch 为 smallint（int2）的场景：
-	// pgx 无法直接编码 Go 的 bool 到 OID 21 (int2)，需要显式转为 int(0/1)
-	autoModeSwitchInt := 0
-	if device.AutoModeSwitch {
-		autoModeSwitchInt = 1
-	}
+	// auto_mode_switch 在 schema 中为 BOOLEAN，直接传 bool。
+	// （历史遗留的 int2 兼容逻辑已随 schema 统一为 BOOLEAN 而移除。）
 
 	return r.db.WithContext(ctx).
 		Raw(
@@ -46,7 +42,7 @@ func (r *DeviceRepository) Create(ctx context.Context, device *entity.DeviceDOEn
 			device.DeviceSN, device.UserID, device.ChildID, device.DeviceName, device.DeviceType,
 			device.FirmwareVersion, device.AIPersona, device.ConfigVersion, device.ConfigApplyAt,
 			device.IsOnline, device.LastOnlineAt, device.Battery, device.Status, device.CurrentMode,
-			device.NightModeStart, device.NightModeEnd, autoModeSwitchInt,
+			device.NightModeStart, device.NightModeEnd, device.AutoModeSwitch,
 			device.VisionEnable, device.VisionRemindHunch, device.VisionRemindLowHead,
 			device.VisionRemindLiePhone, device.VisionDurationThreshold, device.ActivatedAt,
 			device.ExtData, device.CreatedBy, device.UpdatedBy, device.DeletedAt,
@@ -130,7 +126,7 @@ func (r *DeviceRepository) Update(ctx context.Context, device *entity.DeviceDOEn
 			"current_mode":              device.CurrentMode,
 			"night_mode_start":          device.NightModeStart,
 			"night_mode_end":            device.NightModeEnd,
-			"auto_mode_switch":          boolToInt(device.AutoModeSwitch),
+			"auto_mode_switch":          device.AutoModeSwitch,
 			"vision_enable":             device.VisionEnable,
 			"vision_remind_hunch":       device.VisionRemindHunch,
 			"vision_remind_low_head":    device.VisionRemindLowHead,

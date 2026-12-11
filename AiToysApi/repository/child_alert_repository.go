@@ -60,10 +60,9 @@ func (r *ChildAlertRepository) GetByChildID(ctx context.Context, childID int64, 
 // GetUnreadByChildID 获取儿童未读预警
 func (r *ChildAlertRepository) GetUnreadByChildID(ctx context.Context, childID int64) ([]*entity.ChildAlertDOEntity, error) {
 	var alerts []*entity.ChildAlertDOEntity
-	// PostgreSQL：is_read 列被推断成 int2（OID 21），必须显式传 0/1，
-	// 不可以传 bool，否则 pgx 报 "cannot find encode plan"
+	// is_read / is_handled 在 schema 中为 BOOLEAN，直接传 bool。
 	err := r.db.WithContext(ctx).
-		Where("child_id = ? AND is_read = ? AND is_handled = ? AND deleted_at IS NULL", childID, 0, 0).
+		Where("child_id = ? AND is_read = ? AND is_handled = ? AND deleted_at IS NULL", childID, false, false).
 		Order("created_at DESC").
 		Find(&alerts).Error
 	if err != nil {
@@ -148,19 +147,10 @@ func (r *ChildAlertRepository) List(ctx context.Context, query *ChildAlertListQu
 			db = db.Where("alert_level = ?", *query.AlertLevel)
 		}
 		if query.IsRead != nil {
-			// 显式转 int，避免 pgx 对 int2 列的 bool 编码问题
-			v := 0
-			if *query.IsRead {
-				v = 1
-			}
-			db = db.Where("is_read = ?", v)
+			db = db.Where("is_read = ?", *query.IsRead)
 		}
 		if query.IsHandled != nil {
-			v := 0
-			if *query.IsHandled {
-				v = 1
-			}
-			db = db.Where("is_handled = ?", v)
+			db = db.Where("is_handled = ?", *query.IsHandled)
 		}
 	}
 
@@ -191,10 +181,10 @@ func (r *ChildAlertRepository) List(ctx context.Context, query *ChildAlertListQu
 // CountUnread 统计未读预警数量
 func (r *ChildAlertRepository) CountUnread(ctx context.Context, childID int64) (int64, error) {
 	var count int64
-	// 同上：显式传 0，避开 pgx 对 int2 列的 bool 编码问题
+	// is_read 在 schema 中为 BOOLEAN，直接传 false。
 	err := r.db.WithContext(ctx).
 		Model(&entity.ChildAlertDOEntity{}).
-		Where("child_id = ? AND is_read = ? AND deleted_at IS NULL", childID, 0).
+		Where("child_id = ? AND is_read = ? AND deleted_at IS NULL", childID, false).
 		Count(&count).Error
 	return count, err
 }

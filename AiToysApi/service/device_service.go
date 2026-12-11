@@ -303,10 +303,10 @@ type VisionSettingsReq struct {
 
 // DeviceRegisterReq 设备注册请求
 type DeviceRegisterReq struct {
-	DeviceSN   string
-	DeviceName *string
-	DeviceType *string
-	OperatorID int64
+	DeviceSN   string  `json:"deviceSn" binding:"required"`
+	DeviceName *string `json:"deviceName"`
+	DeviceType *string `json:"deviceType"`
+	OperatorID int64   `json:"-"`
 }
 
 // DeviceUpdateReq 设备更新请求

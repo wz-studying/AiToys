@@ -8,29 +8,92 @@ import (
 	"strconv"
 	"time"
 
-	"aitoys/aitoysapi/handler"
+	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/manage/database/postgres"
+	"aitoys/aitoysapi/middleware"
 	"aitoys/aitoysapi/repository"
+	"aitoys/aitoysapi/router"
 	"aitoys/aitoysapi/service"
 
 	"github.com/gin-gonic/gin"
 )
 
+// jwtSecret 从环境变量读取 JWT 签名密钥。
+//
+// 未配置时返回空字符串 —— 此时不启用强制鉴权，且登录接口不签发令牌。
+// 生产环境必须通过 JWT_SECRET 环境变量注入足够强度的随机密钥。
+func jwtSecret() string {
+	return os.Getenv("JWT_SECRET")
+}
+
+// jwtTTL 从环境变量读取访问令牌有效期（秒），默认 24 小时。
+func jwtTTL() time.Duration {
+	raw := os.Getenv("JWT_TTL_SECONDS")
+	if raw == "" {
+		return jwt.DefaultTTL
+	}
+	secs, err := strconv.Atoi(raw)
+	if err != nil || secs <= 0 {
+		return jwt.DefaultTTL
+	}
+	return time.Duration(secs) * time.Second
+}
+
+// jwtRefreshTTL 从环境变量读取刷新令牌有效期（秒），默认 30 天。
+func jwtRefreshTTL() time.Duration {
+	raw := os.Getenv("JWT_REFRESH_TTL_SECONDS")
+	if raw == "" {
+		return jwt.DefaultRefreshTTL
+	}
+	secs, err := strconv.Atoi(raw)
+	if err != nil || secs <= 0 {
+		return jwt.DefaultRefreshTTL
+	}
+	return time.Duration(secs) * time.Second
+}
+
+// 限流阈值（可通过环境变量覆盖）。
+const (
+	defaultRateLimitRPS   = 100
+	defaultRateLimitBurst = 200
+)
+
+// rateLimitRPS 从环境变量读取每秒允许请求数。
+func rateLimitRPS() float64 {
+	raw := os.Getenv("RATE_LIMIT_RPS")
+	if raw == "" {
+		return defaultRateLimitRPS
+	}
+	v, err := strconv.ParseFloat(raw, 64)
+	if err != nil || v <= 0 {
+		return defaultRateLimitRPS
+	}
+	return v
+}
+
+// rateLimitBurst 从环境变量读取突发请求数。
+func rateLimitBurst() int {
+	raw := os.Getenv("RATE_LIMIT_BURST")
+	if raw == "" {
+		return defaultRateLimitBurst
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil || v <= 0 {
+		return defaultRateLimitBurst
+	}
+	return v
+}
+
 func main() {
 	gin.SetMode(gin.DebugMode)
 	r := gin.Default()
 
-	// CORS 中间件
-	r.Use(func(c *gin.Context) {
-		c.Header("Access-Control-Allow-Origin", "*")
-		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-		if c.Request.Method == "OPTIONS" {
-			c.AbortWithStatus(204)
-			return
-		}
-		c.Next()
-	})
+	// 中间件：请求 ID、panic 恢复、跨域、限流、操作人身份
+	r.Use(middleware.RequestID())
+	r.Use(middleware.Recovery())
+	r.Use(middleware.CORS())
+	r.Use(middleware.NewRateLimiter(rateLimitRPS(), rateLimitBurst()).Middleware())
+	r.Use(middleware.OperatorIdentity())
 
 	// 初始化数据库
 	pgMgr := postgres.GetPostgresManager()
@@ -87,228 +150,51 @@ func main() {
 		Phone:    strPtr("13800138000"),
 	})
 
-	// 注册路由
+	// 注册路由（统一由 router 包提供，全项目唯一路由表）
 	api := r.Group("/api/v1")
 
-	// 用户路由
-	userHandler := handler.NewUserHandler(userSvc)
-	api.POST("/users/register", func(c *gin.Context) {
-		var req struct {
-			Username string `json:"username" binding:"required"`
-			Password string `json:"password" binding:"required"`
-			Nickname string `json:"nickname"`
-			Phone    string `json:"phone"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusOK, gin.H{"code": 40001, "message": "参数错误"})
-			return
-		}
+	// 令牌管理器：配置了 JWT_SECRET 才启用强制鉴权与令牌签发
+	var tokenMgr *jwt.TokenManager
+	if secret := jwtSecret(); secret != "" {
+		tokenMgr = jwt.NewTokenManagerWithRefresh(secret, jwtTTL(), jwtRefreshTTL())
 
-		user, err := userSvc.Register(c.Request.Context(), &service.UserRegisterReq{
-			Username: req.Username,
-			Password: req.Password,
-			Nickname: strPtr(req.Nickname),
-			Phone:    strPtr(req.Phone),
-		})
-		if err != nil {
-			c.JSON(http.StatusOK, gin.H{"code": 50001, "message": err.Error()})
-			return
-		}
+		// 绑定吊销器（黑名单）：登出 / 刷新后旧令牌立即失效
+		revoker := jwt.NewRevoker()
+		tokenMgr.SetRevoker(revoker)
 
-		c.JSON(http.StatusOK, gin.H{
-			"code":    0,
-			"message": "success",
-			"data": gin.H{
-				"id":       user.ID,
-				"username": user.Username,
-				"nickname": user.Nickname,
-				"phone":    user.Phone,
-			},
-		})
-	})
+		// 定期清理已过期的黑名单条目，避免内存无限增长
+		go func() {
+			ticker := time.NewTicker(10 * time.Minute)
+			defer ticker.Stop()
+			for range ticker.C {
+				revoker.Cleanup()
+			}
+		}()
+	} else {
+		log.Println("[警告] 未配置 JWT_SECRET 环境变量，强制鉴权已禁用（仅限本地调试）")
+	}
 
-	api.POST("/users/login", func(c *gin.Context) {
-		var req struct {
-			Username string `json:"username" binding:"required"`
-			Password string `json:"password" binding:"required"`
-		}
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusOK, gin.H{"code": 40001, "message": "参数错误"})
-			return
-		}
-
-		loginUser, err := userSvc.Login(c.Request.Context(), req.Username, req.Password)
-		if err != nil {
-			c.JSON(http.StatusOK, gin.H{"code": 50002, "message": "用户名或密码错误"})
-			return
-		}
-
-		token := "token_" + strconv.FormatInt(loginUser.ID, 10) + "_" + strconv.FormatInt(time.Now().Unix(), 10)
-		c.JSON(http.StatusOK, gin.H{
-			"code":    0,
-			"message": "success",
-			"data": gin.H{
-				"token": token,
-				"user": gin.H{
-					"id":       loginUser.ID,
-					"username": loginUser.Username,
-					"nickname": loginUser.Nickname,
-					"phone":    loginUser.Phone,
-				},
-			},
-		})
-	})
-
-	api.GET("/users/:id", userHandler.GetUser)
-	api.PUT("/users/:id", userHandler.UpdateUser)
-	api.PUT("/users/:id/status", userHandler.UpdateUserStatus)
-	api.PUT("/users/:id/password", userHandler.ChangePassword)
-	api.DELETE("/users/:id", userHandler.DeleteUser)
-	api.GET("/users", userHandler.ListUsers)
-
-	// 儿童路由
-	childHandler := handler.NewChildInfoHandler(childSvc)
-	api.POST("/children", childHandler.CreateChild)
-	api.GET("/children/:id", childHandler.GetChild)
-	api.PUT("/children/:id", childHandler.UpdateChild)
-	api.DELETE("/children/:id", childHandler.DeleteChild)
-	api.GET("/children", childHandler.ListChildren)
-	api.GET("/children/user/:id", childHandler.GetUserChildren)
-	api.GET("/children/current/daily-stats", func(c *gin.Context) {
-		dailyStatsHandler := handler.NewDailyStatsHandler(pointsSvc, emotionSvc, recordSvc)
-		dailyStatsHandler.GetDailyStats(c)
-	})
-	api.GET("/children/:id/weekly-stats", func(c *gin.Context) {
-		weeklyStatsHandler := handler.NewWeeklyStatsHandler(recordSvc, taskRepo, pointsSvc)
-		weeklyStatsHandler.GetWeeklyStats(c)
-	})
-
-	// 激励语路由
-	phraseHandler := handler.NewEncouragementPhraseHandler(phraseRepo)
-	api.GET("/encouragement-phrases/random", phraseHandler.GetRandomPhrase)
-
-	// 情绪路由
-	emotionHandler := handler.NewEmotionHandler(emotionSvc)
-	api.POST("/emotions", emotionHandler.RecordEmotion)
-	api.GET("/children/:id/emotions/today", emotionHandler.GetTodayEmotion)
-	api.GET("/children/:id/emotions/latest", emotionHandler.GetLatestEmotion)
-	api.GET("/children/:id/emotions", emotionHandler.GetEmotionHistory)
-	api.POST("/emotions/:id/viewed", emotionHandler.MarkEmotionViewed)
-	api.GET("/children/:id/emotions/alerts", emotionHandler.GetUnviewedAlerts)
-
-	// 反馈路由
-	feedbackHandler := handler.NewFeedbackHandler(feedbackSvc)
-	api.POST("/feedback", feedbackHandler.Submit)
-
-	// 设备路由
-	deviceHandler := handler.NewDeviceHandler(deviceSvc)
-	api.POST("/devices/register", deviceHandler.RegisterDevice)
-	api.GET("/devices/:id", deviceHandler.GetDevice)
-	api.GET("/devices/sn/:sn", deviceHandler.GetDeviceBySN)
-	api.PUT("/devices/:id", deviceHandler.UpdateDevice)
-	api.POST("/devices/:id/battery", deviceHandler.UpdateBattery)
-	api.POST("/devices/:id/online-status", deviceHandler.UpdateOnlineStatus)
-	api.POST("/devices/:id/activity", deviceHandler.UpdateActivity)
-	api.POST("/devices/:id/bind", deviceHandler.BindDevice)
-	api.POST("/devices/:id/unbind", deviceHandler.UnbindDevice)
-	api.DELETE("/devices/:id", deviceHandler.DeleteDevice)
-	api.GET("/devices", deviceHandler.ListDevices)
-	api.GET("/devices/user/:id", deviceHandler.GetUserDevices)
-
-	// 会话路由
-	sessionHandler := handler.NewChatSessionHandler(sessionSvc)
-	api.POST("/sessions", sessionHandler.CreateSession)
-	api.GET("/sessions/:id", sessionHandler.GetSession)
-	api.PUT("/sessions/:id", sessionHandler.UpdateSession)
-	api.POST("/sessions/:id/end", sessionHandler.EndSession)
-	api.DELETE("/sessions/:id", sessionHandler.DeleteSession)
-	api.GET("/sessions", sessionHandler.ListSessions)
-	api.GET("/sessions/child/:childId", sessionHandler.GetChildSessions)
-
-	// 同步路由（WebSocket 实时推送 + HTTP 长轮询降级）
-	syncHandler := handler.NewSyncHandler()
-	api.GET("/sync", syncHandler.ServeWs)
-	api.GET("/sync/poll", syncHandler.ServeWsHTTP)
-
-	// 消息路由
-	messageHandler := handler.NewChatMessageHandler(messageSvc)
-	api.POST("/messages", messageHandler.SendMessage)
-	api.POST("/messages/batch", messageHandler.BatchSendMessages)
-	api.GET("/messages/:id", messageHandler.GetMessage)
-	api.PUT("/messages/:id", messageHandler.UpdateMessage)
-	api.DELETE("/messages/:id", messageHandler.DeleteMessage)
-	api.GET("/messages/session/:sessionId", messageHandler.GetSessionMessages)
-
-	// 任务路由
-	taskHandler := handler.NewHabitTaskHandler(taskSvc)
-	api.POST("/tasks", taskHandler.CreateTask)
-	api.GET("/tasks/:id", taskHandler.GetTask)
-	api.PUT("/tasks/:id", taskHandler.UpdateTask)
-	api.POST("/tasks/:id/pause", taskHandler.PauseTask)
-	api.POST("/tasks/:id/resume", taskHandler.ResumeTask)
-	api.DELETE("/tasks/:id", taskHandler.DeleteTask)
-	api.POST("/tasks/sort", taskHandler.SortTasks)
-	api.GET("/tasks", taskHandler.ListTasks)
-	api.GET("/tasks/child/:childId/active", taskHandler.GetActiveTasks)
-
-	// 习惯提醒路由
-	api.POST("/habit/remind", taskHandler.SendReminder)
-
-	// 打卡路由
-	recordHandler := handler.NewHabitRecordHandler(recordSvc)
-	api.POST("/records/check-in", recordHandler.CheckIn)
-	api.GET("/records/:id", recordHandler.GetRecord)
-	api.PUT("/records/:id", recordHandler.UpdateRecord)
-	api.DELETE("/records/:id", recordHandler.DeleteRecord)
-	api.GET("/records/task/:taskId", recordHandler.GetTaskRecords)
-	api.GET("/records/today-summary", recordHandler.GetTodaySummary)
-	api.GET("/records/calendar/:year/:month", recordHandler.GetMonthCalendar)
-
-	// 积分路由（注意：Gin 要求统一参数名，所有 childId → id）
-	pointsHandler := handler.NewChildPointsHandler(pointsSvc)
-	// 积分总览 GET /api/v1/children/:id/points
-	api.GET("/children/:id/points", pointsHandler.GetPoints)
-	// 积分趋势 GET /api/v1/children/:id/points/trend
-	api.GET("/children/:id/points/trend", pointsHandler.GetTrend)
-	// 积分流水 GET /api/v1/children/:id/points/transactions
-	api.GET("/children/:id/points/transactions", pointsHandler.GetTransactions)
-	// 商品兑换 POST /api/v1/children/:id/points/redeem
-	api.POST("/children/:id/points/redeem", pointsHandler.Redeem)
-	// 商品列表 GET /api/v1/points/products
-	api.GET("/points/products", pointsHandler.GetProducts)
-	// 保留旧路由（积分加减，由后端管理员操作）
-	api.POST("/points/add", pointsHandler.AddPoints)
-	api.POST("/points/use", pointsHandler.UsePoints)
-
-	// 预警路由
-	alertHandler := handler.NewChildAlertHandler(alertSvc)
-	api.POST("/alerts", alertHandler.CreateAlert)
-	api.GET("/alerts/:id", alertHandler.GetAlert)
-	api.PUT("/alerts/:id", alertHandler.UpdateAlert)
-	api.POST("/alerts/:id/read", alertHandler.MarkAsRead)
-	api.POST("/alerts/:id/handle", alertHandler.MarkAsHandled)
-	api.DELETE("/alerts/:id", alertHandler.DeleteAlert)
-	api.GET("/alerts", alertHandler.ListAlerts)
-	api.GET("/alerts/child/:childId", alertHandler.GetChildAlerts)
-	api.GET("/alerts/child/:childId/unread", alertHandler.GetUnreadAlerts)
-	api.GET("/alerts/child/:childId/unread/count", alertHandler.CountUnreadAlerts)
-
-	// 成就路由
-	achievementHandler := handler.NewAchievementHandler(achievementSvc)
-	api.GET("/achievements", achievementHandler.GetAllAchievements)
-	api.GET("/achievements/child/:childId", achievementHandler.GetChildAchievements)
-	api.GET("/achievements/child/:childId/unviewed", achievementHandler.GetUnviewedAchievements)
-	api.POST("/achievements/:id/viewed", achievementHandler.MarkViewed)
-	api.GET("/achievements/child/:childId/unviewed/count", achievementHandler.CountUnviewed)
-
-	// 日出日落路由（代理第三方接口）
-	sunriseSunsetHandler := handler.NewSunriseSunsetHandler()
-	api.GET("/sunrise-sunset", sunriseSunsetHandler.GetSunriseSunset)
+	deps := &router.Dependencies{
+		User:        userSvc,
+		Child:       childSvc,
+		Device:      deviceSvc,
+		Session:     sessionSvc,
+		Message:     messageSvc,
+		Task:        taskSvc,
+		Record:      recordSvc,
+		Points:      pointsSvc,
+		Alert:       alertSvc,
+		Emotion:     emotionSvc,
+		Achievement: achievementSvc,
+		Feedback:    feedbackSvc,
+		TaskRepo:    taskRepo,
+		Phrase:      phraseRepo,
+		Tokens:      tokenMgr,
+	}
+	deps.RegisterAll(api)
 
 	// 健康检查
-	r.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
+	router.RegisterHealth(r)
 
 	port := os.Getenv("PORT")
 	if port == "" {

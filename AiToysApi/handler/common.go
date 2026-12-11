@@ -3,6 +3,8 @@ package handler
 import (
 	"net/http"
 
+	"aitoys/aitoysapi/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -31,8 +33,10 @@ func Fail(c *gin.Context, code int, message string) {
 }
 
 // GetOperatorID 从上下文获取操作人ID
+//
+// 键名由 middleware.ContextUserIDKey 定义（middleware.OperatorIdentity 写入）。
 func GetOperatorID(c *gin.Context) int64 {
-	if uid, exists := c.Get("userID"); exists {
+	if uid, exists := c.Get(middleware.ContextUserIDKey); exists {
 		if id, ok := uid.(int64); ok {
 			return id
 		}

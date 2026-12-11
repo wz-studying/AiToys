@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"aitoys/aitoysapi/hub"
@@ -58,9 +59,9 @@ func (h *SyncHandler) ServeWs(c *gin.Context) {
 	}
 
 	sess := &wsSession{
-		conn:   conn,
-		done:   make(chan struct{}),
-		userID: 0, // 初始为 0，收到 subscribe 后更新
+		conn: conn,
+		done: make(chan struct{}),
+		// userID 初始为 0，收到 subscribe 后更新
 	}
 
 	go sess.writePump()
@@ -68,17 +69,19 @@ func (h *SyncHandler) ServeWs(c *gin.Context) {
 
 	// readPump 退出后 cleanup
 	close(sess.done)
-	if sess.userID > 0 {
-		hub.GetHub().Unregister(sess.userID)
+	if uid := sess.userID.Load(); uid > 0 {
+		hub.GetHub().Unregister(uid)
 	}
 	conn.Close()
 }
 
 // wsSession WebSocket 连接会话状态
 type wsSession struct {
-	conn   *websocket.Conn
-	done   chan struct{}
-	userID int64 // 订阅的用户 ID
+	conn *websocket.Conn
+	done chan struct{}
+	// userID 订阅的用户 ID。
+	// readPump 写入、writePump 读取，使用 atomic 避免数据竞争。
+	userID atomic.Int64
 }
 
 // readPump 处理客户端消息：ping→pong / subscribe→注册 Hub
@@ -124,7 +127,7 @@ func (s *wsSession) readPump() {
 				log.Printf("[sync] invalid userId: %d", sub.UserID)
 				continue
 			}
-			s.userID = sub.UserID
+			s.userID.Store(sub.UserID)
 			hub.GetHub().Register(sub.UserID, s.conn)
 			log.Printf("[sync] user %d subscribed", sub.UserID)
 
@@ -146,6 +149,13 @@ func (s *wsSession) writePump() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
+	// attachTicker 用于定期检查是否收到 subscribe（userID 变为非 0）。
+	// 必须用 ticker 唤醒，而不能用 select 的 default 分支：
+	// default 会让 select 立即返回，busy-spin 永远不会真正阻塞在 sendCh 上，
+	// 导致 Hub 的非阻塞发送（无缓冲 channel）几乎总是被丢弃。
+	attachTicker := time.NewTicker(50 * time.Millisecond)
+	defer attachTicker.Stop()
+
 	// Hub send channel（收到 subscribe 后会写入 session）
 	var sendCh <-chan []byte
 
@@ -161,28 +171,25 @@ func (s *wsSession) writePump() {
 				return
 			}
 
-		case msg, ok := <-sendCh:
-			// Hub send channel 未设置（userID==0），跳过
-			if sendCh == nil {
-				continue
+		case <-attachTicker.C:
+			// 定期检查是否刚收到 subscribe（userID 变为非 0）
+			uid := s.userID.Load()
+			if sendCh == nil && uid > 0 {
+				if ch, ok := hub.GetHub().GetSendChan(uid); ok {
+					sendCh = ch
+					log.Printf("[sync] writePump attached to user %d", uid)
+				}
 			}
+
+		case msg, ok := <-sendCh:
+			// Hub send channel 已关闭（连接被替换或注销）
 			if !ok {
-				// channel 已关闭
 				return
 			}
 			s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
 			if err := s.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
 				log.Printf("[sync] business msg write failed: %v", err)
 				return
-			}
-
-		default:
-			// 每轮检查是否刚收到 subscribe（userID 变为非 0）
-			if sendCh == nil && s.userID > 0 {
-				if ch, ok := hub.GetHub().GetSendChan(s.userID); ok {
-					sendCh = ch
-					log.Printf("[sync] writePump attached to user %d", s.userID)
-				}
 			}
 		}
 	}

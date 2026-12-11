@@ -305,8 +305,8 @@ func (s *HabitRecordService) DeleteRecord(ctx context.Context, id, operatorID in
 
 // HabitCheckInReq 打卡请求
 type HabitCheckInReq struct {
-	TaskID     int64
-	OperatorID int64
+	TaskID     int64 `json:"taskId" binding:"required"`
+	OperatorID int64 `json:"-"`
 }
 
 // HabitRecordUpdateReq 记录更新请求
