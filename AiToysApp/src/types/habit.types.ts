@@ -1,9 +1,4 @@
-/**
- * 习惯打卡相关类型（已迁移到 @/api/habit）
- * 本文件仅保留纯工具函数
- */
 
-// 为保持向后兼容，重新导出
 export type {
   TaskListItem,
   CreateTaskRequest,

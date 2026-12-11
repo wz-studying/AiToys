@@ -1,15 +1,4 @@
-﻿/**
- * 积分兑换页
- *
- * 路由：/points/redeem
- *
- * 区块：
- *  1. 顶部导航（← 返回 / "积分商城" / 余额：xxx）
- *  2. 商品网格（每行 2 个）
- *  3. 兑换确认弹窗
- *  4. 底部"最近兑换记录"
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,

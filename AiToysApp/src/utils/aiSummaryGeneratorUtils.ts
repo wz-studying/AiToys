@@ -1,32 +1,3 @@
-/**
- * AI 周报总结生成器
- *
- * 功能：
- *  - 根据 WeeklyStats 数据动态生成 2-3 句自然语言总结
- *  - 不依赖后端，前端用纯函数生成
- *
- * 规则（按优先级 / 组合）：
- *  1. 习惯完成率 ≥ 80% → "非常棒"
- *  2. 习惯完成率 50-80% → "不错"
- *  3. 习惯完成率 < 50%  → "有点少"
- *  4. 主导情绪 = 开心 → "愉快的一周"
- *  5. 存在负面情绪（难过/生气/害怕）→ "建议关注 X 周X"
- *  6. 解锁勋章 ≥ 1 → "恭喜解锁 N 个新勋章"
- *  7. 数据极少 → "本周数据还没积累起来"
- *
- * 输出语义：
- *  - 段落
- *  - 段内允许子句（衔接词自然过渡）
- *  - 称呼孩子名字（childName）
- *
- * 用法：
- *   const { paragraphs } = generateAISummary({
- *     stats,
- *     childName: currentChild?.childName,
- *   });
- *
- *   <AISummaryCard paragraphs={paragraphs} />
- */
 
 import {
   WeeklyStats,

@@ -1,19 +1,3 @@
-/**
- * Token 充值 API（前端 Mock）
- *
- * 后端数据库暂时没有 token 表 / 用户钱包表，
- * 此模块在本地维护一份"账户状态"，保证完整的前端流程跑通。
- *
- * 数据来源：
- *  - 内存 + AsyncStorage 双写（避免每次冷启动都从 0 开始）
- *  - key: aitoys.token.wallet
- *
- * 后续接入真实后端时：
- *  1. 实现 GET /api/v1/token/balance → 改造 fetchBalance
- *  2. 实现 POST /api/v1/token/recharge → 改造 createOrder
- *  3. 实现 POST /api/v1/token/orders/:id/confirm → 改造 confirmOrder
- *  4. 删除 mock 数据初始化与 AsyncStorage 写入
- */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient } from './clientApi';
@@ -130,11 +114,6 @@ export const tokenApi = {
     return RECHARGE_PACKAGES;
   },
 
-  /**
-   * 获取当前 token 余额
-   * @param userId
-   * @param attemptRemote 是否尝试远端（默认 true，未来切到真实后端时使用）
-   */
   fetchBalance: async (
     userId: number,
     attemptRemote = true,
@@ -157,11 +136,6 @@ export const tokenApi = {
     return ensureWallet(userId);
   },
 
-  /**
-   * 创建充值订单
-   * - 真实后端场景：返回订单信息 + 支付二维码 / 收银台 URL
-   * - Mock 场景：直接返回 pending 订单
-   */
   createOrder: async (
     userId: number,
     packageId: string,
@@ -204,13 +178,6 @@ export const tokenApi = {
     return order;
   },
 
-  /**
-   * 模拟支付确认（Mock 流程）
-   * - 真实场景：支付回调成功后调此接口
-   * - 这里：为了让前端能完整演示"下单 → 支付 → 到账"流程，
-   *   提供 confirmOrder 用于"立即支付"按钮
-   * - 模拟 1.2s 的"支付中"等待
-   */
   confirmOrder: async (
     orderId: string,
     attemptRemote = true,

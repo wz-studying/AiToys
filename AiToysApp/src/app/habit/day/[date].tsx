@@ -1,19 +1,3 @@
-/**
- * 打卡详情页（按日期查看）
- *
- * 路由：/habit/day/:date（来自 CalendarTab 点击日期）
- * 
- * 结构：
- *  - 顶部导航：← 返回 + 日期标题
- *  - 当日任务列表（含完成状态 + 完成时间）
- *  - 当日情绪（如有）
- *  - 空状态：这一天没有任务
- *  - 加载：骨架屏
- *
- * 数据：
- *  - 任务：habitApi.getDayDetail
- *  - 情绪：useEmotion hook（已缓存的历史中过滤当天）
- */
 
 import React, { useMemo } from 'react';
 import {

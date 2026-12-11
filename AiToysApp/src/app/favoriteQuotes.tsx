@@ -1,16 +1,4 @@
-﻿/**
- * FavoriteQuotesPage - 童言无忌收藏夹
- *
- * 路由：/favorite-quotes
- *
- * 功能：
- *  - 时间轴展示所有收藏的对话
- *  - 每条：日期 + 对话内容 + 孩子年龄段
- *  - 右上角分享按钮（生成"小明语录"卡片分享）
- *  - 点击卡片跳回对话详情
- *  - 长按删除
- */
-
+﻿
 import React, { useEffect, useCallback, useMemo } from 'react';
 import {
   View,

@@ -1,17 +1,4 @@
-﻿/**
- * HabitStarMap
- *
- * 习惯星图 — 今日习惯的星球可视化
- *
- * 设计理念：
- * - 每个习惯是一颗"成长星球"，完成时星球发光
- * - 用彩色圆点代表不同习惯类型/图标
- * - 整体布局模拟星空感，温暖治愈
- *
- * 用法：
- *   <HabitStarMap tasks={todayTasks} onPress={goHabits} />
- */
-
+﻿
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { palette, spacing, radius, fontSize, fontWeight, shadow } from '@/styles/designTokens';

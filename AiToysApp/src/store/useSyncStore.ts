@@ -1,20 +1,3 @@
-/**
- * 同步状态 Store
- *
- * 提供：
- *   - status: 'idle' | 'syncing' | 'success' | 'failed' | 'offline'
- *   - lastSyncAt: 最近一次成功同步的时间戳
- *   - error: 最近一次失败的错误信息
- *   - progress: 0-1，可选进度
- *
- * 同时提供：
- *   - refreshAll: 全局刷新（设备+习惯+对话+勋章）
- *   - lastRefreshAt: 最近一次主动刷新时间
- *
- * 用法（任何页面）：
- *   const { status, refreshAll } = useSyncStore();
- *   await refreshAll();
- */
 
 import { create } from 'zustand';
 import { deviceApi } from '@/api/deviceApi';
@@ -174,9 +157,6 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
   },
 }));
 
-// 持久化最近同步时间
-// 注意：在 Web SSR (expo-router-server) 下访问 window/localStorage 会被绕过，
-// 而 AsyncStorage 的 web polyfill 会 lazy-bind window，因此这里只懒加载 + 幂等。
 if (typeof window !== 'undefined') {
   try {
     const AsyncStorage = require('@react-native-async-storage/async-storage').default;

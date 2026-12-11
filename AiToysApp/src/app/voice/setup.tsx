@@ -1,13 +1,4 @@
-﻿/**
- * 语音模仿设置页
- *
- * 路由：/voice/setup
- *
- * 家长录制自己的声音，让小智用家长的音色和孩子聊天。
- *
- * 流程：未录制 → 录音中（带波形） → 已录制（可试听/重录/删除） → 上传中 → 已启用
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,

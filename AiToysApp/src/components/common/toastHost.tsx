@@ -1,16 +1,4 @@
-﻿/**
- * Toast 渲染层
- *
- * - 顶部居中显示（statusBar 安全区之上）
- * - 4 种类型配色 + 图标
- * - 支持手动关闭
- * - 打卡类型右侧带 ⭐ +N 分徽章
- *
- * 必须在根 layout 渲染一次：
- *   import { ToastHost } from '@/components/common/toastHost';
- *   <ToastHost />
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import {
   View,

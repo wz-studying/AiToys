@@ -1,13 +1,4 @@
-﻿/**
- * AudioPlayer - 单条消息附带的语音播放控件
- *
- * - ▶ / ⏸ 切换
- * - 进度条（占位 / Web 上接 audio.currentTime）
- * - 时长显示
- *
- * 通过 useAudioPlayer hook 复用全局单例，保证"同时只播放一个"
- */
-
+﻿
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { audioStyles } from '../styles';

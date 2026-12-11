@@ -1,19 +1,3 @@
-/**
- * useTodayCheckin
- *
- * 今日打卡数据 Hook
- * - 调用 habitApi.getToday
- * - 提交打卡后刷新（optimistic update：先把状态置为 completed，再调 API）
- *
- * 打卡成功后触发：
- *   1. eventBus.emit(HabitEvents.COMPLETED, {...}) → 庆祝弹窗
- *   2. achievementApi.checkMedalUnlocks(...) → 检查新解锁勋章
- *      → eventBus.emit(HabitEvents.MEDAL_UNLOCKED, {...}) → 勋章专版庆祝
- *
- * 订阅方：components/common/CelebrationHost（在 app/_layout 根挂载）
- *
- * 数据源：api/habitApi → habitApi.getToday
- */
 
 import { useCallback, useEffect, useState } from 'react';
 import { habitApi, type TodayCheckin, type TodayTask, type CheckinResult } from '@/api/habitApi';

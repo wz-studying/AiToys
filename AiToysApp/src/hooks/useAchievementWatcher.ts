@@ -1,27 +1,3 @@
-/**
- * 勋章解锁检测 hook
- *
- * 用法：
- *   const { pendingAchievement, ackAchievement, reload } = useAchievementWatcher(childId);
- *
- *   return (
- *     <>
- *       <HomeContent />
- *       <AchievementUnlockModal
- *         achievement={pendingAchievement}
- *         onClose={ackAchievement}
- *       />
- *     </>
- *   );
- *
- * 行为：
- *  - 进入页面时拉取未查看勋章（isNew=true）
- *  - 第一个展示给用户（其余进队列）
- *  - 用户关闭后，自动展示下一个
- *  - 全部展示完后清空
- *  - 支持传入 childId 实时获取
- *  - 首次出队时同步触发本地通知（任务规范：勋章解锁通知）
- */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { achievementApi, type MedalItem } from '@/api/achievementApi';
@@ -106,7 +82,6 @@ export function useAchievementWatcher(childId: number | undefined | null, autoLo
       const [next, ...rest] = queue;
       setCurrent(next);
       setQueue(rest);
-      // 首次出队时同步触发本地通知（任务规范：勋章解锁通知）
       const childName = useChildStore.getState().currentChild?.name ?? '孩子';
       void notifyMedalUnlocked({
         medalId: next.id,

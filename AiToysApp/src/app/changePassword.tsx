@@ -1,14 +1,4 @@
-﻿/**
- * 修改密码页（独立页面）
- * 路由：/ChangePassword
- *
- * 区块：
- *  1. 顶部导航（← / 标题"修改密码"）
- *  2. 表单区（当前密码 / 新密码 / 确认密码）
- *  3. 底部"确认修改"按钮
- *  4. Loading 遮罩
- */
-
+﻿
 import React, { useCallback, useState } from 'react';
 import {
   View,

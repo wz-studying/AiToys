@@ -88,7 +88,6 @@ func TestPublicRoutesNoAuth(t *testing.T) {
 		{http.MethodGet, "/api/v1/points/products"},
 		{http.MethodGet, "/api/v1/encouragement-phrases/random"},
 		{http.MethodGet, "/api/v1/sunrise-sunset"},
-		{http.MethodGet, "/api/v1/sync/poll"},
 	}
 
 	for _, r := range publicRoutes {
@@ -129,6 +128,7 @@ func TestProtectedRoutesRequireAuth(t *testing.T) {
 		{http.MethodPost, "/api/v1/emotions"},
 		{http.MethodGet, "/api/v1/achievements"},
 		{http.MethodPost, "/api/v1/feedback"},
+		{http.MethodGet, "/api/v1/sync/poll"},
 	}
 
 	for _, r := range protectedRoutes {

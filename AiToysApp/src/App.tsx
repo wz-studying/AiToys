@@ -1,15 +1,4 @@
-﻿/**
- * App - 根组件示例
- *
- * 演示如何：
- * 1. 使用 ThemeProvider 包裹应用
- * 2. 处理 SplashScreen 防止白闪
- * 3. 在主题加载完成后渲染应用
- *
- * @author AiToys Team
- * @date 2026-08-12
- */
-
+﻿
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -30,16 +19,9 @@ import { ThemeProvider, useTheme, themes } from '@/contexts/themeContext';
 // ---- 页面组件 ----
 import ThemeSettingScreen from '@/components/themeSettingScreen';
 
-// ============================================================
-// 常量
-// ============================================================
 
-/** 是否自动隐藏启动画面（根据主题加载时机决定） */
 const AUTO_HIDE_SPLASH = false; // 本示例手动控制
 
-// ============================================================
-// 导航类型
-// ============================================================
 
 export type RootStackParamList = {
   Home: undefined;
@@ -49,9 +31,6 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-// ============================================================
-// 主应用组件（需要使用 useTheme）
-// ============================================================
 
 function AppContent() {
   const { theme, isReady, isLoading } = useTheme();
@@ -126,9 +105,6 @@ function AppContent() {
   );
 }
 
-// ============================================================
-// 示例首页
-// ============================================================
 
 import { TouchableOpacity, ScrollView } from 'react-native';
 
@@ -271,9 +247,6 @@ function HomeScreen({ navigation }: { navigation: any }) {
   );
 }
 
-// ============================================================
-// 根组件 - 包含 SplashScreen 处理
-// ============================================================
 
 export default function App() {
   const [isAppReady, setIsAppReady] = useState(false);
@@ -302,9 +275,6 @@ export default function App() {
     }
   }, [splashHidden]);
 
-  // ---- 监听主题就绪状态 ----
-  // 当 ThemeProvider 内部设置为 ready 后，AppContent 会开始渲染
-  // 此时我们可以隐藏 SplashScreen
   useEffect(() => {
     if (isAppReady && !splashHidden) {
       // 短暂延迟确保 UI 已渲染，避免白闪
@@ -327,14 +297,7 @@ export default function App() {
   );
 }
 
-// ============================================================
-// 辅助组件
-// ============================================================
 
-/**
- * 主题就绪门卫
- * 监听 ThemeProvider 初始化完成，然后通知父组件
- */
 function ThemeReadyGate({
   onReady,
 }: {
@@ -351,9 +314,6 @@ function ThemeReadyGate({
   return null;
 }
 
-// ============================================================
-// 样式
-// ============================================================
 
 const styles = StyleSheet.create({
   // 加载页面

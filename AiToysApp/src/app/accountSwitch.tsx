@@ -1,11 +1,4 @@
-﻿/**
- * 切换账号页面
- * - 列出本机登录过的所有账号记录
- * - 点击某个账号：弹出密码输入框，验证通过后切换
- * - 点击"添加新账号"：弹账密弹窗
- * - 进入"管理"模式：每行最左侧出现红色删除标记，点击或左滑出现右侧红色"删除"按钮
- */
-
+﻿
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -135,7 +128,6 @@ const playSwitchAnimation = useCallback(
       try {
         Vibration.vibrate(20);
       } catch {}
-      // 切换后清理掉旧账号的儿童档案/通知等本地缓存
       clearChildren();
       resetAlerts();
       closePasswordModal();
@@ -555,7 +547,6 @@ const playSwitchAnimation = useCallback(
   );
 }
 
-// 可左滑的账号行（管理模式下点击红色图标或左滑触发）
 const SWIPE_THRESHOLD = 60; // 拖动超过该距离自动展开
 const ACTION_WIDTH = 96; // 右侧"删除"按钮区域宽度
 

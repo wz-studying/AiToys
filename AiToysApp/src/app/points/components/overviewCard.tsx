@@ -1,14 +1,4 @@
-﻿/**
- * OverviewCard - 顶部积分总览大卡
- *
- * 视觉：温暖橙渐变 + ⭐大数字 + 已使用 / 可兑换 两栏
- *
- * 三种数据用不同颜色区分：
- *   - 可用（=未兑换）：橙色（强调可立刻使用）
- *   - 已使用：灰白色（强调"已消耗"）
- *   - 可兑换：绿色（强调"含金量"）
- */
-
+﻿
 import React from 'react';
 import { View, Text } from 'react-native';
 import { commonStyles } from '../styles';

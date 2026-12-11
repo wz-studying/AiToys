@@ -1,13 +1,4 @@
-﻿/**
- * 协议详情页
- *
- * 路由：
- *   /agreement?type=user       → 用户协议
- *   /agreement?type=privacy    → 隐私政策
- *
- * 本页面使用 ScrollView 渲染结构化文本，避免引入 webview 依赖。
- */
-
+﻿
 import React, { useMemo } from 'react';
 import {
   View,

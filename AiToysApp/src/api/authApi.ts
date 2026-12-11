@@ -57,7 +57,6 @@ export interface ChangePasswordRequest {
 const TOKEN_KEY = '@aitoys_token';
 const USER_KEY = '@aitoys_user';
 
-// 本机账号记录（仅存用户名与最近一次登录时间等非敏感信息，密码不落盘）
 export interface AccountRecord {
   id: number;
   username: string;
@@ -229,7 +228,6 @@ export async function getAccountRecords(): Promise<AccountRecord[]> {
   }
 }
 
-// 记录一次成功的登录到本机账号列表中（重复 username 会刷新）
 export async function recordAccountLogin(
   user: User,
   extras?: {
@@ -260,7 +258,6 @@ export async function recordAccountLogin(
       totalPoints: extras?.totalPoints,
     };
     if (idx >= 0) {
-      // 保留旧值如果新值为 undefined（避免覆盖之前已记录的信息）
       const prev = list[idx];
       list[idx] = {
         ...prev,
@@ -295,7 +292,6 @@ export async function removeAccountRecord(username: string): Promise<AccountReco
   }
 }
 
-// 获取当前激活的账号（用于在 AccountSwitch 页高亮"当前登录"标识）
 export async function getActiveUsername(): Promise<string | null> {
   try {
     return await AsyncStorage.getItem(ACTIVE_USERNAME_KEY);

@@ -1,16 +1,4 @@
-﻿/**
- * EmotionTrendChart - 本周情绪趋势图
- *
- * 展示：
- *   - X 轴：周一 → 周日（按用户实际时区，本周 = 本周一 00:00 至今）
- *   - Y 轴：情绪分值 [1, 5]
- *   - 每个点显示当天的 emoji，未记录的天显示"·"
- *   - 用 Path/SVG 折线连接已记录的点（未记录的天不连线）
- *   - 异常预警条（连续 3 天 ≤ 2 / 突然下降 / 持续很好）
- *
- * 数据源：useEmotion 的 history，按 ISO date 归类到周一-周日
- */
-
+﻿
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { EMOTION_META, type EmotionType } from '../components/emotionMeta';

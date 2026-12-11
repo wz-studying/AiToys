@@ -1,21 +1,4 @@
-﻿/**
- * 「小智的家」- 家长端个人设置页
- *
- * Phase 2 重构后的页面结构（从顶部到尾部）：
- * 1. 顶部标题栏：「🏠 小智的家」
- * 2. 家庭卡片（孩子名 + 小智设备名 + 状态 + 4 图标入口）
- * 3. AI 性格选择（三选一）
- * 4. 家长语音设置（录音 + 播放 + 删除）
- * 5. 活人感区域（小智今日表现）
- * 6. 聊天记录入口
- * 7. 账号与安全
- * 8. 其他设置
- * 9. 设备设置折叠区（固件 / 连接 / 解绑）
- *
- * 风格：暖色系（主色 #FF8A65）、圆润卡片、柔和阴影
- * 使用全局 theme 设计令牌（palette / radius / spacing / fontSize / shadow）
- */
-
+﻿
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import {
   View,
@@ -288,15 +271,7 @@ function XiaozhiCard() {
   );
 }
 
-// ============== 活人感区域 ==============
 
-/**
- * 活人感区域组件
- * 展示小智"活着"的各种证据：
- * 1. 今日主动问候次数
- * 2. 今日对话次数
- * 3. 最近一条有趣对话预览
- */
 function LivenessSection() {
   const router = useRouter();
   const { currentChild } = useChildStore();
@@ -395,19 +370,7 @@ function LivenessSection() {
   );
 }
 
-// ============== 性格选择卡片 ==============
 
-/**
- * 单条性格卡片
- *
- * 交互：
- *  - 点击卡片 = 切换选中（不播放）
- *  - 点击右上角喇叭 = 播放示例语音（不切换选中）
- *
- * 状态：
- *  - selected: 是否当前选中
- *  - isPlaying: 是否正在播放该性格的示例语音
- */
 function PersonalityCard({
   option,
   selected,

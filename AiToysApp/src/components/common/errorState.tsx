@@ -1,10 +1,4 @@
-﻿/**
- * 统一错误状态组件
- *
- * 提供温暖的文案 + 重试按钮，替代技术性错误堆栈。
- * 支持两种场景：网络错误（offline）/ 数据加载失败（error）。
- */
-
+﻿
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { palette, spacing, fontSize, fontWeight, radius, shadow } from '@/styles/designTokens';

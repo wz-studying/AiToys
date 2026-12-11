@@ -1,17 +1,4 @@
-﻿/**
- * AI 周报总结展示卡片
- *
- * 视觉：
- *  - 浅色背景（极淡蓝紫）
- *  - 左侧 4px 蓝色色条
- *  - 头部：🤖 小AI头像 + 「周报总结」标题
- *  - 内容：2-3 段文字，行距舒适
- *
- * 用法：
- *   const { paragraphs } = generateAISummary({ stats, childName });
- *   <AISummaryCard paragraphs={paragraphs} />
- */
-
+﻿
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 

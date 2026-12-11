@@ -1,15 +1,4 @@
-﻿/**
- * MessageBubble - 单条消息气泡
- *
- * - 用户消息：右对齐 + 蓝色气泡 + 文字色白色 + 头像👶
- * - AI 消息：左对齐 + 白色卡片气泡 + 文字深色 + 头像🧸
- * - 附语音时，文字下方渲染 AudioPlayer
- * - 气泡下方显示时间 HH:mm
- * - ❤️ 收藏按钮（任务规范：童言无忌标记）
- *   - 仅用户消息（role=user）显示，让家长标记孩子说的有趣的话
- *   - 已标记 → ❤️，未标记 → 🤍（空心）
- */
-
+﻿
 import React, { useCallback } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { bubbleStyles } from '../styles';

@@ -1,14 +1,3 @@
-/**
- * 全局 Toast Store
- *
- * 用法：
- *   import { toast } from '@/store/useToastStore';
- *   toast.success('登录成功');
- *   toast.error('操作失败', '网络异常');
- *   toast.warning('即将超时');
- *   toast.info('正在同步');
- *   toast.checkin('太棒了！今天又完成一项任务', 10);  // 打卡专用，4s
- */
 
 import { create } from 'zustand';
 

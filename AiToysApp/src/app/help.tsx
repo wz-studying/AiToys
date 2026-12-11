@@ -1,12 +1,4 @@
-﻿/**
- * 帮助中心
- *
- * 路由: /help
- *
- * 6 个常见问题（可折叠展开）
- * 底部"联系客服"按钮（调起拨号）
- */
-
+﻿
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
@@ -39,11 +31,6 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-/**
- * 关键词高亮组件
- * - 命中片段用 highlightBg / highlightFg 着色
- * - keyword 为空时直接渲染原文
- */
 function HighlightedText({ text, keyword }: { text: string; keyword: string }) {
   if (!keyword) return <>{text}</>;
 

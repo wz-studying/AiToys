@@ -1,20 +1,4 @@
-﻿/**
- * 今日 Tab — 星空成长指挥中心
- *
- * 定位："3 秒了解孩子今天的状态"
- *
- * Phase 2 星空风格重构（对标预览图）：
- *  1. 深色星空背景 + 问候区（含孩子头像）
- *  2. 设备状态小圆点（内联在问候区右侧）
- *  3. 习惯轨道星图（HabitOrbitMap：双圈轨道 + 居中完成数 + 星球分布）
- *  4. AI 寄语卡片（深色背景）
- *  5. 今日童言无忌（深色背景）
- *  6. 今日情绪快照（深色背景）
- *
- * 风格：深空蓝黑背景（#0F172A）+ 暖橙金星球
- * 设计令牌：palette / radius / spacing / fontSize / fontWeight / shadow
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -56,15 +40,7 @@ import { toast } from '@/store/useToastStore';
 import { eventBus, HabitEvents } from '@/utils/eventBusUtils';
 import { getGreeting, getLifeDays, formatTimeSince, getDeviceCopy } from '@/utils/homeUtils';
 
-// ============ 孩子档案（来自 useChildStore）===========
-// 使用 currentChild 替代硬编码数据
 
-// ============ 子组件：今日主动沟通提示 ============
-/**
- * 任务规范：「活人感」——家长应该看到"今天小智主动问候了 N 次"
- * 即使是 0 次也要显示，让家长感知到「主动沟通」这条线索。
- * 使用子组件 + 独立订阅 store，避免触发 HomeScreen 重渲染。
- */
 function ProactiveHint({ childId }: { childId: number | null }) {
   // 订阅 byChild，确保新增日志时即时刷新
   const byChild = useActivityLogStore((s) => s.byChild);
@@ -212,7 +188,6 @@ export default function HomeScreen() {
     }).start();
   }, [devicePulseAt, devicePulseOpacity]);
 
-  // 设备卡"持续呼吸"动画（始终低强度运行，仅在刷新时增强）
   const breatheAnim = useRef(new Animated.Value(0.85)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -453,7 +428,6 @@ export default function HomeScreen() {
     }, 3000);
   }, [remindedId, childName, childId, sendReminder]);
 
-  // 长按进度环：模拟一次打卡完成 → 弹出庆祝弹窗（测试入口）
   const handleProgressRingLongPress = useCallback(() => {
     const sampleHabits = [
       { name: '刷牙', icon: '🦷', points: 10, streak: 7 },
@@ -1199,7 +1173,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // ===== 2. 进度环大卡（半透明让星空透出，与寄语 / 童言无忌一致）=====
   progressCard: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
@@ -1542,7 +1515,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md + 2,
     ...shadow.light,
   },
-  // ===== 童言无忌标题行 + 收藏金句区（任务规范：被标记优先） =====
   quotesHeader: {
     flexDirection: 'row',
     alignItems: 'center',

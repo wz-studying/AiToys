@@ -1,12 +1,4 @@
-﻿/**
- * 统一按钮组件
- *  - variant: primary（主色实心）/ secondary（次色）/ ghost（文字）/ danger（危险）
- *  - size: sm / md / lg
- *  - block / loading / disabled
- *
- * 风格约束：圆角 8，高度 36-48，水平内边距 12-20
- */
-
+﻿
 import React from 'react';
 import {
   TouchableOpacity,

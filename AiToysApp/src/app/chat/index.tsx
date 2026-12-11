@@ -1,21 +1,4 @@
-﻿/**
- * AI 对话列表页
- *
- * 路由：/chat  （由 app/(tabs)/chat 与 app/chat/index 转发）
- *
- * 区块：
- *  1. 顶部导航（标题"聊天故事" / 📅 日期筛选）
- *  2. 统计概览三卡片（今日 / 本周 / 总计）
- *  3. 已选筛选条（仅在设置了日期时显示，可清除）
- *  4. 会话列表 FlatList
- *     - 加载中 → 骨架
- *     - 空 → ScenarioEmpty
- *     - 错误 → 重试按钮
- *     - 数据 → SessionCard 列表
- *     - 到底 → 加载更多
- *  5. 日期筛选 Modal（今天 / 昨天 / 上周 / 全部 / 自定义）
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -185,7 +168,6 @@ export default function ChatListScreen() {
     void loadPreview();
   }, [loadPreview]);
 
-  // ===== 加载每个会话的"最新消息预览" + "是否含音频" + "是否有珍藏"（用于任务规范 #3、#4） =====
   const [sessionMeta, setSessionMeta] = useState<
     Record<
       string,

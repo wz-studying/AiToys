@@ -1,10 +1,4 @@
-﻿/**
- * 网络状态提示条
- *
- * 顶部固定显示，断网时滑入，恢复后自动滑出。
- * 用户可手动关闭（一次会话内不再提示），下次断网再次显示。
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing, Platform, StatusBar } from 'react-native';
 import { useNetworkStatus, dismissOfflineBanner } from '@/hooks/useNetworkStatus';

@@ -1,15 +1,4 @@
-﻿/**
- * SessionCard - 单个会话卡片
- *
- * 视觉：
- *  - 标题行（粗体 / 单行省略）
- *  - 时间 + 消息数 + 音频标记
- *  - 内容预览（最新一条消息的截取）
- *  - 右侧箭头
- *
- * 整卡片可点击；可作为 FlatList / SectionList 的 renderItem
- */
-
+﻿
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { sessionCardStyles } from '../styles';

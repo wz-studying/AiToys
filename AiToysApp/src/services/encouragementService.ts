@@ -1,10 +1,3 @@
-/**
- * 打卡激励语库
- *
- * 由于 "从 encouragement_phrase 表随机取一条" 需要后端支持，
- * 纯前端场景下提供本地 mock 库（15 条预置激励语）。
- * 后端联调后可在 getRandomEncouragement 里替换为真实 fetch。
- */
 
 const PHRASES: string[] = [
   '太棒了！今天又完成一项任务',
@@ -24,11 +17,6 @@ const PHRASES: string[] = [
   '每一个小进步都值得庆祝',
 ];
 
-/**
- * 随机取一条激励语。
- * 当前版本同步返回本地激励语（mock 后端）。
- * 真实接口接入：return fetch('/api/encouragement').then(...).catch(() => getLocal())
- */
 export async function getRandomEncouragement(): Promise<string> {
   return getLocalEncouragement();
 }

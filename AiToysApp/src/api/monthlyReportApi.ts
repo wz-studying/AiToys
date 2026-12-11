@@ -1,17 +1,3 @@
-/**
- * 月报 - 数据聚合层
- *
- * 后端目前没有月度统计接口，本模块通过循环拉取 /children/{id}/weekly-stats
- * 拼出自然月每天的完成率，叠加勋章/情绪数据。
- *
- * 设计要点：
- *  - 月份范围为该月 1 号 00:00:00 到下月 1 号 00:00:00（不包含）
- *  - 习惯每日数据 = 包含该天的所有周报 dailystats 取并
- *  - 情绪分布按天去重（一天只算一次情绪）
- *  - 勋章按 unlockDate 落在月份内
- *  - 接口失败 / 后端未实现时使用本地 Mock 兜底
- *  - 对话消息数 / 姿态提醒 / 主动纠正优先 mock 占位，标 0
- */
 
 import { weeklyStatsApi, EMOTION_KEY_MAP, type EmotionKey, type DayStats } from '@/api/weeklyStatsApi';
 import { achievementApi } from '@/api/achievementApi';
@@ -195,13 +181,7 @@ function buildMockMedals(): MonthMedal[] {
   });
 }
 
-// ---------- 主入口 ----------
 
-/**
- * 获取月报数据
- * - 内部循环拉取范围覆盖月份的若干周（每月最多 5 周）
- * - 后端任何一周失败则回退整月 Mock
- */
 export const monthlyReportApi = {
   async getMonthlyReport(
     childId: number,
@@ -221,7 +201,6 @@ export const monthlyReportApi = {
     let medals: MonthMedal[] = [];
 
     try {
-      // 本月覆盖的周区间：从月头所在周的周一往前一周，到月末所在周的周日再往后一周
       const fromWeek = (weeklyStatsApi as any).getWeekStart(monthStart);
       const toWeekStart = (weeklyStatsApi as any).getWeekStart(monthEnd);
       const weeks: Date[] = [];

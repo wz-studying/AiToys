@@ -1,12 +1,3 @@
-/**
- * 5 种业务通知 builder
- *
- * 集中维护所有文案模板，业务侧只需传 childName / habitName 等参数。
- *
- * 所有 builder 都受 setSettingStore 通知开关控制：
- *   - enabled=false → 全部不发
- *   - 按类型细分开关关闭 → 该类型不发
- */
 
 import { useSettingStore } from '@/store/useSettingStore';
 import { Platform } from 'react-native';
@@ -212,7 +203,6 @@ export function scheduleWeeklyReport() {
   const nextSunday20 = new Date(now);
   nextSunday20.setHours(20, 0, 0, 0);
   const day = nextSunday20.getDay();
-  // 周日 = 0，距离下个周日 7 天；如果今天已是周日且时间已过，则下个周日
   let deltaDays = (7 - day) % 7;
   if (deltaDays === 0 && nextSunday20.getTime() <= now.getTime()) {
     deltaDays = 7;

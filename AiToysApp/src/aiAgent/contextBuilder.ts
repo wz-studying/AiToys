@@ -1,9 +1,3 @@
-/**
- * @ts-nocheck
- * AI对话上下文组装器
- * 
- * 负责构建发送给AI大模型的完整上下文
- */
 
 import type {
   ChildProfile,

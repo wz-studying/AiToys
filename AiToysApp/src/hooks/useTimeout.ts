@@ -1,17 +1,3 @@
-/**
- * useTimeout — 通用超时检测 hook
- *
- * 用法（直接使用）：
- *   const timedOut = useTimeout(loading, 10000);
- *   if (timedOut) showError('请求超时，请重试');
- *
- * 用法（withError 自动处理）：
- *   const { loading, withError, timedOut } = useLoadingTimeout();
- *   const run = async () => {
- *     setLoading(true);
- *     await withError(api.getXxx());
- *   };
- */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 

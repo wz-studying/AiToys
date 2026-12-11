@@ -36,13 +36,6 @@ const pointsService = {
   getPointsOverview: (childId: number) =>
     apiClient.get<ApiResponse<PointsOverview>>(`/children/${childId}/points`),
 
-  /**
-   * 获取积分明细列表（分页）
-   * @param childId 孩子ID
-   * @param page 页码（从1开始）
-   * @param size 每页数量
-   * @param type 可选，筛选类型：TASK_REWARD | ACHIEVEMENT_REWARD | REDEEM | DAILY_BONUS
-   */
   getTransactions: (
     childId: number,
     page: number = 1,
@@ -54,23 +47,12 @@ const pointsService = {
       { page, pageSize: size, type } as any
     ),
 
-  /**
-   * 获取积分趋势（近N天）
-   * @param childId 孩子ID
-   * @param days 天数，默认7天
-   */
   getTrend: (childId: number, days: number = 7) =>
     apiClient.get<ApiResponse<PointsTrend[]>>(
       `/children/${childId}/points/trend`,
       { days } as any
     ),
 
-  /**
-   * 兑换奖励（消耗积分）
-   * @param childId 孩子ID
-   * @param productId 商品ID
-   * @param cost 消耗积分数量
-   */
   redeem: (childId: number, productId: number, cost: number) =>
     apiClient.post<ApiResponse<{ success: boolean; remainingPoints: number }>>(
       `/children/${childId}/points/redeem`,

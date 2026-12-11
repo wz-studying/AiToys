@@ -1,19 +1,3 @@
-/**
- * Haptic 触感反馈
- *
- * iOS：使用 expo-haptics（Apple Taptic Engine）
- * Android：使用 expo-haptics 触发短振；降级到 Vibration API
- *
- * 用法：
- *   import { haptic } from '@/utils/haptic';
- *   haptic.light();    // 轻触（按钮）
- *   haptic.medium();   // 中触（开关、成功操作）
- *   haptic.heavy();    // 重触（重要确认）
- *   haptic.success();  // 成功反馈
- *   haptic.warning();  // 警告反馈
- *   haptic.error();    // 错误反馈
- *   haptic.selection();// 选择变化（Switch）
- */
 
 import { Platform } from 'react-native';
 

@@ -1,17 +1,3 @@
-/**
- * 通知服务（基于 expo-notifications）
- *
- * 提供：
- *   - registerForPushNotifications: 权限请求 + Token 注册
- *   - setupChannels: Android Channel 注册（仅 Android 生效）
- *   - scheduleLocal: 本地通知（用于测试/习惯提醒）
- *   - presentLocal: 立即前台通知
- *   - isAvailable: 平台/SDK 是否可用
- *
- * 兼容性：
- *   - 未安装 expo-notifications 时退化为 console.log（UI 仍可工作）
- *   - Web 端直接返回不可用
- */
 
 import { Platform } from 'react-native';
 import type {
@@ -216,12 +202,6 @@ export async function cancelAll(): Promise<void> {
   } catch (_e) {}
 }
 
-/**
- * 周报定时调度（每周日 19:00 触发）
- *
- * 通过周期性本地通知实现，固定每周日 19:00 提醒。
- * 真实场景下，统计周报应来自服务端（携带真实数据），本地仅用于占位。
- */
 export async function scheduleWeeklyReport(): Promise<string | null> {
   if (!isAvailable) {
     console.log('[notification:mock] scheduleWeeklyReport weekly-sunday-19:00');

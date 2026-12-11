@@ -1,15 +1,3 @@
-/**
- * 勋章 API 抽象层
- *
- * 真实接口路径（待后端接入）：
- *   GET    /api/achievements                           勋章定义（全部）
- *   GET    /api/user-achievements?child_id={id}       已解锁勋章
- *   GET    /api/user-achievements?child_id={id}&is_viewed=false  新解锁
- *   POST   /api/user-achievements/:id/view             标记已查看
- *
- * 当前：未检测到真实 API 客户端时使用本地 mock 库，
- * 保证前端可独立运行展示。
- */
 
 import { apiClient } from './clientApi';
 import type { ApiResponse } from '@/types';
@@ -293,12 +281,6 @@ export const achievementApi = {
     }
   },
 
-  /**
-   * 合并勋章数据（页面核心逻辑）
-   *
-   * @param childId 孩子ID
-   * @returns 完整的勋章列表（含解锁状态）
-   */
   async getMedalList(childId: number): Promise<MedalItem[]> {
     // 1. 获取所有勋章定义
     const definitions = await achievementApi.getAllAchievements();
@@ -368,20 +350,6 @@ export const achievementApi = {
     return { total, unlocked, percent };
   },
 
-  /**
-   * 打卡后检查是否有新解锁的勋章
-   *
-   * 逻辑：
-   * 1. 拿到已解锁勋章列表
-   * 2. 遍历所有未解锁的 streak/milestone 勋章
-   * 3. 判断是否满足解锁条件（当前连续天数 / 累计打卡次数）
-   * 4. 返回本次新解锁的勋章列表（空数组表示无新解锁）
-   *
-   * @param childId 孩子ID
-   * @param currentStreak 打卡后的连续天数
-   * @param totalCheckins 累计打卡次数
-   * @returns 新解锁的勋章列表
-   */
   async checkMedalUnlocks(
     childId: number,
     currentStreak: number,

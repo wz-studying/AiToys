@@ -1,18 +1,4 @@
-﻿/**
- * ThemeContext - 完整的主题上下文系统
- *
- * 功能特性：
- * 1. 四态主题模式：light | dark | system | auto-time
- * 2. expo-secure-store 持久化存储
- * 3. 自动时间切换逻辑（startHour ~ endHour 浅色，其余深色）
- * 4. system 模式跟随系统，实时响应 Appearance 变化
- * 5. 防止 SplashScreen 白闪
- * 6. 内存安全（卸载清理定时器和监听器）
- *
- * @author AiToys Team
- * @date 2026-08-12
- */
-
+﻿
 import React, {
   createContext,
   useContext,
@@ -38,11 +24,7 @@ import {
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 
-// ============================================================
-// TypeScript 类型定义
-// ============================================================
 
-/** 主题模式枚举 */
 export type ThemeMode = 'light' | 'dark' | 'system' | 'auto-time';
 
 /** 实际生效的主题 */
@@ -126,11 +108,7 @@ export interface ThemeContextValue {
   refreshTheme: () => void;
 }
 
-// ============================================================
-// 存储适配器（平台兼容层）
-// ============================================================
 
-/** 是否为 Web 环境 */
 const isWeb = Platform.OS === 'web';
 
 /**
@@ -154,11 +132,6 @@ const webStorage = {
   },
 };
 
-/**
- * 统一存储 API
- * - iOS/Android: 使用 expo-secure-store
- * - Web: 使用 localStorage（无法加密但 API 一致）
- */
 const storage = {
   async getItemAsync(key: string): Promise<string | null> {
     if (isWeb) {
@@ -174,11 +147,7 @@ const storage = {
   },
 };
 
-// ============================================================
-// 常量定义
-// ============================================================
 
-/** SecureStore 存储键 */
 const STORAGE_KEYS = {
   THEME_MODE: 'app_theme_mode',
   AUTO_TIME_START: 'app_auto_time_start_hour',
@@ -195,9 +164,6 @@ const DEFAULT_CONFIG: ThemeConfig = {
 /** 浅色模式时间间隔检测频率（毫秒） */
 const AUTO_TIME_CHECK_INTERVAL = 60 * 1000; // 60秒
 
-// ============================================================
-// Material Design 标准配色
-// ============================================================
 
 export const themes: Record<RealTheme, ThemeColors> = {
   light: {
@@ -236,19 +202,10 @@ export const themes: Record<RealTheme, ThemeColors> = {
   },
 };
 
-// ============================================================
-// Context 创建
-// ============================================================
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-// ============================================================
-// 核心逻辑函数
-// ============================================================
 
-/**
- * 根据系统主题和配置计算实际生效主题
- */
 function calculateRealTheme(
   mode: ThemeMode,
   systemColorScheme: ColorSchemeName,
@@ -305,9 +262,6 @@ function safeParseHour(value: unknown, defaultValue: number): number {
   return isValidHour(parsed) ? parsed : defaultValue;
 }
 
-// ============================================================
-// ThemeProvider 组件
-// ============================================================
 
 interface ThemeProviderProps {
   children: ReactNode;
@@ -315,16 +269,6 @@ interface ThemeProviderProps {
   manageSplashScreen?: boolean;
 }
 
-/**
- * 主题上下文提供者
- *
- * 功能：
- * 1. 初始化主题配置（从 SecureStore 读取）
- * 2. 监听系统主题变化（system 模式）
- * 3. 管理自动时间切换定时器（auto-time 模式）
- * 4. 提供全局主题上下文
- * 5. 处理 SplashScreen 防止白闪
- */
 export function ThemeProvider({
   children,
   manageSplashScreen = true,
@@ -356,9 +300,6 @@ export function ThemeProvider({
   // ---- 计算当前小时 ----
   const currentHour = useMemo(() => getCurrentHour(), [realTheme]);
 
-  // ============================================================
-  // 主题计算逻辑
-  // ============================================================
 
   const computeRealTheme = useCallback(() => {
     const { mode, darkStartHour, lightStartHour } = configSnapshotRef.current;
@@ -372,13 +313,7 @@ export function ThemeProvider({
     );
   }, [systemColorScheme]);
 
-  // ============================================================
-  // 持久化存储操作
-  // ============================================================
 
-  /**
-   * 从存储加载主题配置
-   */
   const loadConfig = useCallback(async (): Promise<ThemeConfig> => {
     try {
       const [modeStr, startStr, endStr] = await Promise.all([
@@ -429,9 +364,6 @@ export function ThemeProvider({
     []
   );
 
-  // ============================================================
-  // 初始化
-  // ============================================================
 
   useEffect(() => {
     let isMounted = true;
@@ -484,9 +416,6 @@ export function ThemeProvider({
     };
   }, [loadConfig, manageSplashScreen]);
 
-  // ============================================================
-  // 系统主题监听（system 模式）
-  // ============================================================
 
   useEffect(() => {
     // 避免重复安装监听
@@ -504,9 +433,6 @@ export function ThemeProvider({
     };
   }, []);
 
-  // ============================================================
-  // 主题重算（响应配置/系统主题变化）
-  // ============================================================
 
   useEffect(() => {
     // 仅在初始化完成后处理
@@ -516,9 +442,6 @@ export function ThemeProvider({
     setRealTheme((prev) => (prev !== newTheme ? newTheme : prev));
   }, [config.mode, config.darkStartHour, config.lightStartHour, systemColorScheme, isReady, computeRealTheme]);
 
-  // ============================================================
-  // auto-time 模式定时器（App 前台活跃时每60秒检测）
-  // ============================================================
 
   useEffect(() => {
     // 仅在初始化完成且为 auto-time 模式时启用
@@ -597,9 +520,6 @@ export function ThemeProvider({
     };
   }, [isReady, config.mode]);
 
-  // ============================================================
-  // Context 值
-  // ============================================================
 
   const contextValue = useMemo<ThemeContextValue>(() => {
     const theme: Theme = {
@@ -653,11 +573,7 @@ export function ThemeProvider({
     computeRealTheme,
   ]);
 
-  // ============================================================
-  // 渲染
-  // ============================================================
 
-  // 加载中显示
   if (isLoading) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: themes.light.background }]}>
@@ -682,21 +598,7 @@ export function ThemeProvider({
   );
 }
 
-// ============================================================
-// useTheme Hook
-// ============================================================
 
-/**
- * 使用主题上下文的 Hook
- *
- * @example
- * ```tsx
- * function MyComponent() {
- *   const { theme, isDark, setMode } = useTheme();
- *   return <View style={{ backgroundColor: theme.colors.background }} />;
- * }
- * ```
- */
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
 
@@ -707,13 +609,7 @@ export function useTheme(): ThemeContextValue {
   return context;
 }
 
-// ============================================================
-  // 辅助工具函数
-// ============================================================
 
-/**
- * 获取主题色的辅助函数（用于需要直接访问颜色的场景）
- */
 export function getThemeColor<K extends keyof ThemeColors>(
   theme: Theme,
   colorKey: K
@@ -731,9 +627,6 @@ export function getThemeTransition(targetTheme: RealTheme): Record<string, strin
   };
 }
 
-// ============================================================
-// 样式
-// ============================================================
 
 const styles = StyleSheet.create({
   loadingContainer: {
@@ -743,8 +636,5 @@ const styles = StyleSheet.create({
   },
 });
 
-// ============================================================
-// 导出
-// ============================================================
 
 export default ThemeContext;

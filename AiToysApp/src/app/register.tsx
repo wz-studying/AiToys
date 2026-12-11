@@ -1,11 +1,4 @@
-﻿/**
- * 注册页
- *  - 用户名 / 邮箱 / 密码 / 确认密码 必填，昵称 / 手机号 选填
- *  - 失焦实时校验 + 表单下方内联错误提示
- *  - 密码强度弱/中/强 指示
- *  - 成功后弹窗"去登录"再跳转，避免直接清掉输入
- */
-
+﻿
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -117,7 +110,6 @@ export default function RegisterPage() {
   const [submitError, setSubmitError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  // 任务规范：注册前必须勾选"同意用户协议和隐私协议"
   const [agreed, setAgreed] = useState(false);
 
   const usernameRef = useRef<TextInput>(null);

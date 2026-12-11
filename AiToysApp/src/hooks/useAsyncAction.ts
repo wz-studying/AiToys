@@ -1,21 +1,3 @@
-/**
- * useAsyncAction - 统一处理「异步操作 + Loading + 超时 + 错误捕获」
- *
- * 用法：
- *   const { run, loading } = useAsyncAction({
- *     onTimeout: () => alert('请求超时，请重试'),
- *     timeoutMs: 10000,
- *   });
- *
- *   const onSubmit = () => run(async () => {
- *     await api.login(...);
- *   });
- *
- *  - 自动管理 loading 状态
- *  - 10s 超时（可配）
- *  - catch 时 console.error + 抛回错误
- *  - 不自动弹错，避免重复提示（交给调用方）
- */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 

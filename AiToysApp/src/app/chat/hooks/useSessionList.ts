@@ -1,9 +1,3 @@
-/**
- * useSessionList - 会话列表数据 Hook
- *
- * 数据源：chatApi.listSessions（page=1 = 最新一页）
- * 回退：api 失败时使用 Mock 数据
- */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chatApi, type ChatSession } from '../api';

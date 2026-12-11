@@ -37,6 +37,18 @@ type Dependencies struct {
 
 func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	auth := d.authMiddleware()
+	childOwner := func() gin.HandlerFunc {
+		if d.Tokens == nil {
+			return func(c *gin.Context) { c.Next() }
+		}
+		return handler.ChildOwner(d.Child)
+	}
+	taskOwner := func() gin.HandlerFunc {
+		if d.Tokens == nil {
+			return func(c *gin.Context) { c.Next() }
+		}
+		return handler.TaskOwner(d.Task, d.Child)
+	}
 
 	// ---------- 用户 ----------
 	userHandler := handler.NewUserHandler(d.User)
@@ -68,7 +80,6 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	child.Use(auth)
 	{
 		childHandler := handler.NewChildInfoHandler(d.Child)
-		childOwner := handler.ChildOwner(d.Child)
 		child.POST("", childHandler.CreateChild)
 		child.GET("/:id", childHandler.GetChild)
 		child.PUT("/:id", childHandler.UpdateChild)
@@ -76,7 +87,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 		child.GET("", childHandler.ListChildren)
 		child.GET("/user/:id", childHandler.GetUserChildren)
 		child.GET("/current/daily-stats", handler.NewDailyStatsHandler(d.Points, d.Emotion, d.Record).GetDailyStats)
-		child.GET("/:id/weekly-stats", childOwner, handler.NewWeeklyStatsHandler(d.Record, d.TaskRepo, d.Points).GetWeeklyStats)
+		child.GET("/:id/weekly-stats", childOwner(), handler.NewWeeklyStatsHandler(d.Record, d.TaskRepo, d.Points).GetWeeklyStats)
 	}
 
 	// ---------- 设备 ----------
@@ -132,16 +143,15 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	task.Use(auth)
 	{
 		taskHandler := handler.NewHabitTaskHandler(d.Task)
-		taskOwner := handler.TaskOwner(d.Task, d.Child)
 		task.POST("", taskHandler.CreateTask)
-		task.GET("/:id", taskOwner, taskHandler.GetTask)
-		task.PUT("/:id", taskOwner, taskHandler.UpdateTask)
-		task.POST("/:id/pause", taskOwner, taskHandler.PauseTask)
-		task.POST("/:id/resume", taskOwner, taskHandler.ResumeTask)
-		task.DELETE("/:id", taskOwner, taskHandler.DeleteTask)
+		task.GET("/:id", taskOwner(), taskHandler.GetTask)
+		task.PUT("/:id", taskOwner(), taskHandler.UpdateTask)
+		task.POST("/:id/pause", taskOwner(), taskHandler.PauseTask)
+		task.POST("/:id/resume", taskOwner(), taskHandler.ResumeTask)
+		task.DELETE("/:id", taskOwner(), taskHandler.DeleteTask)
 		task.POST("/sort", taskHandler.SortTasks)
 		task.GET("", taskHandler.ListTasks)
-		task.GET("/child/:childId/active", handler.ChildOwner(d.Child), taskHandler.GetActiveTasks)
+		task.GET("/child/:childId/active", childOwner(), taskHandler.GetActiveTasks)
 	}
 
 	// ---------- 习惯提醒 ----------
@@ -156,12 +166,11 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	record.Use(auth)
 	{
 		recordHandler := handler.NewHabitRecordHandler(d.Record, d.Task, d.Child)
-		taskOwner := handler.TaskOwner(d.Task, d.Child)
 		record.POST("/check-in", recordHandler.CheckIn)
 		record.GET("/:id", recordHandler.GetRecord)
 		record.PUT("/:id", recordHandler.UpdateRecord)
 		record.DELETE("/:id", recordHandler.DeleteRecord)
-		record.GET("/task/:taskId", taskOwner, recordHandler.GetTaskRecords)
+		record.GET("/task/:taskId", taskOwner(), recordHandler.GetTaskRecords)
 		record.GET("/today-summary", recordHandler.GetTodaySummary)
 		record.GET("/calendar/:year/:month", recordHandler.GetMonthCalendar)
 	}
@@ -182,7 +191,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 
 	// 儿童维度的积分路由
 	childPoints := api.Group("/children/:id/points")
-	childPoints.Use(auth, handler.ChildOwner(d.Child))
+	childPoints.Use(auth, childOwner())
 	{
 		childPoints.GET("", pointsHandler.GetPoints)
 		childPoints.GET("/trend", pointsHandler.GetTrend)
@@ -194,7 +203,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	alert := api.Group("/alerts")
 	alert.Use(auth)
 	{
-		alertChildOwner := handler.ChildOwner(d.Child)
+		alertChildOwner := childOwner()
 		alertHandler := handler.NewChildAlertHandler(d.Alert)
 		alert.POST("", alertHandler.CreateAlert)
 		alert.GET("/:id", alertHandler.GetAlert)
@@ -218,7 +227,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	}
 
 	childEmotion := api.Group("/children/:id/emotions")
-	childEmotion.Use(auth, handler.ChildOwner(d.Child))
+	childEmotion.Use(auth, childOwner())
 	{
 		childEmotion.GET("/today", emotionHandler.GetTodayEmotion)
 		childEmotion.GET("/latest", emotionHandler.GetLatestEmotion)
@@ -231,7 +240,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	achievement.Use(auth)
 	{
 		achievementHandler := handler.NewAchievementHandler(d.Achievement)
-		achievementChildOwner := handler.ChildOwner(d.Child)
+		achievementChildOwner := childOwner()
 		achievement.GET("", achievementHandler.GetAllAchievements)
 		achievement.GET("/child/:childId", achievementChildOwner, achievementHandler.GetChildAchievements)
 		achievement.GET("/child/:childId/unviewed", achievementChildOwner, achievementHandler.GetUnviewedAchievements)

@@ -1,16 +1,4 @@
-﻿/**
- * 意见反馈页面
- * 路由：/Feedback
- *
- * 区块：
- *  1. 顶部导航（← / 标题）
- *  2. 问题类型选择
- *  3. 反馈内容文本框
- *  4. 联系方式（选填）
- *  5. 提交按钮
- *  6. 历史反馈列表
- */
-
+﻿
 import React, { useCallback, useState, useEffect } from 'react';
 import {
   View,

@@ -1,35 +1,4 @@
-﻿/**
- * 新建习惯 - 四步表单向导
- *
- * 任务规范实现的"创建习惯"全屏页面（区别于 HabitTaskCreate 单页表单）：
- *  - 步骤 1：选择习惯类型（6 个预设模板 + 自定义）
- *  - 步骤 2：设置频率（每天 / 每周 / 自定义）
- *  - 步骤 3：提醒设置（开关 + 时间 + App 推送 + 小智语音）
- *  - 步骤 4：目标 + 勋章预览
- *
- * 数据提交：
- *  - 调用 useHabitStore.createTask（任务规范称之为 addHabit，
- *    当前 store 仅暴露 createTask，方法语义等价：创建任务）
- *  - 字段映射：
- *      addHabit.habitType → taskName（含 emoji）
- *      addHabit.repeatType → CreateTaskRequest.repeatType: 1/2/3
- *      addHabit.remindTime → remindTime (HH:mm)
- *      addHabit.goalDays → 后端无此字段，写入 taskDesc（"目标 N 天"）
- *      addHabit.medal → 后端无此字段，写入 taskDesc
- *  - 后端 status 字段是数字枚举 1-启用 2-暂停 3-作废；
- *    任务规范中的 status: 'active' 对应 status: 1
- *  - 后端无 progress 字段，progress: 0 仅作为前端展示态
- *
- * 交互：
- *  - 创建成功：toast.success + router.back()
- *  - 创建失败：toast.error
- *  - 关闭按钮 ✕：若有输入 → Alert.alert 确认弹窗
- *
- * 时间选择器说明：
- *  - 项目 package.json 未安装 @react-native-community/datetimepicker
- *  - 此处用纯 RN TextInput（HH:mm）+ 正则校验，避免引入新依赖
- */
-
+﻿
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,

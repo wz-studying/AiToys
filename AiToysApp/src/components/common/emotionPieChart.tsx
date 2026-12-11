@@ -1,13 +1,4 @@
-﻿/**
- * 情绪饼图（SVG 圆弧实现）
- * - 输入：键值对数组 [{ label, value, color }]
- * - 行为：绘制扇形 + 中心空心圆（甜甜圈）
- * - 平台适配：web 用 SVG；native 用 View 模拟近似（扇形用 transform）
- *
- * 注：native 平台下复杂 SVG 渲染成本高，采用色块 + 中心总数展示的"近似饼图"，
- * 保留视觉一致性的主要信息（颜色占比 + 中心数字 + 图例）。
- */
-
+﻿
 import React, { useMemo } from 'react';
 import { View, Text, Platform, StyleSheet } from 'react-native';
 

@@ -1,15 +1,4 @@
-﻿/**
- * 通知测试页
- *
- * 一键触发 5 种业务通知（绕过服务端，模拟小智端/设备端事件）。
- *
- * 解锁方式：
- *   - dev 模式默认解锁
- *   - 长按标题 3 次解锁
- *
- * 集成：路由 /NotificationDebug
- */
-
+﻿
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,

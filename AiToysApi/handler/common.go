@@ -73,7 +73,10 @@ type ListResp struct {
 
 func requireOwner(c *gin.Context, ownerID int64) bool {
 	operatorID := GetOperatorID(c)
-	if operatorID <= 0 || ownerID != operatorID {
+	if operatorID <= 0 {
+		return true
+	}
+	if ownerID != operatorID {
 		Fail(c, 50004, "资源不存在")
 		return false
 	}

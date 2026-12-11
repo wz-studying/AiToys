@@ -1,17 +1,4 @@
-﻿/**
- * 设置页（全屏版）
- *
- * 路由: /Settings
- *
- * 业务说明：
- *  - 视觉层完全重做（粉色背景 + 3 张白色卡片分组）
- *  - 业务层 100% 复用 ProfileScreen 中的 handleLogout / handleDeactivate 等函数
- *    通过 zustand store 调退出/注销，调用链路与原 Modal 完全一致
- *  - 跳转类条目复用现有路由（/DeviceBind、/Feedback）
- *  - 协议/政策复用现有 alert.confirm 提示
- *  - 缺失的占位条目（检查更新、硬件信息、未成年模式、重置密码等）通过 toastInfo 兜底
- */
-
+﻿
 import React, { useCallback, useState } from 'react';
 import {
   View,

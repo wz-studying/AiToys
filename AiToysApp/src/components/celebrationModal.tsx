@@ -1,21 +1,4 @@
-﻿/**
- * CelebrationModal
- *
- * 打卡完成庆祝弹窗
- * - 展示完成的动作 + 获得积分
- * - 大号 emoji + 温情文案 + 小智点评
- * - 自动消失（3秒）或手动关闭
- *
- * @example
- * <CelebrationModal
- *   visible={show}
- *   habitName="刷牙清洁"
- *   points={+10}
- *   aiComment="今天比昨天早了5分钟，太厉害了！"
- *   onClose={() => setShow(false)}
- * />
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import {
   View,

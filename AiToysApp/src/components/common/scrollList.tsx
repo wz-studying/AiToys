@@ -1,24 +1,4 @@
-﻿/**
- * ScrollList - 统一的滚动列表封装
- *
- * 内置：
- *   - 下拉刷新（RefreshControl）
- *   - 滚动惯性（iOS normal / Android normal）
- *   - 空状态（SkeletonList / EmptyState / ErrorState 三态）
- *   - 性能优化（removeClippedSubviews / windowSize）
- *
- * 用法：
- *   <ScrollList
- *     data={items}
- *     renderItem={({ item }) => <Row item={item} />}
- *     isLoading={loading}
- *     isError={!!error}
- *     onRefresh={refresh}
- *     emptyState={<HabitEmpty onAction={...} />}
- *     skeleton={<SkeletonList rows={5} />}
- *   />
- */
-
+﻿
 import React from 'react';
 import {
   FlatList,

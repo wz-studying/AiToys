@@ -1,10 +1,4 @@
-﻿/**
- * 根布局
- *
- * 【重要】ThemeProvider 必须包裹全部内容
- * StatusBar 由 ThemeProvider 内部动态管理
- */
-
+﻿
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';

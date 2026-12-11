@@ -1,13 +1,3 @@
-/**
- * 周报日期工具
- *
- * 本周 = 周一到周日（中国常见）
- * 提供：
- *  - weekKeyOf(date) → 本周的 weekStart (YYYY-MM-DD)
- *  - formatRange(weekStart, weekEnd)
- *  - prevWeekStart(weekStart)
- *  - 7 天日期数组
- */
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 

@@ -176,11 +176,6 @@ export const childApi = {
   deleteChild: (childId: number) =>
     apiClient.delete<void>(`/children/${childId}`),
 
-  /**
-   * 上传头像
-   * 接收 RN 文件对象 / web File / base64 字符串 / blob
-   * 返回 { url } 即可用作 child.avatar
-   */
   uploadAvatar: async (
     file: { uri: string; name?: string; type?: string } | File | string
   ): Promise<string | null> => {

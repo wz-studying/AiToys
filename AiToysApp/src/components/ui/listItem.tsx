@@ -1,9 +1,4 @@
-﻿/**
- * 统一列表项
- *  - 左图标 / 标题 / 副标题 / 右侧 value / 箭头
- *  - 内置分割线 / 点击反馈
- */
-
+﻿
 import React from 'react';
 import {
   TouchableOpacity,

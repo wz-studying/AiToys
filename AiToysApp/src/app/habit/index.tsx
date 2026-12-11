@@ -1,22 +1,4 @@
-﻿/**
- * 习惯主页面（含三个 Tab）
- *
- * 路由：/habit（来自 app/(tabs)/habits）
- *
- * 结构：
- *  - PageHeader：标题"习惯养成"
- *  - TabBar：今日打卡 / 日历 / 情绪
- *  - Tab 内容：
- *    - 今日打卡：TodayTab
- *    - 日历：CalendarTab
- *    - 情绪：EmotionTab
- *  - 切换 Tab 时保持各自内部状态（由组件自己维护）
- *
- * 设计：
- *  - 主色温暖橙（palette.brand #FF8A65）
- *  - 卡片圆角 16px，柔和阴影
- */
-
+﻿
 import React, { useState, useCallback } from 'react';
 import {
   View,
@@ -59,7 +41,6 @@ export default function HabitMainPage() {
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
 
-  // 只有从预警页跳转过来时才显示返回按钮 → 点击返回预警页
   const fromAlert = !!fromAlertId;
   const handleBack = useCallback(() => {
     if (fromAlertId) {

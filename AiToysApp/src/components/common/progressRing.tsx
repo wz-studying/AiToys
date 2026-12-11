@@ -1,13 +1,4 @@
-﻿/**
- * ProgressRing - 圆形进度环
- *
- * 纯 RN View 实现（不依赖 react-native-svg / reanimated）
- * 用 N 个小圆点拼成环形，按比例渲染 active 段 + track 段；
- * 中间用 absolute 层居中显示 children（任意文本/图标）。
- *
- * API 与原 SVG 版本保持一致：progress ∈ [0,1]
- */
-
+﻿
 import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { theme } from '@/theme';

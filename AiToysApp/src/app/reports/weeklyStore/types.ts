@@ -1,9 +1,3 @@
-/**
- * 周报（WeeklyReport）类型定义
- *
- * 每周一份，由 WeeklyReportStore 保存到本地 AsyncStorage
- * 数据来源：聚合 HabitStore / PointsStore / MoodStore + mock 生成
- */
 
 export interface DailyRate {
   /** 周一=0 ... 周日=6 */

@@ -1,29 +1,4 @@
-/**
- * WebSocket 客户端
- *
- * 特性：
- *   - 自动重连（指数退避：1s → 2s → 4s → ... → 30s）
- *   - 网络恢复时立即重连
- *   - 心跳（ping/pong，30s 间隔）
- *   - 断线期间事件缓冲（最多 100 条），重连后 flush
- *   - 消息分发到本地监听器
- *   - 未安装 socket.io 时降级到 setInterval 轮询
- *
- * 特性开关（FEATURE FLAGS）：
- *   - ENABLE_WS：是否启用 WebSocket 实时同步。后端未实现 /api/v1/sync 时
- *     设 false，避免浏览器控制台被 1006 刷屏；功能降级为 30s 轮询。
- *     后端 main.go 加 ws 路由后，把这里改回 true。
- *
- * 用法：
- *   const client = getSyncClient();
- *   client.connect();
- *   client.on('device:status', (event) => { ... });
- *   client.send({ type: 'ping' });
- *   client.disconnect();
- */
 
-// 总开关：与后端 /api/v1/sync 路由实现状态保持一致。
-// 后端 main.go 已实现 WS 同步（见 router.GET("/api/v1/sync", wsHandler)），所以这里为 true。
 const ENABLE_WS = true;
 
 import { Platform } from 'react-native';
@@ -157,14 +132,12 @@ export class SyncClient {
       return;
     }
 
-    // 已被永久禁用 → 仅启动轮询，但每 60s 探测一次，看后端是否恢复
     if (this.wsDisabled) {
       this.startPolling();
       this.scheduleWsRetryProbe();
       return;
     }
 
-    // 已在连接 / 已连接 → 不重复创建 ws，避免资源泄漏 & 日志刷屏
     if (this.ws && (this.ws.readyState === 0 /* CONNECTING */ || this.ws.readyState === 1 /* OPEN */)) {
       return;
     }
@@ -232,7 +205,6 @@ export class SyncClient {
       const wasAbnormal = !ev || ev.code === 1006 || ev.code === 1001;
       if (wasAbnormal) {
         this.consecutiveFailures += 1;
-        // 任务规范：首次失败打诊断日志，便于排查 ws://localhost:8080 连不上的问题
         if (this.consecutiveFailures === 1) {
           console.warn(
             `[sync] WebSocket connect failed (url=${this.url}, code=${ev?.code ?? 'none'}). ` +
@@ -293,14 +265,12 @@ export class SyncClient {
       this.startPolling();
       return;
     }
-    // 节流：30 秒内不重复强制重连，避免外部多次 useEffect 触发造成刷屏
     const now = Date.now();
     if (now - this.lastForceReconnectAt < 30000 && !this.wsDisabled) {
       return;
     }
     this.lastForceReconnectAt = now;
 
-    // 不再无条件重置 wsDisabled，避免被外部反复触发 WS 重连导致刷屏
     if (this.wsDisabled) {
       // 已永久禁用 → 只确保轮询在跑
       this.startPolling();

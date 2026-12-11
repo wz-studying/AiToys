@@ -1,17 +1,3 @@
-/**
- * Design Tokens - 应用设计变量统一入口
- *
- * 配色原则（Restrained Color）：
- *  - 单品主色 + 情感辅色
- *  - 80% 页面用中性灰 + 软色，只有高光时刻（打卡、勋章、解锁）才用鲜色
- *  - 语义固定：绿色 = 完成/成功，橙色 = 提醒/鼓励，紫色 = 情绪，蓝色 = 信息
- *  - 避免纯白 + 强对比 —— 卡片用 bg.card = #FFFFFF，页面用 bg.page = #FAF8F5（暖白纸感）
- *
- * 使用方式：
- *   import { palette, radius, spacing, fontSize, shadow } from '@/styles/designTokens';
- *   backgroundColor: palette.brand,
- *   borderRadius: radius.card,
- */
 
 import { Platform } from 'react-native';
 

@@ -1,15 +1,4 @@
-﻿/**
- * FloatingScoreContext
- *
- * 全局积分飘字动画系统
- *
- * 用法：
- *   1. 在根组件包装 <FloatingScoreProvider>
- *   2. 调用 showFloatingPoints(+10)
- *
- * 效果：从屏幕中央偏上向上飘出 "+N 积分 ✨"，持续 1.4 秒后消失
- */
-
+﻿
 import React, {
   createContext,
   useCallback,

@@ -1,13 +1,4 @@
-﻿/**
- * ProgressRing
- *
- * 极简进度环（不依赖 reanimated / svg）
- * - 用 N 段弧形小圆点组成环形进度指示
- * - 0~100% 比例 → 渲染 (ratio*N) 段为 active 色，其余为 track 色
- *
- * 适合小尺寸（<80px），用于统计卡里的"本周完成率"
- */
-
+﻿
 import React from 'react';
 import { View, Text } from 'react-native';
 import { palette } from '@/styles/designTokens';

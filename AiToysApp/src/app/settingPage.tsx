@@ -1,13 +1,4 @@
-﻿/**
- * SettingPage.tsx - 全部设置页面
- *
- * Phase 2 重构：从 profile.tsx 拆分出的全部设置页面
- * 包含：外观设置、通知设置、账号与安全、其他设置、注销账户
- *
- * 风格：暖色系（主色 #FF8A65）、圆润卡片、柔和阴影
- * 使用全局 theme 设计令牌（palette / radius / spacing / fontSize / shadow）
- */
-
+﻿
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,

@@ -1,15 +1,4 @@
-﻿/**
- * Skeleton 骨架屏
- *
- * 用法：
- *   <Skeleton width={200} height={16} />
- *   <SkeletonCircle size={40} />
- *   <SkeletonList rows={5} />
- *   <SkeletonCard />
- *
- * 通过呼吸动画（opacity 0.4 ↔ 1）暗示加载中
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import {
   View,
@@ -111,11 +100,6 @@ export function SkeletonList({
   );
 }
 
-/**
- * 卡片骨架（矩形块）
- * @param rows - 行数
- * @param count - 卡片数量（用于多个卡片场景）
- */
 export function SkeletonCard({ rows = 3, count = 1 }: { rows?: number; count?: number }) {
   const cards = Array.from({ length: count });
   return (

@@ -1,21 +1,4 @@
-﻿/**
- * 勋章墙页面
- * 路由：/MedalWall
- *
- * 交互逻辑：
- * 1. 首次进入：自动检测 isNew=true 的勋章，弹出解锁庆祝弹窗
- * 2. 标记已查看：弹窗关闭时调用 markViewed API
- * 3. 分类筛选：点击标签切换显示对应分类
- * 4. 刷新：下拉刷新重新拉取数据
- * 5. 空状态：如果没有任何勋章，显示 ScenarioEmpty
- *
- * 数据流程：
- * 1. achievementApi.getAllAchievements() → 获取全部勋章定义
- * 2. achievementApi.getChildAchievements(childId) → 获取已解锁勋章
- * 3. 合并计算 isUnlocked/unlockDate/isViewed/isNew
- * 4. 按分类分组展示
- */
-
+﻿
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
@@ -86,7 +69,6 @@ export default function MedalWallPage() {
   // 庆祝弹窗
   const [celebrationMedal, setCelebrationMedal] = useState<MedalItem | null>(null);
 
-  // 标记是否已处理过首次进入的弹窗（避免重复弹出）
   const hasShownCelebration = useRef(false);
 
   // 加载数据

@@ -1,16 +1,3 @@
-/**
- * useMessages - 会话详情消息数据 Hook
- *
- * 数据源：chatApi.getSessionDetail（page=1 = 最新一页）
- * 翻页策略：用户向上滚动 → 点击"加载更早" → 拉取更早页 → prepend 到列表头
- *
- * 内置：
- *  - loading：首次加载状态
- *  - loadingMore：是否在加载更早
- *  - hasMore：是否还有更早消息
- *  - loadEarlier()：触发加载更早
- *  - refresh()：重置并从最新页开始
- */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chatApi, type MessageListResponse } from '../api';

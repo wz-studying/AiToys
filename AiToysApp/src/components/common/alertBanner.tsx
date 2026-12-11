@@ -1,15 +1,4 @@
-﻿/**
- * AlertBanner
- *
- * 统一预警横幅（首页中部 / 我的页面 / 其他位置均使用同一组件）
- * - 数据源：useAlertStore（单点真相）
- * - 显示：最新一条未读预警的标题 + 类型图标 + 级别色条
- * - 行为：点击跳转 /alerts 列表（ListItem 形式复用）
- * - 变体：
- *    - 'full'   默认在首页中部使用的"带图标 + 文字 + 箭头"完整版
- *    - 'inline' 我的页面菜单项使用的紧凑版
- */
-
+﻿
 import React, { useMemo } from 'react';
 import {
   View,

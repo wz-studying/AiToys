@@ -1,15 +1,4 @@
-﻿/**
- * EmotionCard
- *
- * 今日情绪卡片（渐变背景）
- * - 顶部：今日情绪标签
- * - 中部：大号情绪 Emoji + 情绪名称
- * - 底部：事件描述（如有） + 记录时间
- *
- * 用法：
- *   <EmotionCard record={emotionRecord} />
- */
-
+﻿
 import React from 'react';
 import { View, Text } from 'react-native';
 import { habitStyles } from '../styles';

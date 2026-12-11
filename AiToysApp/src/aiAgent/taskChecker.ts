@@ -1,9 +1,3 @@
-/**
- * @ts-nocheck
- * 任务完成判定器
- * 
- * 根据AGENTS.md定义的规则，判定儿童是否完成了某个习惯任务
- */
 
 import type { HabitTask, HabitTaskType } from '@/types';
 

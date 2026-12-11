@@ -1,9 +1,3 @@
-/**
- * AI对话状态管理
- *
- * 后端只负责会话与消息的持久化（不调用 AI 大模型）。
- * AI 回复由前端客户端模拟（或调用外部 AI 服务）。
- */
 
 import { create } from 'zustand';
 import type { ChatMessage, ChatContext, ChatSender } from '@/types';
@@ -85,7 +79,6 @@ export const useChatStore = create<ChatState>()((set, get) => ({
           set({ messages: localHistory as ChatMessage[] });
         }
       } else {
-        // 没有会话 ID，拉取儿童所有会话，取最近一个的本地缓存
         set({
           conversationId: undefined,
           messages: localHistory as ChatMessage[],

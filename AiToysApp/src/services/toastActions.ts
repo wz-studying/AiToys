@@ -1,13 +1,3 @@
-/**
- * Toast 业务封装
- *
- * 用法：
- *   import { toastActions } from '@/services/toastActions';
- *   toastActions.loginSuccess();
- *   toastActions.checkinCompleted(10);
- *
- * 全部基于 toast.*，并支持打卡场景特殊处理（4s + ⭐+N）。
- */
 
 import { toast } from '@/store/useToastStore';
 import { getRandomEncouragement } from './encouragementService';

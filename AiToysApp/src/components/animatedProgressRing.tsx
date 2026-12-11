@@ -1,15 +1,4 @@
-﻿/**
- * AnimatedProgressRing
- *
- * 带动画的进度环（打卡完成时触发）
- * - React Native Animated API 实现圆环填充动画
- * - 0 → target 数字滚动 + 圆弧从 0° 扩展到 target%
- * - 可独立使用，也可配合 CelebrationModal 使用
- *
- * @example
- * <AnimatedProgressRing percent={75} size={160} animated={true} />
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing, Platform } from 'react-native';
 import { palette } from '@/styles/designTokens';

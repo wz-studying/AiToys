@@ -1,23 +1,4 @@
-﻿/**
- * ScenarioEmpty — 增强版场景化空状态
- *
- * 与老 EmptyState 并存，不破坏现有调用。
- * 提供：
- *   - 大号圆形背景插画区（emoji 居中显示）
- *   - 主标题 + 描述文案
- *   - 主按钮（走 designTokens）
- *   - 可选副按钮（链接式）
- *
- * 用法：
- *   <ScenarioEmpty
- *     icon="🧸"
- *     title="还没有绑定设备"
- *     description="扫描包装盒上的二维码，绑定你的AI玩具吧"
- *     actionText="立即绑定"
- *     onAction={() => router.push('/devices/bind')}
- *   />
- */
-
+﻿
 import React from 'react';
 import {
   View,

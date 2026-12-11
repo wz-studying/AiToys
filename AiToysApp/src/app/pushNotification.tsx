@@ -1,15 +1,4 @@
-﻿/**
- * 推送通知设置页
- *
- * 路由: /PushNotification
- *
- * 功能：
- *   - 总开关
- *   - 系统权限状态显示 + 一键申请
- *   - 按类型细分：习惯提醒 / 完成通知 / 童言无忌 / 设备状态 / 周报
- *   - 权限被拒时引导到系统设置
- */
-
+﻿
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -140,11 +129,6 @@ export default function PushNotificationPage() {
   const childName = currentChild?.name ?? '小明';
   const masterEnabled = prefs?.enabled ?? false;
 
-  /**
-   * 测试通知：根据偏好检查来决定是否真的发出。
-   * 在 Web / 无 SDK 环境下，会通过 console.log mock 出来，
-   * 并且 toast 弹出来一条"已模拟发送"，便于在浏览器中验证整条链路。
-   */
   const runTestNotify = useCallback(async (kind: string, fn: () => Promise<unknown>) => {
     try {
       await fn();

@@ -1,12 +1,3 @@
-/**
- * 周报 / 统计 API
- *
- * 规范路径：
- *  GET /children/{childId}/weekly-stats?week_start=YYYY-MM-DD
- *  GET /encouragement-phrases/random
- *
- * 后端可能尚未实现，本模块统一在 catch 时返回空数据，UI 走空态
- */
 
 import { apiClient, ApiError } from './clientApi';
 import type { ApiResponse } from '@/types';
@@ -256,16 +247,6 @@ export const weeklyStatsApi = {
     return generateMockWeeklyStats(weekStartDate, childName);
   },
 
-  /**
-   * 获取本周解锁的勋章数量
-   *
-   * 真实接口：GET /children/{childId}/achievements?week_start=YYYY-MM-DD
-   * 返回本周新解锁的勋章列表
-   *
-   * @param childId 孩子ID
-   * @param weekStart 本周起始日期 YYYY-MM-DD
-   * @returns 本周解锁的勋章数量
-   */
   getWeeklyAchievements: async (
     childId: number | string,
     weekStart: string,
@@ -295,12 +276,6 @@ export const weeklyStatsApi = {
   },
 };
 
-// ---------- 工具函数 ----------
-/**
- * 计算某周（周一开始）的起始日期
- *  input: 任意 Date
- *  output: 起始 Date（周一 00:00:00）
- */
 export function getWeekStart(d: Date = new Date()): Date {
   const day = d.getDay(); // 0=周日
   const diff = day === 0 ? -6 : 1 - day;

@@ -1,25 +1,3 @@
-/**
- * AI 对话相关 API 接口
- *
- * 规范路径（与后端 AiToysApi 路由对齐）：
- *   GET    /api/chat/sessions                    分页获取会话列表（child_id、page、size、date）
- *   GET    /api/chat/sessions/:id/messages       分页获取会话消息
- *   GET    /api/chat/audio/:id                   获取语音音频文件（Streaming）
- *
- * 兼容端点（项目当前已有，保留供回退使用）：
- *   POST   /sessions                             创建会话（必填 childId、deviceId）
- *   GET    /sessions/:id                         会话详情
- *   PUT    /sessions/:id                         更新会话（title / modelName / promptVersion）
- *   DELETE /sessions/:id                         删除会话
- *   POST   /sessions/:id/end                     结束会话
- *   GET    /sessions/child/:childId              儿童会话列表
- *   POST   /messages                             发送/持久化一条消息
- *   GET    /messages/session/:sessionId          会话消息列表
- *
- * 实际请求路径前缀 = API_BASE_URL（默认 /api/v1）
- *  - 规范路径：fetch(`${API_BASE_URL}/sessions`)
- *  - 兼容路径：fetch(`${API_BASE_URL}/sessions/${id}`)
- */
 
 import { apiClient, API_BASE_URL } from './clientApi';
 import type {
@@ -125,20 +103,6 @@ export const sessionApi = {
     return (Array.isArray(list) ? list : []).map(toConversation);
   },
 
-  /**
-   * 规范端点: GET /api/sessions?child_id=&offset=&limit=
-   *
-   * 字段映射（前端 ↔ 数据库）：
-   *  - title         ↔ chat_session.title
-   *  - createdAt     ↔ chat_session.created_at
-   *  - messageCount  ↔ COUNT(chat_message.id)（按 session_id 聚合）
-   *  - deviceName    ↔ devices.device_name（JOIN devices ON session.device_id）
-   *
-   * 查询参数（对齐后端 ListSessions → SessionListReq）：
-   *  - child_id  必填，儿童 ID
-   *  - offset    可选，默认 0
-   *  - limit     可选，默认 20，最大 200
-   */
   getSessionsPaged: async (params: {
     childId: number | string;
     page?: number;
@@ -221,18 +185,6 @@ function toMessage(raw: ChatMessageRaw): ChatMessage {
   };
 }
 
-/**
- * 规范要求的消息字段（兼容规范端点 /chat/sessions/{id}/messages）
- *
- * 字段映射（前端字段 ↔ 数据库字段 ↔ 表）：
- *  - id             ↔ id             ↔ chat_message
- *  - sessionId      ↔ session_id     ↔ chat_message
- *  - role           ↔ role           ↔ chat_message
- *  - content        ↔ content        ↔ chat_message
- *  - audioUrl       ↔ audio_url      ↔ chat_message
- *  - audioDuration  ↔ audio_duration ↔ chat_message
- *  - createdAt      ↔ created_at     ↔ chat_message
- */
 export interface ExtendedMessage {
   /** 主键（对应 chat_message.id） */
   id: string;
@@ -250,18 +202,6 @@ export interface ExtendedMessage {
   createdAt: string;
 }
 
-/**
- * Mock 详情响应（snake_case，与后端规范接口格式一致）
- * 用于 GET /chat/sessions/:sessionId/messages
- *
- * 字段映射（前端字段 ↔ 数据库字段 ↔ 表）：
- *  - session.id         ↔ chat_session.id
- *  - session.title      ↔ chat_session.title
- *  - session.device_id  ↔ chat_session.device_id
- *  - session.child_id   ↔ chat_session.child_id
- *  - session.created_at ↔ chat_session.created_at
- *  - messages[*]        ↔ chat_message（每条 id/role/content/audio_url/audio_duration/created_at）
- */
 export interface MockSessionDetail {
   session: {
     id: number;
@@ -277,17 +217,6 @@ export interface MockSessionDetail {
   hasMore: boolean;
 }
 
-/**
- * Mock 单条消息（snake_case，与 chat_message 表字段对齐）
- *
- * 字段映射（前端字段 ↔ 数据库字段 ↔ 表）：
- *  - id             ↔ id             ↔ chat_message
- *  - role           ↔ role           ↔ chat_message
- *  - content        ↔ content        ↔ chat_message
- *  - audio_url      ↔ audio_url      ↔ chat_message（可空）
- *  - audio_duration ↔ audio_duration ↔ chat_message（可空，秒）
- *  - created_at     ↔ created_at     ↔ chat_message
- */
 export interface MockMessage {
   id: number;
   role: 'user' | 'assistant';
@@ -429,11 +358,6 @@ export const messageApi = {
     return (Array.isArray(list) ? list : []).map(toMessage);
   },
 
-/**
- * 规范端点：GET /chat/sessions/{id}/messages?page=&size=
- * 响应字段：snake_case（session、messages[*]）
- * 回退时使用用户提供的 mock 数据
- */
 getSessionDetailPaged: async (
   sessionId: string | number,
   params: { page?: number; size?: number } = {},
@@ -493,23 +417,7 @@ getSessionDetailPaged: async (
     apiClient.delete<ApiResponse<void>>(`/messages/${id}`),
 };
 
-/**
- * 音频文件相关接口
- *
- * 规范路径: GET /api/chat/audio/:id
- *  - 返回音频二进制流（audio/mpeg、audio/wav 等）
- *  - 前端不在 apiClient 走，而是构造 URL 直接交给 HTMLAudioElement / expo-av
- *  - id 通常是 chat_message.audio_url 中的标识（或消息 ID）
- */
 export const audioApi = {
-  /**
-   * 构造音频文件的完整访问 URL
-   *
-   * 传入：
-   *  - 完整 URL（http:// 或 https://） → 原样返回
-   *  - 相对路径（如 /audio/123.mp3）   → 拼接 API_BASE_URL
-   *  - 数字 / 字符串 ID                 → 拼成 /chat/audio/{id}
-   */
   resolveAudioUrl(audioRef: string | number | null | undefined): string | null {
     if (audioRef == null) return null;
     const raw = String(audioRef).trim();

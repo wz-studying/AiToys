@@ -1,17 +1,4 @@
-﻿/**
- * 业务空状态预设
- *
- * 统一文案，按场景提供配置式 API。
- *
- * 用法：
- *   <EmptyState.Habit onAction={() => router.push('/habit/create')} />
- *   <EmptyState.Chat onAction={() => router.push('/chat')} />
- *   <EmptyState.Medal onAction={() => router.push('/habit')} />
- *   <EmptyState.Checkin />
- *   <EmptyState.Search onAction={resetFilters} />
- *   <EmptyState onAction={...} />  // 通用
- */
-
+﻿
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import { EmptyState as BaseEmptyState } from './emptyStateV2';

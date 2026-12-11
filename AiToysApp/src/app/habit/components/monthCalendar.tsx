@@ -1,20 +1,4 @@
-﻿/**
- * MonthCalendar
- *
- * 月历组件
- * - 顶部：月份切换器（< 年月 >）
- * - 中部：周表头 + 42 格日历网格（周一为周表头第一天）
- * - 每格：日期数字 + 状态点（🟢🟡🔴⚪）
- * - 点击非 future 日期 → onPressDate(dateString)
- * - 底部：图例（全部完成/部分完成/未完成/未到）
- *
- * 字段映射（前端字段 ↔ 数据库字段 ↔ 表）：
- *  - date              ↔ habit_record.complete_date（按天聚合）
- *  - status            ↔ COUNT(DISTINCT task_id) 等
- *  - taskCount         ↔ 计划任务数（重复规则展开后）
- *  - completedCount    ↔ COUNT(habit_record.id WHERE is_finish=true)
- */
-
+﻿
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { habitStyles } from '../styles';

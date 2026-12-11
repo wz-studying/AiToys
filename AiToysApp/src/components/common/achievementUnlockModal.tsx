@@ -1,21 +1,4 @@
-﻿/**
- * @ts-nocheck
- * 勋章解锁庆祝弹窗
- *
- * 视觉：
- *  - 全屏 Modal 浅色遮罩
- *  - 顶部持续飘落五彩纸屑
- *  - 中间：大号勋章 + 圆形背景 + 🎉
- *  - 标题 + 勋章名 + 描述
- *  - "太棒了！" 按钮 → 关闭 + 调 markViewed
- *
- * 用法：
- *   <AchievementUnlockModal
- *     achievement={current}
- *     onClose={() => setCurrent(null)}
- *   />
- */
-
+﻿
 import React, { useEffect, useState } from 'react';
 import {
   View,

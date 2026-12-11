@@ -1,13 +1,3 @@
-/**
- * 设计令牌（Design Tokens）— 暖色系
- *
- * 供家长端首页 / 玩具设置页共用。
- * 主色：温暖橙 #FF8A65
- *
- * 使用方式：
- *   import { Colors, Spacing, Radius, FontSize, Shadow } from '../../theme';
- *   <View style={{ backgroundColor: Colors.primary, borderRadius: Radius.card, padding: Spacing.lg }} />
- */
 
 import { Platform } from 'react-native';
 

@@ -1,12 +1,4 @@
-﻿/**
- * EmotionHistoryItem
- *
- * 单条情绪历史记录
- * - 大号 Emoji + 情绪名称 + 日期
- * - 事件描述（可选）
- * - 点击→跳转该日详情页（未传 onPress 时默认跳 /habit/day/:date）
- */
-
+﻿
 import React, { useCallback } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -73,7 +65,6 @@ export const EmotionHistoryItem = React.memo(function EmotionHistoryItem({
       onPress(item);
       return;
     }
-    // 默认行为：跳转到当天详情页（包含任务 + 情绪 + 文字记录）
     const date = emotionDateKey(item.recordedAt);
     router.push(`/habit/day/${date}`);
   }, [onPress, item, router]);

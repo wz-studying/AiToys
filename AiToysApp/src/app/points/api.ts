@@ -1,21 +1,3 @@
-/**
- * Points - API 层
- *
- * 规范接口：
- *   GET  /api/points/overview?child_id=...               → { totalPoints, usedPoints, availablePoints }
- *   GET  /api/points/transactions?child_id=...&page=&size=&type=
- *                                                       → { list: [{ id, type, amount, title, remark, created_at }], total, page, size, hasMore }
- *   GET  /api/points/trend?child_id=...&days=7           → [{ date: '2026-07-22', points: 30 }, ...]
- *   POST /api/points/redeem?child_id=...                  → { success, remainingPoints }
- *                                                       body: { productId, cost }
- *
- * 实际请求前缀 = API_BASE_URL（默认 `/api/v1`）
- *
- * 设计：
- *  - 优先调用 `pointsService`（项目里已存在），失败时回退到 Mock
- *  - 提供完整的 Mock 数据生成器（保证无后端时整页流畅）
- *  - 类型统一为 camelCase（前端用），snake_case 仅在后端字段映射处出现
- */
 
 import pointsService from '@/api/pointsServiceApi';
 import { apiClient } from '@/api/clientApi';
@@ -334,14 +316,6 @@ export const pointsApi = {
     }
   },
 
-  /**
-   * 获取积分流水（分页）
-   *
-   * @param params.childId 必填
-   * @param params.page     1-based；后端 1-based
-   * @param params.size
-   * @param params.type    可选
-   */
   async getTransactions(params: {
     childId: string | number;
     page?: number;
@@ -420,11 +394,6 @@ export const pointsApi = {
     }
   },
 
-  /**
-   * 获取商品列表
-   *  - 真实后端可走 GET /api/points/products
-   *  - 无后端时返回内置 6 个商品
-   */
   async getProducts(): Promise<PointsProduct[]> {
     try {
       const res: any = await apiClient.get<any>('/points/products');
@@ -444,11 +413,6 @@ export const pointsApi = {
     }
   },
 
-  /**
-   * 兑换商品
-   *  - 成功 → 返回 remainingPoints（更新可用余额）
-   *  - 失败 → 抛出 Error
-   */
   async redeem(
     childId: string | number,
     product: PointsProduct,
@@ -466,9 +430,6 @@ export const pointsApi = {
         product,
       };
     } catch (e) {
-      // 后端未实现 → 在 mock 模式下本地"成功"
-      // 由于我们没有跨页面共享账户状态，这里只是示意：返回成本为 cost 的扣减估算
-      // 真实成功路径由 index 页通过 refreshOverview 重新拉数据
       return {
         success: true,
         remainingPoints: -1, // -1 表示"需要刷新"

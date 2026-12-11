@@ -1,15 +1,3 @@
-/**
- * WeeklyReportStore
- *
- * 周报持久化：本地 AsyncStorage
- *  - 每次调用 generate() 聚合本周数据生成一份周报
- *  - 自动写入/覆盖本周的 report
- *  - 保留最近 12 周
- *  - 支持手动测试"重新生成"
- *
- * 数据流：
- *  useWeekReportData (聚合) → generate() → saveWeeklyReport → setState
- */
 
 import { create } from 'zustand';
 import { setStorage, getStorage } from '@/utils/storageUtils';
@@ -154,10 +142,6 @@ function buildReport(input: WeeklyReportInput): WeeklyReport {
   };
 }
 
-/** 稳定挑一条金句
- *  优先：本周被收藏的对话（favorites）
- *  兜底：内置金句库按 (childId, weekKey) hash 选一条
- */
 function pickGoldenQuote(
   childId: number,
   weekKey: string,
@@ -228,7 +212,6 @@ export const useWeeklyReportStore = create<WeeklyReportState>()((set, get) => ({
   },
 
   markRead: (childId) => {
-    // 当前实现：read 状态隐式通过"列表第一项"判断，本方法用于触发重渲染
     set((state) => ({ byChild: { ...state.byChild } }));
   },
 

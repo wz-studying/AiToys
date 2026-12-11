@@ -1,14 +1,3 @@
-/**
- * useEmotion
- *
- * 情绪记录 Hook（今日 + 历史 + 提交）
- * - 数据源：emotionApi（规范 /api/emotion/*）
- * - 后端未实现时回退到 AsyncStorage 持久化（沿用现有 emotionStore 实现）
- *
- * 字段映射（前端 ↔ 后端）：
- *  - tag         ↔ emotionType
- *  - note        ↔ eventText
- */
 
 import { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -142,7 +131,6 @@ export function useEmotion(childId?: number | null): UseEmotionResult {
       eventText?: string;
     }): Promise<EmotionRecord | null> => {
       if (!childId) return null;
-      // 未选情绪时默认以"平静"记录（保持既有数据契约 / 表字段非空）
       const finalEmotionType: EmotionType = emotionType ?? 'calm';
       // 从 device store 拿当前设备 ID（后端 RecordEmotion 必填）
       const deviceId = useDeviceStore.getState().currentDevice?.id ?? 0;

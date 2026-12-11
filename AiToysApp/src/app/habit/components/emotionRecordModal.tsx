@@ -1,20 +1,4 @@
-﻿/**
- * EmotionRecordModal
- *
- * 情绪记录弹窗
- * - 5 个情绪按钮横向排列（😊😐😢😡😨）
- * - 选中的高亮
- * - 事件描述输入框
- * - 提交 / 取消按钮
- *
- * 用法：
- *   <EmotionRecordModal
- *     visible={open}
- *     onClose={() => setOpen(false)}
- *     onSubmit={async (data) => { await submit(data) }}
- *   />
- */
-
+﻿
 import React, { useState, useEffect } from 'react';
 import {
   Modal,

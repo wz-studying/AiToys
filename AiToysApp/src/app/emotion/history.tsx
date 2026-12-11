@@ -1,11 +1,4 @@
-﻿/**
- * 情绪历史记录页
- * - 顶部导航：返回 + 标题 + 右上"记录"快捷入口
- * - 列表：从 emotionStore.getHistory 读取该儿童全部历史
- * - 单条样式参考 Habit/EmotionHistoryItem，兼容 7 种情绪类型
- * - 空态：ScenarioEmpty + 一键去记录
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,

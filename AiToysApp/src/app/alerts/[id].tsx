@@ -1,8 +1,3 @@
-/**
- * 预警详情页
- * 显示单条预警完整信息，支持标记已读 / 已处理
- * 数据源：useAlertStore（与列表页 / 首页 / 我的页面共用）
- */
 
 import React, { useState, useCallback, useMemo } from 'react';
 import {

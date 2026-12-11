@@ -1,15 +1,3 @@
-/**
- * 全局事件总线
- *
- * 极简实现：发布/订阅 + 自动清理 listener。
- * 用于解耦跨页面 / 跨组件的通知（习惯完成、设备状态变更等）。
- *
- * 用法：
- *   import { eventBus } from '@/utils/eventBus';
- *   eventBus.emit('habit:completed', { habitName, childName });
- *   eventBus.on('habit:completed', (payload) => { ... });
- *   eventBus.off('habit:completed', handler);
- */
 
 type Listener = (payload?: any) => void;
 

@@ -1,10 +1,3 @@
-/**
- * useAudioPlayer - 全局单例音频播放器
- *
- * - 同一时间只能播放一个音频（切换时自动暂停上一个）
- * - Web 端用 HTMLAudioElement 池化；Native 端为占位（实际项目接 expo-av）
- * - 通过订阅模式把"其他播放器停止"广播给所有 UI 组件
- */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';

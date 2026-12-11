@@ -1,38 +1,3 @@
-/**
- * 习惯编辑页
- *
- * 路由：/habit/edit/[id]
- *
- * 数据来源：
- *  - useHabitStore.getHabitById(id)  // 现有习惯数据
- *
- * 结构（与新建向导一致，但单页表单 + 预填现有值）：
- *  1. 习惯名称（含 Emoji）
- *  2. 习惯图标（Emoji 选择器）
- *  3. 频率（每天/每周/自定义）
- *  4. 时间（HH:mm 输入）
- *  5. 提醒设置（开关 + 时间）
- *  6. 目标天数
- *
- * 保存：
- *  - 调用 useHabitStore.updateTask
- *  - emoji/icon 拼入 taskName（API 无单独字段）
- *  - goalDays / medal / remindChannel 写进 taskDesc（API 无单独字段）
- *
- * 交互：
- *  - 保存成功：Toast + router.back() 回详情页
- *  - 保存失败：Toast 错误
- *  - 返回/关闭：若 dirty → Alert.alert 确认
- *  - 删除：Alert.alert 二次确认 → deleteTask → 跳列表
- *
- * 字段映射：
- *  - id            ↔ habit_task.id
- *  - taskName      ↔ habit_task.task_name（含 emoji）
- *  - taskDesc      ↔ habit_task.task_desc（含 goalDays/medal/remindChannel）
- *  - remindTime    ↔ habit_task.remind_time (HH:mm:ss)
- *  - repeatType    ↔ habit_task.repeat_type (1=每天 / 2=每周 / 3=每月)
- *  - repeatDays    ↔ habit_task.repeat_days[]
- */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {

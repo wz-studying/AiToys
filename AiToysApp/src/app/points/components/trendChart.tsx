@@ -1,12 +1,4 @@
-﻿/**
- * TrendChart - 近 N 天积分柱状图
- *
- * 自绘（用 View 高度模拟柱条），不引入额外图表库
- *  - Y 轴按最大值缩放，最大值 < 10 时取 10 防止 0 显示
- *  - 当天柱子高亮（橙色），其它浅色
- *  - 0 分时显示空柱占位，避免无柱条导致的"该天没数据"误判
- */
-
+﻿
 import React, { useMemo } from 'react';
 import { View, Text } from 'react-native';
 import { commonStyles } from '../styles';

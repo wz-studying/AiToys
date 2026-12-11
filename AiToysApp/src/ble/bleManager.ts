@@ -1,13 +1,3 @@
-/**
- * @ts-nocheck
- * 蓝牙BLE通信模块
- * 
- * 负责与玩具设备的蓝牙通信，包括：
- * - 设备扫描与连接
- * - 指令下发
- * - 姿态数据接收
- * - 心跳保活
- */
 
 import { BleManager, Device } from 'react-native-ble-plx';
 import type { BLEDevice, PostureStatus } from '@/types';

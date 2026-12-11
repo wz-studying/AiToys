@@ -1,12 +1,4 @@
-﻿/**
- * 今日任务组件 - 首页展示
- *
- * 功能：
- * - 显示今日应完成任务列表
- * - 快速打卡
- * - 进度统计
- */
-
+﻿
 import React, { useCallback } from 'react';
 import {
   View,

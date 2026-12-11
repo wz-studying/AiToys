@@ -1,9 +1,4 @@
-﻿/**
- * 预警通知列表页
- * 显示所有预警记录，支持筛选、下拉刷新、分页
- * 数据源：useAlertStore（与首页中部横幅 / 我的页面 / 详情页 / 响应式角标统一）
- */
-
+﻿
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
@@ -121,7 +116,6 @@ export default function AlertsPage() {
   const [filter, setFilter] = useState<FilterKey>('all');
   const [refreshing, setRefreshing] = useState(false);
 
-  // 进入页面时拉一次；返回时也会触发（让最新状态同步）
   useFocusEffect(
     useCallback(() => {
       if (currentChild) {

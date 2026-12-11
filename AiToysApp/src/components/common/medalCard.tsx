@@ -1,15 +1,4 @@
-﻿/**
- * 勋章卡片（含 NEW 角标 + 呼吸光效）
- *
- * 用法：
- *   <MedalCard achievement={ach} onPress={...} />
- *
- * 行为：
- *  - isNew=true 时显示右上 NEW 角标（呼吸光效 + 缩放）
- *  - 整体 card 在 isNew=true 时有轻微外发光（shadow.heavy）
- *  - 圆形背景按 category 着色
- */
-
+﻿
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import Animated, {

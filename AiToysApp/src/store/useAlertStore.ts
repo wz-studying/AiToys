@@ -1,11 +1,3 @@
-/**
- * 预警通知状态管理
- *
- * 设计要点：
- *  - 单点真相（首页中部横幅 / 顶部铃铛角标 / 我的页面预警通知项 / 预警详情页 都从这里读）
- *  - 后端未实现时自动注入 7 条 mock 预警（覆盖所有类型 + 级别），保证三处 UI 永远有内容
- *  - 已读 / 处理 / 删除 都在本地 state 维护，写入操作继续尝试远端，失败不影响 UI
- */
 
 import { create } from 'zustand';
 import { alertApi } from '@/api/alertApi';
@@ -167,7 +159,6 @@ export const useAlertStore = create<AlertStoreState>()((set, get) => ({
         ? await alertApi.getChildAlerts(childId)
         : await alertApi.getAlerts();
       const remote = normalizeAlerts(res);
-      // 后端未实现（空数组）→ 用 mock 数据填充，保证三处 UI 都有内容
       const final = remote.length > 0 ? remote : MOCK_ALERTS;
       const unreadCount = final.filter((a) => !a.isRead).length;
       set({ alerts: final, unreadCount, isLoading: false });
@@ -216,13 +207,6 @@ export const useAlertStore = create<AlertStoreState>()((set, get) => ({
     }
   },
 
-  /**
-   * 今日打卡完成后调用：把所有 HABIT_MISSING / POSTURE_WARNING 类型的预警
-   * 标记为已读 + 已处理，使得：
-   *  - 首页中部横幅 / 铃铛角标自动减少
-   *  - 预警列表里这些条目变灰、角标消失
-   * 返回被标记的数量
-   */
   markHabitAlertsResolved: async () => {
     const now = new Date().toISOString();
     const targets = get().alerts.filter(

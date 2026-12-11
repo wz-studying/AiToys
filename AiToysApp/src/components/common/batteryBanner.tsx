@@ -1,17 +1,4 @@
-﻿/**
- * BatteryBanner
- *
- * 设备电量 Banner — 实时显示小智在线状态 + 电量
- *
- * 三态：
- *  - 🟢 在线 + 电量正常（≥20%）：绿色电量条 + 百分比
- *  - 🟡 在线 + 低电量（<20%）：橙色脉冲 + "该充电啦"
- *  - ⚫ 离线：灰色 + "小智去休息了"
- *
- * 订阅 useDeviceStore，数据自动实时联动。
- * 挂载位置：首页（index.tsx）问候区右侧，浮在设备状态圆点上方。
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing, Platform } from 'react-native';
 import { useDeviceStore } from '@/store/useDeviceStore';

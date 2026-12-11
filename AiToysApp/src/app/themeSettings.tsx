@@ -20,9 +20,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/contexts/themeContext';
 
-// ============================================================
-// 主题模式选项
-// ============================================================
 
 const MODE_OPTIONS = [
   { value: 'system', label: '跟随系统', icon: '📱', description: '自动匹配手机系统的深色/浅色模式' },
@@ -30,9 +27,6 @@ const MODE_OPTIONS = [
   { value: 'dark', label: '深色模式', icon: '🌙', description: '始终使用深色主题，适合夜间使用' },
 ];
 
-// ============================================================
-// 子组件：主题预览
-// ============================================================
 
 function ThemePreview({ theme, effectiveTheme }) {
   const { colors } = theme;
@@ -65,9 +59,6 @@ function ThemePreview({ theme, effectiveTheme }) {
   );
 }
 
-// ============================================================
-// 子组件：单选选项
-// ============================================================
 
 function RadioOption({ option, selected, onSelect, theme }) {
   const { colors } = theme;
@@ -114,15 +105,11 @@ function RadioOption({ option, selected, onSelect, theme }) {
   );
 }
 
-// ============================================================
-// 子组件：小时输入框
-// ============================================================
 
 function HourInput({ label, value, onChange, theme }) {
   const { colors } = theme;
   const handleChange = (text) => {
     const filtered = text.replace(/[^0-9]/g, '');
-    // 防止空字符串：用户清空输入框时保持原有值，不传空
     if (filtered.length === 0) {
       return;
     }
@@ -156,16 +143,10 @@ function HourInput({ label, value, onChange, theme }) {
   );
 }
 
-// ============================================================
-// 主组件
-// ============================================================
 
 export default function ThemeSettingsScreen() {
   const router = useRouter();
 
-  // ============================================================
-  // 调试：先拿完整 ctx，输出所有字段
-  // ============================================================
   const ctx = useTheme() as any;
   console.log('useTheme返回全部内容:', Object.keys(ctx));
   // Bug1: 解构字段必须与 ThemeContext.tsx contextValue 实际导出一致
@@ -182,9 +163,6 @@ export default function ThemeSettingsScreen() {
     refreshTheme,
   } = ctx;
 
-  // ============================================================
-  // 调试渲染日志
-  // ============================================================
   console.log('[ThemeSettings] 渲染:', {
     mode: mode,
     autoTimeConfig: autoTimeConfig,
@@ -213,9 +191,6 @@ export default function ThemeSettingsScreen() {
   const currentDarkStartHour = autoTimeConfig?.endHour ?? 20;
   const currentLightStartHour = autoTimeConfig?.startHour ?? 6;
 
-  // ============================================================
-  // 本地输入状态（受控组件）
-  // ============================================================
   const [localDarkHour, setLocalDarkHour] = useState(String(currentDarkStartHour));
   const [localLightHour, setLocalLightHour] = useState(String(currentLightStartHour));
 
@@ -230,9 +205,6 @@ export default function ThemeSettingsScreen() {
     setLocalLightHour(String(lightH));
   }, [autoTimeConfig?.startHour]);
 
-  // ============================================================
-  // 切换模式
-  // ============================================================
   const handleModeSelect = useCallback(
     (mode: string) => {
       console.log('[ThemeSettings] handleModeSelect 触发:', { mode });
@@ -257,9 +229,6 @@ export default function ThemeSettingsScreen() {
     [setMode, ctx]
   );
 
-  // ============================================================
-  // 切换自动时间开关
-  // ============================================================
   const handleToggleAutoTime = useCallback(
     (value: boolean) => {
       console.log('[ThemeSettings] handleToggleAutoTime 触发:', { value });
@@ -281,20 +250,9 @@ export default function ThemeSettingsScreen() {
     [setAutoTimeConfig]
   );
 
-  // ============================================================
-  // 保存时间设置
-  // ============================================================
   const handleSaveHours = useCallback(() => {
     console.log('[ThemeSettings] handleSaveHours 触发!');
     try {
-      // 1. 来源：localDarkHour/localLightHour 是 TextInput 的受控状态
-      //    TextInput 经 HourInput.handleChange 过滤，只保留数字字符，最多2位
-      //    初始值来自 autoTimeConfig.endHour / autoTimeConfig.startHour，兜底 20 / 6
-      // 2. dh=0 lh=0 根因：autoTimeConfig.startHour/endHour 读到了 persisted storage 中的 "0"
-      //    （用户曾输入 0，或 storage 未初始化时键存在但值为空字符串被 parseInt 转为 NaN 后兜底）
-      //    HourInput 的 keyboardType="number-pad"，允许空字符串（用户清空输入框）
-      //    空字符串 parseInt → NaN → isNaN 检查已覆盖
-      //    但 autoTimeConfig 的 startHour/endHour 本身为 0 时无法区分「用户设的 0」和「未设置」
       const dh = parseInt(localDarkHour || 'NaN', 10);
       const lh = parseInt(localLightHour || 'NaN', 10);
 
@@ -330,9 +288,6 @@ export default function ThemeSettingsScreen() {
     }
   }, [localDarkHour, localLightHour, setAutoTimeConfig]);
 
-  // ============================================================
-  // 重置默认
-  // ============================================================
   const handleReset = useCallback(() => {
     console.log('[ThemeSettings] handleReset 触发!');
     try {
@@ -359,9 +314,6 @@ export default function ThemeSettingsScreen() {
     }
   }, [setMode, setAutoTimeConfig]);
 
-  // ============================================================
-  // 渲染
-  // ============================================================
 
   return (
     <SafeAreaView
@@ -509,9 +461,6 @@ export default function ThemeSettingsScreen() {
   );
 }
 
-// ============================================================
-// 样式
-// ============================================================
 
 const styles = StyleSheet.create({
   container: {

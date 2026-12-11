@@ -1,10 +1,4 @@
-﻿/**
- * 绑定提示条 - 已跳过绑定的用户进入完整首页后显示
- *
- * 顶部固定显示，带动画滑入。
- * 用户可点击"去绑定"跳转配网页，或点击×关闭。
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import {
   View,

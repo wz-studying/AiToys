@@ -1,16 +1,4 @@
-﻿/**
- * SyncHost 同步引擎
- *
- * 职责：
- *   1. App 启动时连接 WebSocket
- *   2. 接收推送事件 → 更新对应 Store
- *   3. 监听 AppState → 前台时主动拉取一次 + 重连
- *   4. 监听网络恢复 → 立即重连
- *   5. 暴露 on('habit:completed', ...) 给业务方订阅
- *
- * 必须在根 layout 挂载一次：<SyncHost />
- */
-
+﻿
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { getSyncClient } from './syncClient';

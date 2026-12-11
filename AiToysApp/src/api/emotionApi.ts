@@ -1,8 +1,3 @@
-/**
- * 情绪记录共享数据模块
- * 数据源：优先调后端 API，未实现时使用 AsyncStorage 本地持久化
- * API 与页面共享，便于未来后端实现后无缝切换
- */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 

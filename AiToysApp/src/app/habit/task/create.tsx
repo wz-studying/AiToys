@@ -1,19 +1,4 @@
-﻿/**
- * 习惯任务创建页（自定义任务）
- *
- * 路由: /habit/task/create
- *
- * 字段：
- *  - 任务名（必填，1-30 字）
- *  - 任务描述（选填，0-100 字）
- *  - 完成奖励积分（必填，1-100 整数，自定义任务的积分会进入积分页总额）
- *
- * 流程：
- *  1. 调 useHabitStore.createTask 落库
- *  2. 成功后 toast 提示 + router.back() 回到习惯页
- *  3. 失败 toast 提示失败原因
- */
-
+﻿
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,

@@ -1,14 +1,4 @@
-﻿/**
- * 陪伴 Tab — 整合三个子 Tab
- *
- * 子 Tab：
- *  1. 💬 对话 — SessionList（会话列表）
- *  2. 💭 情绪 — EmotionHistory 列表（本周情绪趋势）
- *  3. ❤️ 收藏 — FavoriteQuotes（童言无忌收藏）
- *
- * 顶部：「本周陪伴关键词」横滑栏（静态占位）
- */
-
+﻿
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,

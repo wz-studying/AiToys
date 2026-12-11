@@ -1,12 +1,3 @@
-/**
- * Habit 页面共享样式表
- *
- * 设计原则：
- * - 主色温暖橙（palette.brand）— 儿童陪伴场景
- * - 卡片圆角 16px，柔和阴影
- * - 字体清晰、层级分明
- * - 状态色：完成=success；部分=warning；未完成=danger；未到=neutral
- */
 
 import { StyleSheet, Platform } from 'react-native';
 import {
@@ -151,7 +142,6 @@ export const habitStyles = StyleSheet.create({
     padding: spacing.md,
     ...shadow.light,
   },
-  // ===== 顶部统计概览 3 卡片（本月坚持 / 本周完成率 / 连续打卡） =====
   statsRow: {
     flexDirection: 'row',
     marginHorizontal: spacing.md,
@@ -225,9 +215,6 @@ export const habitStyles = StyleSheet.create({
     fontWeight: fontWeight.bold,
     lineHeight: 14,
   },
-  // 默认 changeBadgeText 跟随父级 color，improve/same/decline 文字色用专用色
-  // （用内联 style 注入更稳）
-  // ===== 激励文案（任务规范 #4） =====
   encourageRow: {
     marginHorizontal: spacing.md,
     marginTop: spacing.xs,

@@ -1,11 +1,4 @@
-﻿/**
- * RecordItem - 单条积分流水
- *
- *  - 左侧：图标圆形背景 + emoji
- *  - 中间：标题 + 类型 tag
- *  - 右侧：金额（绿色收入 / 红色支出）+ 时间
- */
-
+﻿
 import React from 'react';
 import { View, Text } from 'react-native';
 import { commonStyles } from '../styles';

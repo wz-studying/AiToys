@@ -1,9 +1,4 @@
-﻿/**
- * 统一卡片容器
- *  - variant: default / outlined / flat
- *  - padding: sm / md / lg
- */
-
+﻿
 import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { palette, radius, spacing, shadow } from '@/styles/designTokens';

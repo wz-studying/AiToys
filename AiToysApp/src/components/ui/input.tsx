@@ -1,11 +1,4 @@
-﻿/**
- * @ts-nocheck
- * 统一输入框
- *  - 聚焦边框变蓝
- *  - 错误状态：边框红 + 错误文案
- *  - leftIcon / rightSlot 可选
- */
-
+﻿
 import React, { useState } from 'react';
 import {
   View,

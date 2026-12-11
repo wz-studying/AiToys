@@ -1,20 +1,4 @@
-﻿/**
- * WeeklyReportPage — 周报详情页
- *
- * 展示一份完整的周报：
- *  顶部：周报标题 + 周次 + 孩子名
- *  中部（滚动）：
- *    - 主亮点 banner
- *    - 完成率趋势（周一~周日）
- *    - 本周新获得勋章
- *    - 本周金句
- *    - 本周积分
- *    - 下周展望
- *  底部：上/下一周切换 + 生成/分享按钮
- *
- * 数据源：useWeeklyReportStore
- */
-
+﻿
 import React, { useEffect, useMemo, useCallback } from 'react';
 import {
   View,
@@ -100,7 +84,6 @@ export default function WeeklyReportPage() {
   const isLatest = currentReport?.weekStart === reports[0]?.weekStart;
   const hasUnread = childId ? hasUnreadReport(childId) : false;
 
-  // 当前报告无该周，尝试生成一份（仅当目标周是本周时）
   const { input: weeklyData, emotionHistory } = useWeeklyReportData(childId);
   useEffect(() => {
     if (isThisWeek && childId && weeklyData && !currentReport) {

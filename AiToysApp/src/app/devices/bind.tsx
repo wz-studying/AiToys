@@ -1,19 +1,4 @@
-﻿/**
- * 绑定设备页
- * 路由：/devices/bind
- *
- * 流程：
- *  1. 默认 Tab = 扫码
- *     - Web 端用浏览器 BarcodeDetector（如支持），否则降级到手动
- *     - RN 端 placeholder（项目无 expo-camera）
- *  2. 切换到 Tab = 手动输入
- *     - 输入 SN → 校验格式 → 调用 checkSn → 预览设备 → 选孩子 → 确认绑定
- *  3. 扫码成功直接走与手动输入一致的预览流程
- *  4. 绑定成功 → 1.5 秒后跳转 /devices
- *
- * 所有 hook 集中在 return 之前
- */
-
+﻿
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,

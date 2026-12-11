@@ -1,27 +1,4 @@
-﻿/**
- * PressableScale - 带缩放反馈的可点击容器
- *
- * 取代 TouchableOpacity：
- *   - 按下时缩放至 0.95（可配）
- *   - 可选 haptic 反馈
- *   - 可选阴影变化
- *   - nativeDriver 动画，性能更好
- *
- * 用法：
- *   <PressableScale onPress={...}>
- *     <Text>点击</Text>
- *   </PressableScale>
- *
- *   <PressableScale
- *     scaleTo={0.97}
- *     haptic="light"
- *     onPress={...}
- *     style={styles.card}
- *   >
- *     ...
- *   </PressableScale>
- */
-
+﻿
 import React, { useRef } from 'react';
 import {
   Animated,

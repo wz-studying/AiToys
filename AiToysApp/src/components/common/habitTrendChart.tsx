@@ -1,12 +1,4 @@
-﻿/**
- * 习惯完成趋势折线图（SVG 实现）
- * - X 轴：日期 M/D
- * - Y 轴：完成率 0~100%
- * - 暖色主线 + 节点圆点
- *
- * 平台适配：web 用 SVG 标签；native 用 RN-View 折线回退
- */
-
+﻿
 import React, { useMemo } from 'react';
 import { View, Text, Platform, StyleSheet } from 'react-native';
 

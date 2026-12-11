@@ -1,18 +1,3 @@
-/**
- * ActivityLogStore - 小智主动沟通日志
- *
- * 任务规范：「活人感」——家长应该看到"今天小智主动问候了 N 次"
- *
- * 数据结构：
- *   byChild: { [childId]: ActivityEntry[] }
- *
- * - 每次 `device:activity` 推送更新时，调用 recordActivity(...)
- * - 仅保留"主动型"动作（与孩子聊天/问候/讲故事等），过滤掉"被动型"（待机/睡眠）
- * - 派生 todayCount(childId) 返回今日主动动作次数
- * - 持久化到 AsyncStorage，跨会话保留
- *
- * "主动型"判定：以关键词白名单方式匹配 activity 文本，避免误把"待机中"算成主动问候。
- */
 
 import { create } from 'zustand';
 import { setStorage, getStorage } from '@/utils/storageUtils';

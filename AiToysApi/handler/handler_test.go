@@ -197,16 +197,18 @@ func TestRedeemMissingBody(t *testing.T) {
 func TestRedeemInsufficient(t *testing.T) {
 	te := newTestApp(t)
 
+	te.Mock.SQL.ExpectBegin()
 	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
 			[]driver.Value{int64(1), int64(100), 10, 0, nil,
 				time.Now(), nil, time.Now(), nil, nil}))
+	te.Mock.SQL.ExpectRollback()
 
 	resp := te.Do(http.MethodPost, "/api/v1/children/100/points/redeem", map[string]any{
 		"productId": 3,
 		"cost":      50,
 	})
-	resp.AssertCode(t, 50001)
+	resp.AssertCode(t, 50003)
 	resp.AssertContains(t, "可用积分不足")
 }
 

@@ -1,13 +1,4 @@
-﻿/**
- * 历史周报列表页
- *
- * 展示某孩子的历史周报列表，支持：
- * - 下拉刷新
- * - 按周次显示
- * - 未读红点标识
- * - 点击进入周报详情
- */
-
+﻿
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,

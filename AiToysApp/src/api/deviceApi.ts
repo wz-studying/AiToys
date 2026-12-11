@@ -141,11 +141,6 @@ export const deviceApi = {
   getDevices: () =>
     apiClient.get<ApiListResponse<DeviceListItem>>('/devices'),
 
-  /**
-   * 获取指定孩子的设备
-   * 规范路径：GET /devices?child_id=&status=active
-   * 若后端不识别 query 参数则回退 getDevices()，调用方按 childId 客户端过滤
-   */
   getChildDevices: (childId: number, status: 'active' | 'all' = 'active') =>
     apiClient
       .get<ApiListResponse<DeviceListItem>>('/devices', {

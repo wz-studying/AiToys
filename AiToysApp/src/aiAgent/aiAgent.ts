@@ -1,9 +1,3 @@
-/**
- * @ts-nocheck
- * AI对话智能体主模块
- * 
- * 整合上下文组装、任务判定、话术过滤等功能
- */
 
 import type {
   ChatContext,

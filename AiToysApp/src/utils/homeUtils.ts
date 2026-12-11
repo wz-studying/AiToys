@@ -1,10 +1,4 @@
-/**
- * 首页共享工具函数
- *
- * 从 app/index 和 app/(tabs)/index 提取的公共逻辑
- */
 
-/** 获取问候语 */
 export function getGreeting(now: Date): string {
   const h = now.getHours();
   if (h >= 5 && h < 12) return '☀️ 早安，新的一天开始啦！';

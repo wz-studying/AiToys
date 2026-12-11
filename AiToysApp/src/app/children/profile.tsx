@@ -1,20 +1,4 @@
-﻿/**
- * 儿童档案页（查看 + 编辑双模式）
- * 路由：/children/profile?id={childId}
- *
- * 字段：
- *  - childName 姓名（必填）
- *  - birthDate 出生日期（不能晚于今天）
- *  - gender 性别（1男 2女 3其他）
- *  - personality 性格 / 爱好
- *  - preferredVoice 偏好音色
- *  - wakeWord 唤醒词
- *  - emotionAlertEnabled 情绪预警推送
- *  - avatar 头像
- *
- * 所有 hook 顺序固定、集中声明
- */
-
+﻿
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -214,9 +198,6 @@ export default function ChildProfilePage() {
       fileInputRef.current?.click();
       return;
     }
-    // RN 端：用内置 Alert 输入图片 URL
-    // 直接弹一个简易的 prompt（用我们自己的 dialog 不可行，因为 input 限制）
-    // 这里给一个最简单的退化方案：把焦点切到头像 URL 输入框
     dialog.alert(
       '更换头像',
       '请在下方"头像链接"输入框中粘贴图片 URL（http://...）'

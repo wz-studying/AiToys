@@ -1,17 +1,4 @@
-﻿/**
- * (tabs) 路由组 - Tab 导航
- *
- * 三个温暖 Tab：
- *   🌱 今日 - 习惯养成指挥中心 + 孩子状态快照
- *   💬 陪伴 - AI 对话记录 + 情绪趋势 + 童言无忌
- *   🏠 小智的家 - 设备管理 + 儿童档案 + 设置
- *
- * 风格：
- *   - 选中态使用温暖橙 #FF8A65 + emoji 高亮
- *   - 底部安全区适配（useSafeAreaInsets）
- *   - emoji 切换 spring 动画（friction:8, tension:100）
- */
-
+﻿
 import React, { useRef } from 'react';
 import { Tabs } from 'expo-router';
 import { Text, View, Animated, Platform } from 'react-native';

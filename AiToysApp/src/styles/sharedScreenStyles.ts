@@ -1,9 +1,3 @@
-/**
- * 本轮新建页面共享的 styles
- *
- * 设计：把 8 个新建页面里最常用的 styles 集中在这里，
- *       让所有页面真正"长得一样"。
- */
 
 import { StyleSheet, Platform } from 'react-native';
 import {

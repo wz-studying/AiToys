@@ -209,13 +209,20 @@ func TestWebSocketConnectAndPing(t *testing.T) {
 }
 
 // TestWebSocketSubscribeAndBroadcast 订阅后应能收到服务端推送的事件。
+//
+// 身份由升级请求的令牌确定，客户端不能自报 userId。
 func TestWebSocketSubscribeAndBroadcast(t *testing.T) {
-	te := newTestApp(t)
+	te, tm := newAuthApp(t)
+	const userID int64 = 8888
 
 	server := httptest.NewServer(te.Engine)
 	defer server.Close()
 
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync"
+	token, err := tm.GenerateAccess(userID)
+	if err != nil {
+		t.Fatalf("签发令牌失败: %v", err)
+	}
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync?token=" + token
 
 	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
@@ -223,27 +230,30 @@ func TestWebSocketSubscribeAndBroadcast(t *testing.T) {
 	}
 	defer conn.Close()
 
-	// 订阅用户 8888
+	// 订阅确认（userId 由服务端确定，payload 被忽略）
 	if err := conn.WriteJSON(map[string]any{
 		"type":    "subscribe",
-		"payload": map[string]any{"userId": 8888},
+		"payload": map[string]any{"userId": 1},
 	}); err != nil {
 		t.Fatalf("发送 subscribe 失败: %v", err)
 	}
 
-	// 等待 Hub 完成注册（writePump 通过 default 分支轮询 attach）
+	// 等待 Hub 完成注册
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
-		if _, ok := hub.GetHub().GetSendChan(8888); ok {
+		if _, ok := hub.GetHub().GetSendChan(userID); ok {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+	if _, ok := hub.GetHub().GetSendChan(userID); !ok {
+		t.Fatal("订阅后应注册到令牌对应的用户")
 	}
 
 	// 从另一个 goroutine 推送事件，确保 writePump 有机会消费
 	go func() {
 		time.Sleep(200 * time.Millisecond)
-		hub.GetHub().Broadcast(8888, hub.EventDeviceBattery, map[string]interface{}{"battery": 66})
+		hub.GetHub().Broadcast(userID, hub.EventDeviceBattery, map[string]interface{}{"battery": 66})
 	}()
 
 	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
@@ -253,6 +263,23 @@ func TestWebSocketSubscribeAndBroadcast(t *testing.T) {
 	}
 	if !strings.Contains(string(msg), "device:battery") {
 		t.Fatalf("收到的事件不正确: %s", msg)
+	}
+}
+
+// TestWebSocketRejectsNoToken 启用鉴权时无令牌的连接应被拒绝。
+func TestWebSocketRejectsNoToken(t *testing.T) {
+	te, _ := newAuthApp(t)
+
+	server := httptest.NewServer(te.Engine)
+	defer server.Close()
+
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync"
+	_, resp, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err == nil {
+		t.Fatal("无令牌不应建立连接")
+	}
+	if resp != nil && resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("状态码不匹配: 期望 401, 实际 %d", resp.StatusCode)
 	}
 }
 

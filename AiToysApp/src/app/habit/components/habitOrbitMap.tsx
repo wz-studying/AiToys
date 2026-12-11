@@ -1,23 +1,4 @@
-﻿/**
- * HabitOrbitMap
- *
- * 习惯轨道星图 — 预览图风格核心视觉组件
- *
- * 架构（2026-08-05 重构）：
- * - 底层（①）：orbit_bg.png 透明PNG轨道底图，仅作三层虚线装饰
- * - 中层（②）：星球组件 position: absolute，极坐标计算位置，shadow 外发光
- * - 顶层（③）：中心模块叠加在最上方
- *
- * 布局算法：
- * - 轨道容器 aspectRatio:1，orbitRadius 定义最外圈轨道半径
- * - 6个星球均匀分布在圆周上，每 60° 一个（从顶部 0° 开始顺时针）
- * - 用三角函数 cos/sin 动态计算 top/left，不依赖硬编码百分比
- * - 优势：任意容器尺寸下星球几何上永远吸附在最外圈虚线上
- *
- * 用法：
- *   <HabitOrbitMap tasks={tasks} completed={3} total={5} onPress={goHabits} />
- */
-
+﻿
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent, Animated, Easing, Platform } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
@@ -72,9 +53,6 @@ const PLANET_COLORS = [
   '#F06292', // 4 - 粉
 ];
 
-// ============ 极坐标布局函数 ============
-// 6个星球均匀分布，每 60° 一个，从顶部 (angle=0) 顺时针排列
-// orbitRadius: 最外圈轨道半径（相对于容器尺寸的比例，默认 0.4）
 function calcPlanetPositions(
   containerWidth: number,
   containerHeight: number,
@@ -114,7 +92,6 @@ interface Props {
   onPress?: () => void;
 }
 
-// ============ 子组件：星球圆点（光晕在底层，星球本体完全不透明，支持hover/点击放大）============
 function PlanetDot({ task, colorIndex, isActive, isHighlighted, onActivate, onPress }: { task: TaskItem; colorIndex: number; isActive?: boolean; isHighlighted?: boolean; onActivate?: () => void; onPress?: () => void }) {
   const isDone = task.checkInStatus === 'completed';
   const color = PLANET_COLORS[colorIndex % PLANET_COLORS.length];
@@ -425,7 +402,6 @@ function PlanetDot({ task, colorIndex, isActive, isHighlighted, onActivate, onPr
   );
 }
 
-// ============ 子组件：中心头像（光晕在底层，头像本体完全不透明）============
 function CenterAvatar({ completed, total }: { completed: number; total: number }) {
   // 蓝紫弥散光晕动画，2900ms 周期
   const glowAnim = useRef(new Animated.Value(0.5)).current;
@@ -653,13 +629,11 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
             source={require('@assets/images/orbit_bg.png')}
             style={[
               orbitStyles.orbitBg,
-              // 按父容器实际宽度等比缩放（保持原生 840 分辨率），并让缩放后相对父容器居中
               containerSize.width > 0 && {
                 left: (containerSize.width - 840) / 2,
                 top: (containerSize.width - 840) / 2,
                 transform: [{ scale: containerSize.width / 840 }],
               },
-              // 提升轨道不透明度：0.55 → 0.85 增强轨道线可见度，降低对下层星星的亮度压制
               { opacity: 0.85 },
             ]}
             resizeMode="contain"
@@ -802,7 +776,6 @@ const orbitStyles = StyleSheet.create({
     marginBottom: -spacing.xs,
   },
 
-  // 容器：保持正方形轨道区，P0 修复：移除 overflow:hidden 防止裁切星球辉光/轨道
   container: {
     aspectRatio: 1,
     width: '100%',
@@ -820,9 +793,6 @@ const orbitStyles = StyleSheet.create({
     opacity: 0.55,
   },
 
-  // 独立星空层容器：position:relative 撑开 stacking context，星星不再需要负 zIndex
-  // absoluteFillObject 铺满父 orbitWrapper；overflow 继承 visible（不裁切）
-  // isolation:'isolate' 创建独立堆叠上下文，根除 RN-Web 兄弟节点遮挡 bug
   skyLayer: {
     position: 'absolute',
     ...(StyleSheet as any).absoluteFillObject,
@@ -896,7 +866,6 @@ const orbitStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // 底层光晕层（超出头像本体，与本体完全同心，外圈辉光增强）
   centerGlowLayer: {
     position: 'absolute',
     width: CENTER_AVATAR_SIZE + 28,
@@ -912,7 +881,6 @@ const orbitStyles = StyleSheet.create({
         } as any)
       : {}),
   },
-  // 外圈径向辉光（Native 备用：放大的半透明圆环，模拟弥散光晕）
   centerHaloRing: {
     position: 'absolute',
     width: CENTER_AVATAR_SIZE + 56,
@@ -922,7 +890,6 @@ const orbitStyles = StyleSheet.create({
     left: -28,
     backgroundColor: 'rgba(99,102,241,0.18)',
   },
-  // 头像圆圈（背景透明，由内部 SVG 渐变填充；emoji 居中浮在最上层）
   centerAvatar: {
     width: CENTER_AVATAR_SIZE,
     height: CENTER_AVATAR_SIZE,

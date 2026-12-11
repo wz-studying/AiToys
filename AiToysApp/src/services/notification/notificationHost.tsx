@@ -1,15 +1,4 @@
-﻿/**
- * 通知监听 Host
- *
- * 职责：
- *   1. App 启动时注册权限 + Android Channel
- *   2. 监听通知接收事件（前台收到时用 Toast 提示，避免遮挡 UI）
- *   3. 监听通知点击事件（携带 deeplink 时通过 router 跳转）
- *   4. 周报定时调度
- *
- * 必须在根 layout 挂载一次：<NotificationHost />
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -133,9 +122,6 @@ function handleNotificationData(data: any) {
   try {
     // expo-router 支持 pathname?param=value&param2=value2 格式
     const [pathname, queryStr] = data.deeplink.split('?');
-    // 复用 useRouter 不在 hooks 内不安全 → 退化为 Linking
-    // 这里只在数据处理函数内，不属于 hooks，所以可以重新取 router
-    // 用一个微任务延迟，等 router ready
     setTimeout(() => {
       try {
         // 动态 import 避免 SSR 报错

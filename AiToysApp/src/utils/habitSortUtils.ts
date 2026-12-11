@@ -1,20 +1,3 @@
-/**
- * 习惯智能排序工具
- *
- * 排序规则（按优先级降序）：
- *   1. 已完成 → 排到最后
- *   2. 紧急度标签：
- *      - 🔔 该做了（已到计划时间 或 已过时间）
- *      - ⏰ 马上到（计划时间 ≤ 30 分钟内）
- *      - 普通（其他）
- *   3. 计划时间升序（越早越靠前）
- *
- * 用法：
- *   import { habitSortByUrgency, getHabitUrgency, UrgencyLevel } from '@/utils/habitSort';
- *   const sorted = habitSortByUrgency(todayHabits);
- *   const level = getHabitUrgency('07:30');           // 当前时间决定
- *   const level = getHabitUrgency('07:30', new Date()); // 可指定时间（便于测试）
- */
 
 export type UrgencyLevel = 'now' | 'soon' | 'normal';
 
@@ -35,11 +18,6 @@ function toMinutes(time: string | undefined): number | null {
   return h * 60 + min;
 }
 
-/**
- * 计算单个习惯的紧急度
- * @param time 习惯计划时间 'HH:mm'
- * @param now 当前时间（默认 new Date()）
- */
 export function getHabitUrgency(
   time: string | undefined,
   now: Date = new Date(),
@@ -92,12 +70,6 @@ export function habitSortByUrgency<T extends HabitWithTime>(
   });
 }
 
-/**
- * 给紧急度对应的展示标签
- *  - now  → { emoji: '🔔', text: '该做了' }
- *  - soon → { emoji: '⏰', text: '马上到' }
- *  - normal → null
- */
 export function getUrgencyLabel(level: UrgencyLevel): {
   emoji: string;
   text: string;

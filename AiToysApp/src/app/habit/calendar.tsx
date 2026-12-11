@@ -1,28 +1,4 @@
-﻿/**
- * 习惯日历页（独立全屏）
- *
- * 路由：/habit/calendar
- *
- * 与 CalendarTab 区别：
- *  - CalendarTab 是 Habit 主页内的 Tab 组件
- *  - 本页是独立的全屏页面，承载更丰富内容：
- *    · 顶部导航（返回 + 标题 + 月份切换）
- *    · 月历（复用 MonthCalendarView）
- *    · 点击日期 → Modal 弹当天详情（区别于 Tab 跳 /habit/day/[date]）
- *    · 底部统计（完成率进度环 + 最长连续 + 当月勋章数）
- *    · 图例
- *
- * 数据来源：
- *  - useMonthCalendar(childId) → API + mock 兜底
- *  - useHabitStore.tasks → 当天习惯列表 + 状态
- *
- * 字段映射：
- *  - day.status     ↔ habit_record 聚合状态（completed/partial/missed/future）
- *  - monthRate      ↔ MonthCalendar.completionRate
- *  - streakLongest  ↔ 月内最长连续（本地扫一遍）
- *  - medalCount     ↔ 当月完成勋章（按连续天数 ≥21/7 计数，本地规则）
- */
-
+﻿
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
@@ -94,9 +70,6 @@ export default function HabitCalendar() {
     return max;
   }, [data]);
 
-  // ---- 派生：当月勋章 ----
-  // 规则：每完成 7 天 → 1 枚小星星；每完成 21 天 → 1 枚铜勋章；30 天 → 银；90 天 → 金
-  // 本页只看当月，所以按当月完成天数粗估勋章数
   const medalCount = useMemo(() => {
     if (!data) return 0;
     const completed = data.days.filter(d => d.status === 'completed').length;

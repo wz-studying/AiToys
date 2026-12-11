@@ -1,18 +1,4 @@
-﻿/**
- * TodayTab
- *
- * 今日打卡 Tab
- * - 顶部：日期 + 进度卡片
- * - 中部：任务列表（TaskItem）
- * - 空状态：ScenarioEmpty
- * - 加载：Skeleton
- * - 打卡成功后触发 CheckinCelebration
- *
- * 字段映射（前端字段 ↔ 数据库字段 ↔ 表）：
- *  - 任务数据来源：GET /api/habit/today → habit_task LEFT JOIN habit_record
- *  - 进度数据：completionRate = COUNT(DISTINCT is_finish=true) / COUNT(DISTINCT task_id)
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -68,14 +54,6 @@ export interface TodayTabProps {
   childId?: number | null;
 }
 
-/**
- * 变化徽章：本周 vs 上周对比
- * - improve (change > 0): 绿色 ↑X%
- * - same (change === 0): 灰色 "持平"
- * - decline (change < 0): 橙色 ↓X%
- *
- * 仅当有"上周数据"且不是 100% 进步时显示"持平"
- */
 function ChangeBadge({
   change,
   verdict,
@@ -193,11 +171,9 @@ export function TodayTab({ childId }: TodayTabProps) {
   const totalPoints = overview?.totalPoints ?? 0;
   const usedPoints = overview?.usedPoints ?? 0;
 
-  // ===== 连续打卡天数（从月日历倒推：今天向前数连续完成天数） =====
   const streakDays = useMemo(() => {
     const days = monthData?.days ?? [];
     let streak = 0;
-    // days 可能按日期升序；按日期降序取（从最新一天向过去数）
     const sorted = [...days].sort((a, b) => b.date.localeCompare(a.date));
     for (const d of sorted) {
       if (d.status === 'completed' || d.status === 'partial') {
@@ -248,9 +224,6 @@ export function TodayTab({ childId }: TodayTabProps) {
         // 1) 基础积分
         showPoints(rewardPoints);
 
-        // 2) 推送通知（任务规范：习惯完成通知）
-        //    仅在 App 不在前台时或首次弹出时由 NotificationHost 触发；
-        //    这里显式触发，确保家长能在通知中心看到
         void notifyHabitCompleted({
           habitId: String(taskId),
           habitName: taskName,
@@ -290,7 +263,6 @@ export function TodayTab({ childId }: TodayTabProps) {
             remark: `完成任务：${taskName}`,
           });
 
-          // 2) 连续打卡奖励也要写入 store + 流水（避免下次进入时丢失）
           if (streakDays === 7) {
             setTimeout(() => {
               void addPoints(targetChildId, 20, '连续打卡 7 天奖励');

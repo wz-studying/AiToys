@@ -1,14 +1,4 @@
-﻿/**
- * Token 充值页（独立全屏页面）
- *
- * 路由: /TokenRecharge
- *
- * 业务说明：
- *  - 复用 tokenApi（前端 Mock），远端实现后仅需打开 attemptRemote
- *  - 数据来源与 ProfileCenter 中已删除的充值功能完全一致
- *  - 不依赖 ProfileCenter 任何代码
- */
-
+﻿
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,

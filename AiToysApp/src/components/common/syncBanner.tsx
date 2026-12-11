@@ -1,15 +1,4 @@
-﻿/**
- * SyncBanner 同步状态条
- *
- * 顶部胶囊条，根据 SyncStore.status 显示不同状态：
- *   - syncing  → 旋转图标 + "正在同步..."
- *   - failed   → ⚠ + "同步失败" + 重试按钮
- *   - offline  → 📡 + "离线状态"
- *   - success  → 默认 3 秒淡出
- *
- * 自动监听 WebSocket 状态变化。
- */
-
+﻿
 import React, { useEffect, useRef } from 'react';
 import {
   View,

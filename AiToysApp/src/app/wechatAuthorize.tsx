@@ -1,15 +1,4 @@
-﻿/**
- * 微信授权确认页
- *
- * 路由: /WechatAuthorize
- *
- * 业务流程：
- *  1. 展示微信授权请求的权限说明
- *  2. 用户点击"授权并登录"后调用微信 SDK 获取 code
- *  3. 用 code 调后端接口完成登录
- *  4. 成功 → 跳转首页；失败 → 弹窗提示
- */
-
+﻿
 import React, { useCallback, useState } from 'react';
 import {
   View,
@@ -37,11 +26,6 @@ export default function WechatAuthorizePage() {
   const fetchDevices = useDeviceStore((s) => s.fetchDevices);
   const skippedBinding = useBindingStore((s) => s.skippedBinding);
 
-  /**
-   * 登录成功后决定下一页：
-   *  - 有设备 → 直接进完整首页
-   *  - 无设备 → 引导绑定
-   */
   const goNextByDeviceState = useCallback(async () => {
     try {
       await fetchDevices();
@@ -61,11 +45,7 @@ export default function WechatAuthorizePage() {
   const handleAuthorize = useCallback(async () => {
     setLoading(true);
     try {
-      // TODO: 接入真实微信 SDK 后，替换以下模拟逻辑：
-      // const result = await WechatSdk.auth();
-      // const response = await authApi.wechatLogin(result.code);
 
-      // 模拟：直接用占位 code 调接口（后端未实现时抛出 404）
       const response = await (authApi as any).wechatLogin('MOCK_WECHAT_CODE');
       await storeToken(response.token);
       await storeUser(response.user);

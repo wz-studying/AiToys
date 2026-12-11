@@ -1,10 +1,3 @@
-/**
- * useDayDetail
- *
- * 某一天打卡详情 Hook
- * - 数据源：habitApi.getDayDetail
- * - 失败回退到 buildDayDetail（mock 中已实现）
- */
 
 import { useCallback, useEffect, useState } from 'react';
 import { habitApi, type TodayTask } from '@/api/habitApi';

@@ -1,12 +1,3 @@
-/**
- * 设备状态管理
- *
- * 扩展字段：
- *  - lastSyncTime: 最近一次刷新设备状态的时间戳（用于"刚刚更新"/"5 分钟前"展示）
- *  - isRefreshing: 正在刷新（用于状态卡片呼吸动效）
- *  - refreshDeviceStatus(): 拉取设备列表并更新时间戳
- *  - setDeviceStatus(): 由推送或 Host 接收到的实时状态变更（不重新请求接口）
- */
 
 import { create } from 'zustand';
 import { deviceApi, type DeviceListItem, type DeviceDetail } from '@/api/deviceApi';
@@ -107,15 +98,9 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
     }
   },
 
-  /** 推送/Host 实时更新设备状态（不请求接口）
-   *
-   * 兜底：当 currentDevice 和 devices 都为空（无后端 / 未绑定）时，
-   * 自动生成一个 demo 设备，让长按模拟和预览卡片正常工作。
-   */
   setDeviceStatus: ({ isOnline, battery }) => {
     const { currentDevice, devices } = get();
     const now = Date.now();
-    // 记录上一次状态用于"从有到无"的边沿检测（避免重复推送）
     const prevBattery = currentDevice?.battery;
     const prevIsOnline = currentDevice?.isOnline === 1;
     if (currentDevice) {
@@ -150,7 +135,6 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
         return dd;
       });
       set({ devices: list as DeviceListItem[], lastSyncTime: now });
-      // 第一次为虚拟设备构建 currentDevice，让通知/预览也走边沿检测
       if ((typeof isOnline === 'boolean' && prevIsOnline !== undefined) ||
           (typeof battery === 'number' && prevBattery !== undefined)) {
         // 只在已有"上一次"的状态下才检测边沿
@@ -212,7 +196,6 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
       set({ isSubmitting: false });
       return null;
     } catch (error: any) {
-      // 设备已存在时，自动回退为「查询已有设备」返回，保证绑定流程可继续
       const msg = String(error?.message || '');
       if (msg.includes('设备序列号已存在') || msg.includes('50001')) {
         try {

@@ -1,22 +1,4 @@
-﻿/**
- * 成长周报页
- * 路由：/reports/weekly
- *
- * 区块：
- *  1. 顶部导航（← + 标题 + 日期选择器 📅）
- *  2. 周报头部：周范围 + 孩子名 + 头像 + 周总结语
- *  3. 核心指标 4 卡（环形进度 / 主导情绪 / 积分 / 勋章）
- *  4. 习惯完成日历（本周 7 天）
- *  5. 情绪分布柱状图（SVG 自绘）
- *  6. 分析建议（情绪趋势 + 习惯建议 + 激励语）
- *  7. 底部：分享 + 查看月报
- *
- * 数据：GET /children/{id}/weekly-stats?week_start=
- *      后端未实现时返回 null，走空态
- *
- * 所有 hook 顺序固定
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -105,7 +87,6 @@ export default function WeeklyReportPage() {
         // 合并勋章数量和积分到 stats
         if (data) {
           data.achievementUnlocked = weeklyAchievements;
-          // 优先使用积分系统的精确数据，否则用周报的估算数据
           data.pointsEarned = weeklyPoints > 0 ? weeklyPoints : data.pointsEarned;
         }
 
@@ -681,7 +662,6 @@ function WeekPicker({
   );
 }
 
-// ============== 工具：把情绪分布汇总成"本周情绪关键词"（任务规范） ==============
 function summarizeEmotionKeywords(
   dist: Record<EmotionKey, number>,
 ): string {

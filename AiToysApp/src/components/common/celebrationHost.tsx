@@ -1,23 +1,4 @@
-﻿/**
- * 庆祝动画 Host
- *
- * 监听 eventBus 的事件，从底部弹出庆祝弹窗，配套五彩纸屑动画。
- *
- * 支持两种事件：
- *  - HabitEvents.COMPLETED    → 习惯打卡完成庆祝
- *  - HabitEvents.MEDAL_UNLOCKED → 勋章解锁庆祝（勋章专版）
- *
- * 队列机制：短时间内多次完成时，前一个关闭后自动播放下一个。
- *
- * 用法：在根 layout 挂载一次
- *   <CelebrationHost />
- *
- * 触发方式：
- *   import { eventBus, HabitEvents } from '@/utils/eventBusUtils';
- *   eventBus.emit(HabitEvents.COMPLETED, { habitName, childName });
- *   eventBus.emit(HabitEvents.MEDAL_UNLOCKED, { medals, childName });
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,

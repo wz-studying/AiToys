@@ -1,14 +1,4 @@
-﻿/**
- * EmotionTab
- *
- * 情绪 Tab
- * - 顶部：今日情绪卡片（如有），否则空态
- * - 中部：记录今日情绪 按钮
- * - 底部：历史情绪记录列表
- *
- * 数据源：useEmotion（emotionApi + AsyncStorage fallback）
- */
-
+﻿
 import React, { useCallback, useState } from 'react';
 import {
   View,
@@ -43,7 +33,6 @@ export function EmotionTab({ childId }: EmotionTabProps) {
   const handleSubmit = useCallback(
     async (payload: { emotionType?: EmotionType | null; eventText?: string }) => {
       if (!childId) return;
-      // 防护：两者均为空时不让提交（理论上 Modal 已校验，这里兜底）
       if (!payload.emotionType && !payload.eventText?.trim()) {
         toast.warning('请选择情绪或描述一下今天');
         return;

@@ -1,32 +1,3 @@
-/**
- * 习惯详情页（单习惯）
- *
- * 路由：/habit/detail/[id]
- *
- * 数据来源：
- *  - useHabitStore.getHabitById(id)  // 习惯基本信息
- *  - 本地 mock：monthCheckins（YYYY-MM-DD → true/false）+ recentRecords
- *
- * 结构：
- *  1. 顶部导航：返回 + 习惯名 + 编辑按钮
- *  2. 概览卡片：大 Emoji + 名称 + 频率 + 状态 + 连续天数
- *  3. 月历视图：7×6 网格 + 状态颜色 + 月份切换
- *  4. 统计信息：本月完成率 / 最长连续
- *  5. 打卡记录列表
- *  6. 底部操作：编辑 / 暂停恢复 / 删除
- *
- * 字段映射：
- *  - id          ↔ habit_task.id
- *  - taskName    ↔ habit_task.task_name
- *  - remindTime  ↔ habit_task.remind_time (HH:mm:ss)
- *  - repeatType  ↔ habit_task.repeat_type (1=每天 / 2=每周 / 3=每月)
- *  - status      ↔ habit_task.status (1=启用 / 2=暂停 / 3=作废)
- *
- * 打卡状态（任务规范）：
- *  - 🟢 已完成（绿色圆圈）
- *  - ⚪ 未完成（灰色圆圈）
- *  - 🔵 今天待完成（蓝色圆圈）
- */
 
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -94,11 +65,6 @@ const STATUS_LABEL: Record<TaskState, { text: string; type: 'success' | 'warning
   expired: { text: '已过期', type: 'danger' },
 };
 
-// ---------- Mock 打卡数据 ----------
-/**
- * 任务规范要求"打卡数据先使用模拟数据"。
- * 规则：过去 30 天随机约 70% 完成（仅 demo 用，重启不变以保持稳定）
- */
 function buildMockMonthCheckins(year: number, month: number, seed: number): Record<string, boolean> {
   const map: Record<string, boolean> = {};
   const daysInMonth = new Date(year, month, 0).getDate();

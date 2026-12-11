@@ -1,15 +1,4 @@
-﻿/**
- * 全局 Loading 遮罩（页面级）
- *
- * 用法：
- *   <PageLoading visible={switching} text="切换中..." />
- *
- *  - 半透明遮罩
- *  - 居中 Spinner + 提示文案
- *  - 提供可选「取消」按钮
- *  - 10s 未响应自动显示"请求超时"
- */
-
+﻿
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,

@@ -1,18 +1,3 @@
-/**
- * useWeekComparison
- *
- * 计算本周 vs 上周 完成率对比
- *
- * 用法：
- *   const { thisWeek, lastWeek, change, verdict } = useWeekComparison(childId);
- *
- * 返回：
- *   thisWeek: 本周完成率 0-100
- *   lastWeek: 上周完成率 0-100
- *   change: 差值（正数=进步，负数=退步，0=持平）
- *   verdict: 'improve' | 'same' | 'decline'
- *   loading: 是否加载中
- */
 
 import { useMemo } from 'react';
 import { useMonthCalendar } from './useMonthCalendar';
@@ -27,9 +12,6 @@ export interface WeekComparison {
 }
 
 function weekNumberOfMonth(year: number, month: number, day: number): number {
-  // 每月的第1周从该月1号所在的那一周开始
-  // 1月1日 = 第1周
-  // 返回 1-based 周号
   const firstDayOfMonth = new Date(year, month - 1, 1);
   // 该月1号是第几周（以1月1日为第1周起点）
   // dayOfYear = (前面月份天数) + day

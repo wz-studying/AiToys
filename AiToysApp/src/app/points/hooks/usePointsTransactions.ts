@@ -1,11 +1,3 @@
-/**
- * usePointsTransactions - 积分流水（分页 + 筛选 + 下拉刷新）
- *
- * 数据融合策略：
- *  - 远端流水（Mock 状态）作为基线
- *  - store 里的本地新增流水（id 为负数）合并到顶部，实时反映"今日打卡加分"
- *  - 通过 usePointsStore.addLocalTransaction 入库的打卡奖励会立即出现在明细最上方
- */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pointsApi, type PointsType, type PointsRecord } from '../api';

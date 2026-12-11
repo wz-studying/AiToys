@@ -17,12 +17,6 @@ interface PointsState {
   // 操作
   fetchAccount: (childId: number) => Promise<void>;
   fetchTransactions: (childId: number) => Promise<void>;
-  /**
-   * 增加积分
-   * - 后端成功：使用后端返回的账户数据
-   * - 后端失败/未实现：本地乐观累加（account.totalPoints/availablePoints +amount）
-   * @returns 实际增加的积分（恒等于 amount），失败返回 0
-   */
   addPoints: (childId: number, amount: number, remark?: string) => Promise<number>;
   /**
    * 追加一条本地积分流水记录（用于"今日打卡加分"后立刻在积分页明细里看到）
@@ -87,10 +81,6 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
     try {
       const res = await pointsApi.addPoints(childId, amount, remark);
       set((state) => {
-        // 后端 AddPoints 返回 {data: null}（不返回最新账户），不能直接清空 store
-        // 分两种情况处理：
-        //   1) 后端顺带返回了最新账户 → 用它替换（远端权威值）
-        //   2) 后端未返回 → 本地乐观累加（保证顶部总额反映本次新增）
         const returned = (res as any)?.data;
         if (returned && typeof returned === 'object' && 'totalPoints' in returned) {
           return {
@@ -137,7 +127,6 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
       });
       return amount;
     } catch {
-      // 后端未实现 / 失败：本地乐观累加，保证积分页能立即看到分数
       set((state) => {
         const prev = state.account;
         // 仅有"同孩子"账户时叠加；否则用这次的值初始化
@@ -226,11 +215,6 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
     }
   },
 
-  /**
-   * 本地追加一条流水（用于打卡加分等场景立即在积分页明细里看到）
-   * - 若 store 已有该 childId 的远端流水，新记录会前置插入
-   * - id 用负数随机值，避免与远端递增 ID 冲突
-   */
   addLocalTransaction: (tx) => {
     const id = -Date.now() - Math.floor(Math.random() * 1000);
     const next: PointsTransaction = {

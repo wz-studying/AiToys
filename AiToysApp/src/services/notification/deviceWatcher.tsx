@@ -1,24 +1,10 @@
-﻿/**
- * DeviceWatcher
- *
- * 周期轮询设备状态并写入 useDeviceStore。
- * 低电 / 离线通知的触发统一由 useDeviceStore.setDeviceStatus 内部边沿检测负责，
- * 此组件不直接调用 notifier，避免重复触发。
- *
- * 触发时机：挂在根 layout 内（与 NotificationHost 一样）。
- * 频率：2 分钟（生产可调）；低电阈值：20%（由 store 内部判定）。
- *
- * 注意：当前 useDeviceStore 没有电池 / 在线状态字段，因此 watcher 用内存标记 + mock 数据，
- * 仅在通知 SDK 可用或 Web 模拟环境下测试。
- */
-
+﻿
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useDeviceStore } from '@/store/useDeviceStore';
 import { isAvailable } from '@/services/notification/notificationService';
 
 const POLL_INTERVAL_MS = 2 * 60 * 1000; // 2 分钟
-// mock 用：Web / 无 SDK 时不真正轮询，但每 30s 模拟一个电量下降来验证整条链路
 const MOCK_TICK_MS = 30 * 1000;
 
 export function DeviceWatcher() {

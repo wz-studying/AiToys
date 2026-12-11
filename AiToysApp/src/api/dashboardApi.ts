@@ -1,13 +1,3 @@
-/**
- * 首页仪表盘数据聚合 API
- *
- * 设计要点：
- *  1. /api/children/current/daily-stats 后端可能尚未实现，这里走约定式端点，
- *     并在 catch 时降级返回 null，调用方按"无数据"处理
- *  2. 整合 alertApi / deviceApi / habitApi 已有的接口
- *  3. emotion API 暂时未建，前端在调用处直接给默认"暂无记录"
- *  4. 所有接口均支持 Mock 数据 fallback
- */
 
 import { apiClient } from './clientApi';
 import { alertApi, type AlertListItem } from './alertApi';
@@ -94,11 +84,6 @@ function generateMockDevice(childId: number): DeviceListItem {
 
 // ---------- 仪表盘 API ----------
 export const dashboardApi = {
-  /**
-   * 获取今日统计数据
-   * 后端约定路径：GET /api/v1/children/current/daily-stats?date=YYYY-MM-DD
-   * 后端未实现时返回 Mock 数据
-   */
   getDailyStats: async (
     childId: number,
     date: string
@@ -141,11 +126,6 @@ export const dashboardApi = {
     }
   },
 
-  /**
-   * 获取当前孩子绑定的激活设备（取第一个）
-   * 后端约定路径：GET /api/v1/devices?child_id={id}&status=active
-   * 现有 deviceApi.getDevices 不带参，我们用通用 get 直接打
-   */
   getActiveDevice: async (childId: number): Promise<DeviceListItem | null> => {
     try {
       // 优先尝试规范要求的 child_id + status 参数

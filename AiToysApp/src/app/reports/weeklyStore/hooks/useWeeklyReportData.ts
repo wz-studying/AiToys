@@ -1,17 +1,4 @@
-﻿/**
- * useWeeklyReportData
- *
- * 周报数据聚合 hook：
- *  - 复用 useMonthCalendar 取月历（含 7 天 daily status）
- *  - 从 HabitStore 取习惯任务
- *  - 从 PointsStore 取积分账户
- *  - 从 achievementApi 取勋章
- *  - 从 emotionApi 取情绪
- *  - 上周数据通过月历模拟（mock seed）
- *
- * 返回一个 WeeklyReportInput 给 store.generateThisWeek 用
- */
-
+﻿
 import { useEffect, useMemo, useState } from 'react';
 import { useMonthCalendar } from '@/app/habit/hooks/useMonthCalendar';
 import { useHabitStore } from '@/store/useHabitStore';

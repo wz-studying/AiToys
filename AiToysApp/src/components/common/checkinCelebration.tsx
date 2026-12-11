@@ -1,28 +1,4 @@
-﻿/**
- * 打卡完成激励动画
- *
- * 用法：
- *   const { isVisible, show, props } = useCheckinCelebration();
- *
- *   <TouchableOpacity onPress={async () => {
- *     await api.checkin(taskId);
- *     show({ points: 10, phrase: '太棒了！今天又完成一项任务' });
- *     refreshList();
- *   }}>
- *     打卡
- *   </TouchableOpacity>
- *
- *   <CheckinCelebration {...props} />
- *
- * 动画序列（总时长 ~2.4s）：
- *  t=0    中央 Emoji 放大出现（spring）
- *  t=0.1  4 颗星星/彩纸向四周飞散
- *  t=0.2  积分 +N 从右上角上飘
- *  t=0.3  激励语弹性入场
- *  t=2.0  整体淡出
- *  t=2.4  卸载
- */
-
+﻿
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,

@@ -1,14 +1,4 @@
-﻿/**
- * MessageList - 消息流组件
- *
- * 数据流：
- *  - messages 已按时间正序（oldest → newest）
- *  - render 时按日期插入分隔线
- *  - 在最顶部（ListHeader）显示"加载更早 / 已加载全部 / 加载中"
- *  - 加载更早后用 onContentSizeChange + scrollToOffset 维持原视觉位置
- *  - 滚动到非底部时显示"回到最新"FAB
- */
-
+﻿
 import React, { useCallback, useRef } from 'react';
 import {
   FlatList,

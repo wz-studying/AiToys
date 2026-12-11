@@ -1,11 +1,4 @@
-﻿/**
- * 登录页
- * - 用户名 / 邮箱 + 密码登录
- * - 表单下方内联错误提示
- * - "记住我" 仅本地存储用户名，密码永远不存
- * - 密码框按回车直接登录
- */
-
+﻿
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,

@@ -1,18 +1,3 @@
-/**
- * 习惯打卡 API（v2 — 按规范接口对齐）
- *
- * 规范路径：
- *   GET    /api/habit/tasks                 任务列表
- *   GET    /api/habit/today                 今日打卡汇总（包含任务 + 完成状态）
- *   POST   /api/habit/checkin               提交打卡，请求体 { taskId, childId }
- *   GET    /api/habit/calendar?month=YYYY-MM 月度日历数据
- *   GET    /api/habit/day/:date             指定日期的打卡详情
- *
- *   GET    /api/emotion/list               情绪历史列表
- *   POST   /api/emotion/record             提交情绪记录，请求体 { childId, emotionType, eventText }
- *
- * 当前后端未实现，所有 GET 在 404/501 时回退到 Mock 数据
- */
 
 import { apiClient } from './clientApi';
 import type { ApiResponse } from '@/types';
@@ -422,9 +407,6 @@ export const habitApi = {
       return buildTodayCheckin(childId);
     }
 
-    // 真实接口路径（对齐后端）：
-    //   GET /tasks/child/:childId/active   →  TaskListItem[]
-    //   GET /records/today-summary?childId →  TodaySummary（含 completedTaskIds）
     try {
       const [tasksResp, summaryResp] = await Promise.all([
         apiClient.get<TaskListItem[] | { list: TaskListItem[] }>(
@@ -502,10 +484,6 @@ export const habitApi = {
     }
   },
 
-  /** 发送提醒（小智语音/应用推送）
-   *  真实接口：POST /habit/remind { taskId, childId, channel }
-   *  后端应推送到设备端或发送App通知
-   */
   sendReminder: async (req: SendReminderRequest): Promise<SendReminderResult> => {
     const data = await apiClient.post<any>('/habit/remind', {
       taskId: req.taskId,
@@ -520,12 +498,6 @@ export const habitApi = {
     };
   },
 
-  /** 获取月度日历
-   *  设计：当前后端尚未实现 `GET /habit/calendar`，每次调用都会触发 404 console 报错，
-   *  影响体验。此处直接返回本地 mock 构建器生成的 MonthCalendar，
-   *  保证日历 Tab 立即呈现 6×7 月历网格，无网络往返。
-   *  当后端实现该接口后，切换回真实调用即可（参考同目录其他接口的 try/catch 模式）。
-   */
   getMonthCalendar: async (
     year: number,
     month: number,
@@ -541,11 +513,6 @@ export const habitApi = {
     childId?: number,
   ): MonthCalendar => buildMonthCalendar(year, month, childId),
 
-  /** 获取指定日期的详情
-   *  设计：当前后端尚未实现 `GET /habit/day/:date`，每次调用都会触发 404 console 报错。
-   *  此处直接返回本地 mock 构建器生成的 DayDetail，避免日历/情绪历史点击时的网络噪声。
-   *  后端实现后切换回真实调用即可（参考同目录其他接口的 try/catch 模式）。
-   */
   getDayDetail: async (
     date: string,
     childId?: number,
@@ -570,20 +537,7 @@ const MOCK_EMOTIONS: { type: EmotionType; emoji: string; label: string }[] = [
   { type: 'scared', emoji: '😨', label: '害怕' },
 ];
 
-/**
- * 情绪 API
- *
- * 后端实现路径：
- *   GET  /api/v1/children/:id/emotions  - 历史（默认近 1 个月）
- *   POST /api/v1/emotions               - 记录（返回 AI 鼓励话术）
- *   POST /api/v1/emotions/:id/viewed    - 标记已读
- *   GET  /api/v1/children/:id/emotions/alerts - 未读预警
- *
- * 失败兜底：远端抛错时返回空数组或本地构造的占位对象，
- * 由 useEmotion hook 决定是否降到 AsyncStorage 缓存。
- */
 
-/** 后端 EmotionLogDOEntity → 前端 EmotionRecord（懒转换） */
 function fromBackendEntity(raw: any): EmotionRecord {
   const code = Number(raw.emotionType ?? 0);
   const emotionType = EMOTION_CODE_TO_TYPE[code] ?? 'calm';

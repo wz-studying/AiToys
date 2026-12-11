@@ -1,11 +1,4 @@
-﻿/**
- * 庆祝动画测试入口
- *
- * 模拟小智端发送"习惯完成"事件，触发 CelebrationHost 弹出庆祝弹窗。
- *
- * 默认隐藏入口：开发模式或带 ?debug=1 时显示；否则需长按 Logo 3 次解锁。
- */
-
+﻿
 import React, { useCallback, useRef, useState } from 'react';
 import {
   View,

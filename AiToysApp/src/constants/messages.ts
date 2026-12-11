@@ -1,16 +1,3 @@
-/**
- * 温暖文案常量 — 集中管理所有面向用户的文本
- *
- * 设计原则：
- * - 像一个温暖的AI伙伴在和孩子/家长说话
- * - 避免冰冷的技术术语
- * - 语气：亲切、鼓励、陪伴感
- *
- * 使用方式：
- *   import { MSG, PAGE_TITLE, BTN } from '@/constants/messages';
- *   <Text>{MSG.LoginFailed}</Text>
- *   <Button title={BTN.Login} />
- */
 
 export const MSG = {
   /* ── API 错误提示 ──────────────────────────── */

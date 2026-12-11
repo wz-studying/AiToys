@@ -1,16 +1,4 @@
-﻿/**
- * ThemeSettingScreen - 主题设置页面
- *
- * 功能：
- * 1. 单选四个主题模式：跟随系统、浅色、深色、按时间自动
- * 2. 按时间自动模式下显示两个数字输入框
- * 3. 简单输入校验（0-23）
- * 4. 使用 ThemeContext 保存配置
- *
- * @author AiToys Team
- * @date 2026-08-12
- */
-
+﻿
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
@@ -26,9 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, ThemeMode, themes } from '@/contexts/themeContext';
 
-// ============================================================
-// 类型定义
-// ============================================================
 
 interface ThemeOption {
   key: ThemeMode;
@@ -37,11 +22,7 @@ interface ThemeOption {
   icon: string;
 }
 
-// ============================================================
-// 常量
-// ============================================================
 
-/** 主题模式选项 */
 const THEME_OPTIONS: ThemeOption[] = [
   {
     key: 'system',
@@ -69,9 +50,6 @@ const THEME_OPTIONS: ThemeOption[] = [
   },
 ];
 
-// ============================================================
-// 组件
-// ============================================================
 
 export default function ThemeSettingScreen() {
   // ---- Hooks ----
@@ -98,13 +76,7 @@ export default function ThemeSettingScreen() {
   const isDark = theme.isDark;
   const colors = theme.colors;
 
-  // ============================================================
-  // 事件处理
-  // ============================================================
 
-  /**
-   * 模式选择
-   */
   const handleModeSelect = useCallback((key: ThemeMode) => {
     setSelectedMode(key);
     setHasChanges(true);
@@ -198,9 +170,6 @@ export default function ThemeSettingScreen() {
     );
   }, [setMode, setAutoTimeConfig]);
 
-  // ============================================================
-  // 渲染
-  // ============================================================
 
   if (isLoading) {
     return (
@@ -519,9 +488,6 @@ export default function ThemeSettingScreen() {
   );
 }
 
-// ============================================================
-// 样式
-// ============================================================
 
 const styles = StyleSheet.create({
   // 容器

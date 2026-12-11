@@ -1,19 +1,3 @@
-/**
- * FavoriteQuoteStore - 童言无忌收藏（标记有趣的对话）
- *
- * 数据结构：
- *   byChild: { [childId]: MarkedQuote[] }
- *
- * - 每条记录唯一键 = messageId（同一消息不会重复添加）
- * - 标记/取消都更新最近时间戳，方便按"最近被收藏"排序
- * - 持久化到 AsyncStorage
- *
- * 用途：
- *   - MessageBubble ❤️ 按钮
- *   - 首页童言无忌置顶
- *   - 收藏夹页（/favorite-quotes）
- *   - 周报"本周金句"挑选
- */
 
 import { create } from 'zustand';
 import { setStorage, getStorage } from '@/utils/storageUtils';

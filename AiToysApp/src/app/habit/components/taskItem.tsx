@@ -1,21 +1,4 @@
-﻿/**
- * TaskItem
- *
- * 单条任务卡片
- * - 任务图标（Emoji）
- * - 任务名称 + 激励语
- * - 奖励积分（⭐ +N分）
- * - 状态：已完成显示 ✅ + 时间；待完成显示 ⏳ + "我完成啦！" 按钮
- *
- * 字段映射（前端字段 ↔ 数据库字段 ↔ 表）：
- *  - taskName        ↔ habit_task.task_name
- *  - taskDesc        ↔ habit_task.task_desc
- *  - remindTime      ↔ habit_task.remind_time
- *  - rewardPoints    ↔ habit_task.reward_points
- *  - checkInStatus   ↔ habit_record.is_finish（按日期聚合）
- *  - completedAt     ↔ habit_record.finish_time
- */
-
+﻿
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';

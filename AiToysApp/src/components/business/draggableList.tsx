@@ -1,18 +1,4 @@
-﻿// @ts-nocheck
-/**
- * @ts-nocheck
- * 拖拽排序列表
- *
- * 使用方法：
- * <DraggableList
- *   data={tasks}
- *   keyExtractor={(t) => String(t.id)}
- *   renderItem={(task) => <HabitCard task={task} />}
- *   onDragEnd={( reordered ) => sortTasks(reordered.map(t => t.id))}
- *   itemHeight={88}
- * />
- */
-
+﻿
 import React, { useCallback, useState } from 'react';
 import {
   View,

@@ -47,10 +47,7 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     try {
-      // TODO: 调用发送重置密码链接的 API
-      // await authApi.requestPasswordReset(email.trim());
 
-      // 模拟发送成功
       Alert.alert(
         '发送成功',
         `重置密码链接已发送到 ${email.trim()}`,

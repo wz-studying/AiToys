@@ -1,13 +1,4 @@
-﻿/**
- * CalendarTab
- *
- * 日历 Tab
- * - 顶部：月份切换器
- * - 中部：MonthCalendarView
- * - 底部：月度统计 + 点击提示
- * - 点击日期 → 跳转打卡详情页 /habit/day/:date
- */
-
+﻿
 import React from 'react';
 import { View, Text, ScrollView, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';

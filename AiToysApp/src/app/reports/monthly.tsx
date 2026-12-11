@@ -1,21 +1,4 @@
-﻿/**
- * 儿童成长数据月报
- * 路由：/reports/monthly
- *
- * 入口：周报页底部"查看完整月报"
- *
- * 区块：
- *  1. 顶部导航：← 返回 + "{year}年{month}月 成长月报" + 月份切换
- *  2. 儿童信息卡：头像 + 姓名 + 年龄 + 月度徽章
- *  3. 2x2 月度概览：完成数 / 总数 / 完成率 / 积分
- *  4. 习惯完成趋势折线图
- *  5. 情绪分布：主导情绪 + 饼图 + 图例
- *  6. 勋章成就横滑列表
- *  7. 其他统计：对话 / 姿态 / 纠正
- *
- * 数据：聚合 weeklyStatsApi + achievementApi，未来可换月报接口
- */
-
+﻿
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,

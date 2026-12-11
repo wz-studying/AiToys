@@ -1,19 +1,4 @@
-﻿/**
- * 未成年人模式（独立全屏页面）
- *
- * 路由: /MinorMode
- *
- * 交互说明：
- *  - 页面顶部展示当前状态（开启/未开启）
- *  - 底部一个明确的"操作按钮"，文案随当前状态变化（开启/关闭）
- *  - 点击按钮才真正切换状态 —— 解决"点击一下已开启点击一下已关闭"的歧义
- *  - 切换后通过 toast 反馈结果
- *
- * 未来接入持久化：
- *  - 当前 useState 是 mock，应替换为 useAuthStore / userStore 中的字段
- *  - 接入 API 后建议在 useEffect 中调用 fetchMinorMode() 同步状态
- */
-
+﻿
 import React, { useState, useCallback } from 'react';
 import {
   View,

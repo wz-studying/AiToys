@@ -1,10 +1,4 @@
-﻿/**
- * 设备详情页
- *
- * 展示设备完整状态、信息和操作入口，支持设备名称编辑、设备ID复制、
- * 检查更新、重新配网、重启设备及三重确认解绑。
- */
-
+﻿
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,

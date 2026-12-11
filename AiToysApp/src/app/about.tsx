@@ -1,11 +1,4 @@
-﻿/**
- * 关于页
- *
- * 路由: /about
- *
- * 展示 App 信息：Logo / 名称 / 版本号 / 团队 / 版权 / 联系方式 / 协议入口
- */
-
+﻿
 import React, { useCallback } from 'react';
 import {
   View,

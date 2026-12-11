@@ -1,14 +1,3 @@
-/**
- * usePointsOverview - 积分总览
- *
- * 设计：
- *  - store 里的 account 是 source of truth（包含本地 addPoints 累加 + addLocalTransaction 流水）
- *  - 拉远端成功后：
- *     - store 为空 → 用远端种子值初始化
- *     - store 已有（本地累加）→ **取远端 vs 本地的最大值**，避免覆盖回退
- *       （场景：本地打卡 +30 后又重新进页面，远端还没同步，本地是 80，远端是 20 → 保留 80）
- *  - 本地 transaction 列表始终叠加在明细上（由 usePointsTransactions 处理）
- */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pointsApi, type PointsOverview } from '../api';
 import { usePointsStore } from '@/store/usePointsStore';
@@ -58,9 +47,6 @@ export function usePointsOverview(childId?: string | number | null) {
           data.availablePoints > 0);
 
       if (hasRealData) {
-        // 顶部总额 = max(远端总额, 本地总额含今日新增)
-        //   - 如果远端还没收到今日打卡（远端 < 本地），保留本地累加
-        //   - 如果远端是最新权威值且 ≥ 本地，使用远端
         const mergedTotal = Math.max(
           data.totalPoints,
           storeAccount && !isOtherChild

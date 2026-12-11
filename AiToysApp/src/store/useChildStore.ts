@@ -114,7 +114,6 @@ export const useChildStore = create<ChildState>()((set, get) => ({
       const user = userStr ? JSON.parse(userStr) : null;
       const child = await childApi.createChild({ ...data, userId: user?.id });
       if (child) {
-        // 直接把新建的儿童追加到列表，避免再走一次 fetchChildren（额外一次接口调用）
         set((state) => ({
           children: [
             {

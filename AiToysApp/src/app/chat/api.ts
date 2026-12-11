@@ -1,19 +1,3 @@
-/**
- * Chat - API 层
- *
- * 规范接口（命中 aiChat 中已实现的部分）：
- *   GET  /api/chat/sessions?child_id=&page=&size=&date=   会话列表（page1=最新，按时间倒序）
- *   GET  /api/chat/sessions/:id/messages?page=&size=     消息列表（page1=最新，按时间倒序）
- *   GET  /api/chat/audio/:id                              语音音频二进制流
- *
- * 实际请求前缀 = API_BASE_URL（默认 `/api/v1`），最终请求：
- *   GET /api/v1/chat/sessions?child_id=...&date=2026-07-22&page=1&size=20
- *
- * 设计：
- *  - 接口层薄包装 aiChat 中已实现的 sessionApi / messageApi
- *  - 同时提供本地 Mock 数据生成器（保证无后端时仍可演示整页流程）
- *  - 所有时间戳字符串统一 ISO8601（前端 parse 时使用 new Date().getTime()）
- */
 
 import {
   sessionApi,
@@ -194,7 +178,6 @@ function buildMockSessionDetail(
     const ageRank = total - 1 - idx; // 0 = 最新，越大越旧
     const isUser = idx % 2 === 0;
     const baseDate = new Date();
-    // 让会话的"内部时间"集中在同一天（更易测试日期分隔线）
     baseDate.setHours(15, 30 + (idx % 30), 0, 0);
     baseDate.setMinutes(baseDate.getMinutes() - ageRank);
 
@@ -251,14 +234,6 @@ function toChatSession(raw: SessionListItem): ChatSession {
 
 // ===== API 实现 =====
 export const chatApi = {
-  /**
-   * 获取会话列表（按时间倒序，page=1 = 最新一页）
-   *
-   * @param params.childId  必填
-   * @param params.date     可选 YYYY-MM-DD，按日期筛选
-   * @param params.page     默认 1
-   * @param params.size     默认 20
-   */
   async listSessions(params: {
     childId: string | number;
     date?: string;
@@ -337,7 +312,6 @@ export const chatApi = {
       const todayStart = startOfToday().getTime();
       const weekStart = startOfThisWeek().getTime();
 
-      // 列表本身无法直接得到"消息数"，这里用会话的 messageCount 近似计算
       let todayCount = 0;
       let weekCount = 0;
       for (const s of listResp.list) {
@@ -356,13 +330,6 @@ export const chatApi = {
     }
   },
 
-  /**
-   * 重命名会话
-   * - 调用 sessionApi.updateSession({ title })
-   * - 后端未实现 / 任意错误 → 仍返回新标题，前端自行使用
-   *
-   * @returns 重命名后的最终标题（已 trim）
-   */
   async renameSession(params: {
     sessionId: string;
     title: string;
@@ -371,7 +338,6 @@ export const chatApi = {
     try {
       await sessionApi.updateSession(params.sessionId, { title: newTitle });
     } catch {
-      // 后端未实现时静默失败，前端仍按用户输入更新本地
     }
     return newTitle;
   },

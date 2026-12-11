@@ -1,17 +1,4 @@
-﻿/**
- * 注销账号页（独立全屏页面，绕开 Modal 的闪退问题）
- *
- * 路由: /DeleteAccount
- *
- * 三步流程（之前用 Modal 嵌套，react-native-web 0.21 + React 19 上 TextInput
- * autoFocus 会让 Modal 静默 unmount 整棵树。改成独立页面后一切正常）：
- *   1. 警告提示 → 继续
- *   2. 输入"确认注销" → 下一步
- *   3. 输入登录密码 → 确认注销
- *
- * 完成 → 写入 @aitoys:deactivated 标志 → router.replace('/')
- */
-
+﻿
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,

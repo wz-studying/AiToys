@@ -1,10 +1,4 @@
-/**
- * API客户端配置
- */
 
-// API基础配置 - 支持环境变量切换开发/生产环境
-// 开发环境: http://localhost:8080
-// 真机测试: http://<电脑IP>:8080 (需要设置 EXPO_PUBLIC_API_URL 环境变量)
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 const API_TIMEOUT = 30000; // 30秒超时
 
@@ -73,7 +67,6 @@ async function request<T>(endpoint: string, config: RequestConfig = {}): Promise
     // 先检查 HTTP 状态码，再尝试解析 JSON
     if (!response.ok) {
       clearTimeout(timeoutId);
-      // 404/501 等"未实现"错误，静默处理让调用方决定是否使用 Mock 数据
       if (response.status === 404 || response.status === 501) {
         throw new ApiError(response.status, 'NOT_IMPLEMENTED');
       }

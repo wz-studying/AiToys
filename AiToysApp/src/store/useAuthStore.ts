@@ -74,7 +74,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         isLoggedIn: true,
         isLoading: false,
       });
-      // 任务规范：登录成功后记录账号摘要（child/device/habit）到多账号列表
       try {
         const extras = await collectAccountExtras();
         await recordAccountLogin(response.user, extras);
@@ -240,7 +239,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       }
     };
 
-    // 1. 服务器注销（这一步如果失败，剩余步骤仅打 warn，不让整个函数 throw）
     try {
       console.log('[AuthStore] calling DELETE /users/' + user.id);
       await authApi.deactivateAccount(user.id);

@@ -1,15 +1,3 @@
-/**
- * AI 对话详情页
- *
- * 路由：/chat/session/:sessionId
- *
- * 区块：
- *  1. 顶部导航（← 返回 / 会话标题 / 🔊 全部语音）
- *  2. 消息流（FlatList；顶部"加载更早"，按日期分隔，气泡按时间正序）
- *  3. 浮动的"回到最新"按钮（仅在离开底部时显示）
- *  4. 底部操作栏（▶/⏸ 全部语音总控 + 📤 导出）
- *  5. 全屏 loading / error / empty
- */
 
 import React, {
   useCallback,
@@ -92,7 +80,6 @@ export default function SessionDetailScreen() {
       return;
     }
     setPlayingAll(true);
-    // 占位定时：到时间后自动复位（实际播放靠用户在气泡内点 ▶）
     setTimeout(
       () => setPlayingAll(false),
       Math.max(3000, totalDuration * 1000 + 500),
