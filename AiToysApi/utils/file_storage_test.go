@@ -8,10 +8,6 @@ import (
 	"testing"
 )
 
-// withTempStorageDir 切换到临时工作目录。
-//
-// VoiceSampleStorageDir 是常量（编译期固定），无法在测试中重新赋值；
-// 由于 SaveVoiceSample 使用的是相对路径，这里通过切换工作目录来隔离测试产物。
 func withTempStorageDir(t *testing.T) string {
 	t.Helper()
 
@@ -255,10 +251,6 @@ func TestRemoveFileByURLEmpty(t *testing.T) {
 	}
 }
 
-// TestRemoveFileByURLPathTraversal URL 中的路径穿越应被限制在存储目录内。
-//
-// filepath.Base("../victim.txt") 得到 "victim.txt"，
-// 因此删除目标始终落在 storage/voice-samples/ 内，不会命中目录外的文件。
 func TestRemoveFileByURLPathTraversal(t *testing.T) {
 	dir := withTempStorageDir(t)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -272,7 +264,6 @@ func TestRemoveFileByURLPathTraversal(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Remove(victim) })
 
-	// 路径穿越被中和后，目标文件不存在，删除返回错误是预期行为
 	if err := RemoveFileByURL("/static/voice-samples/../victim.txt"); err == nil {
 		t.Fatal("存储目录内不存在该文件，应返回错误")
 	}

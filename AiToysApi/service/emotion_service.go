@@ -51,15 +51,11 @@ func (s *EmotionService) RecordEmotion(ctx context.Context, req *EmotionRecordRe
 		return nil, errors.New("今日已记录情绪")
 	}
 
-	// 设置情绪颜色
-	// 注意：GetByEmotionType 按情绪类型返回颜色，不能把 EmotionType(int) 直接转成
-	// EmotionColor(string)，否则会得到无意义的单字符结果。
 	emotionColor := string(entity.EmotionColor("").GetByEmotionType(entity.EmotionType(req.EmotionType)))
 
 	// 生成AI回复
 	aiResponse := s.getRandomPhrase(ctx, entity.PhraseCategoryEmotion, req.EmotionType)
 
-	// 检查是否需要预警 (情绪类型为难过、生气、害怕时触发)
 	hasAlert := req.EmotionType >= 3
 
 	now := time.Now()

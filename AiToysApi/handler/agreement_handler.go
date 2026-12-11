@@ -19,11 +19,6 @@ func NewAgreementHandler(agreementSvc *service.AgreementService) *AgreementHandl
 	return &AgreementHandler{agreementSvc: agreementSvc}
 }
 
-// Get GET /api/v1/agreements?type=user&latest=true
-//
-//  - type 必填，user | privacy
-//  - latest=true (默认) 返回该 type 下最新一条；未传 latest 时返回历史数组
-//  - 返回体中仅暴露 version / title / content / effective_at
 func (h *AgreementHandler) Get(c *gin.Context) {
 	typeRaw := c.Query("type")
 	t := entity.AgreementType(typeRaw)

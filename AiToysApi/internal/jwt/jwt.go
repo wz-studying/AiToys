@@ -1,9 +1,3 @@
-// Package jwt 封装 JWT 签发与校验。
-//
-// 基于成熟依赖 github.com/golang-jwt/jwt/v5（Go 社区标准选择，
-// 维护活跃、文档完善、已被无数项目采用），本包只做两件事：
-//  1. 收敛项目的令牌语义（HS256 + exp + sub=用户ID）
-//  2. 把库的哨兵错误翻译成业务可读的错误，避免调用方直接依赖上游库
 package jwt
 
 import (
@@ -48,9 +42,6 @@ type TokenManager struct {
 	revoker *Revoker
 }
 
-// NewTokenManager 创建令牌管理器。
-//
-// secret 为签名密钥，ttl 为令牌有效期；ttl ≤ 0 时使用 DefaultTTL。
 func NewTokenManager(secret string, ttl time.Duration) *TokenManager {
 	if ttl <= 0 {
 		ttl = DefaultTTL
@@ -63,10 +54,6 @@ func NewTokenManager(secret string, ttl time.Duration) *TokenManager {
 	}
 }
 
-// NewTokenManagerWithRefresh 创建带独立刷新令牌有效期的令牌管理器。
-//
-// accessTTL 为访问令牌有效期，refreshTTL 为刷新令牌有效期
-// （通常远长于访问令牌，如 15 分钟 vs 30 天）。
 func NewTokenManagerWithRefresh(secret string, accessTTL, refreshTTL time.Duration) *TokenManager {
 	if accessTTL <= 0 {
 		accessTTL = DefaultTTL
@@ -100,9 +87,6 @@ func (m *TokenManager) RefreshTTL() time.Duration {
 // tokenCounter 令牌自增计数器，保证 jti 单进程内唯一。
 var tokenCounter atomic.Uint64
 
-// newTokenID 生成唯一的令牌 ID。
-//
-// 组成：纳秒时间戳（十六进制） + 自增序号 + 随机数，保证跨进程也不会碰撞。
 func newTokenID() string {
 	seq := tokenCounter.Add(1)
 	buf := make([]byte, 8)
@@ -115,11 +99,6 @@ func newTokenID() string {
 		strconv.FormatUint(binary.BigEndian.Uint64(buf), 16)
 }
 
-// Parse 校验令牌并返回载荷。
-//
-// 校验顺序：格式 → 算法 → 签名 → 标准声明（exp 等）→ sub → 黑名单。
-//
-// 若令牌绑定了吊销器（Revoker），被吊销的令牌会在此被拒绝。
 func (m *TokenManager) Parse(token string) (*Claims, error) {
 	if token == "" {
 		return nil, ErrEmptyToken
@@ -159,9 +138,6 @@ func (m *TokenManager) Parse(token string) (*Claims, error) {
 	return claims, nil
 }
 
-// SetRevoker 绑定吊销器。
-//
-// 绑定后，被吊销的令牌在 Parse 时会被拒绝。
 func (m *TokenManager) SetRevoker(r *Revoker) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -175,10 +151,6 @@ func (m *TokenManager) Revoker() *Revoker {
 	return m.revoker
 }
 
-// Revoke 吊销一个令牌。
-//
-// 需要先通过 Parse 拿到载荷（拿到 jti 与过期时间），再交给吊销器。
-// 令牌本身无效时返回错误。
 func (m *TokenManager) Revoke(token string) error {
 	revoker := m.Revoker()
 	if revoker == nil {
@@ -208,10 +180,6 @@ func (m *TokenManager) UserID(token string) (int64, error) {
 	return claims.UserID(), nil
 }
 
-// translateError 把上游库错误翻译为本包错误。
-//
-// 注意：上游库会把 keyfunc 返回的错误 join 进 ErrTokenUnverifiable，
-// 所以先匹配本包自己的错误（ErrInvalidAlg），再匹配上游库的哨兵错误。
 func translateError(err error) error {
 	switch {
 	case errors.Is(err, ErrInvalidAlg):

@@ -218,7 +218,6 @@ func TestParseIDParamInvalid(t *testing.T) {
 	}
 }
 
-// contains 判断字符串是否包含子串（避免为测试引入 strings 包冲突）。
 func contains(s, substr string) bool {
 	return len(s) >= len(substr) && indexOf(s, substr) >= 0
 }

@@ -14,10 +14,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// TestMain 给整个集成测试包设置统一的超时上限。
-//
-// 没有它的话，若数据库不可达，单个用例可能挂死到 go test 默认的 10 分钟超时，
-// 拖垮整个测试套件。这里用 alarm 机制把包级耗时压到 2 分钟。
 func TestMain(m *testing.M) {
 	// 2 分钟后强制退出，避免无限挂起
 	timer := time.AfterFunc(2*time.Minute, func() {
@@ -29,9 +25,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// newIntegrationDB 打开集成测试数据库。
-//
-// 若环境不具备（无 PostgreSQL），返回 nil —— 调用方应 t.Skip 跳过。
 func newIntegrationDB(t *testing.T) *gorm.DB {
 	t.Helper()
 

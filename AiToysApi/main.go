@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 	"time"
 
 	"aitoys/aitoysapi/internal/jwt"
@@ -19,12 +22,17 @@ import (
 )
 
 // jwtSecret 从环境变量读取 JWT 签名密钥。
-//
-// 未配置时返回空字符串 —— 此时不启用强制鉴权，且登录接口不签发令牌。
-// 生产环境必须通过 JWT_SECRET 环境变量注入足够强度的随机密钥。
-func jwtSecret() string {
-	return os.Getenv("JWT_SECRET")
+// 缺失或过短直接拒绝启动，不允许降级为无鉴权。
+func jwtSecret() (string, error) {
+	secret := os.Getenv("JWT_SECRET")
+	if len(secret) < minJWTSecretLen {
+		return "", errors.New("JWT_SECRET 未配置或长度不足 32 位")
+	}
+	return secret, nil
 }
+
+// minJWTSecretLen HMAC-SHA256 签名密钥的最小长度。
+const minJWTSecretLen = 32
 
 // jwtTTL 从环境变量读取访问令牌有效期（秒），默认 24 小时。
 func jwtTTL() time.Duration {
@@ -84,8 +92,24 @@ func rateLimitBurst() int {
 	return v
 }
 
+// httpServerTimeouts HTTP 服务超时配置，防止慢连接耗尽资源。
+const (
+	httpReadTimeout     = 15 * time.Second
+	httpWriteTimeout    = 30 * time.Second
+	httpIdleTimeout     = 60 * time.Second
+	httpShutdownTimeout = 10 * time.Second
+)
+
 func main() {
-	gin.SetMode(gin.DebugMode)
+	secret, err := jwtSecret()
+	if err != nil {
+		log.Fatalf("启动失败: %v", err)
+	}
+
+	// GIN_MODE 由环境变量控制（debug / release / test），默认 release。
+	if os.Getenv("GIN_MODE") == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 	r := gin.Default()
 
 	// 中间件：请求 ID、panic 恢复、跨域、限流、操作人身份
@@ -93,7 +117,6 @@ func main() {
 	r.Use(middleware.Recovery())
 	r.Use(middleware.CORS())
 	r.Use(middleware.NewRateLimiter(rateLimitRPS(), rateLimitBurst()).Middleware())
-	r.Use(middleware.OperatorIdentity())
 
 	// 初始化数据库
 	pgMgr := postgres.GetPostgresManager()
@@ -126,8 +149,6 @@ func main() {
 	phraseRepo := repository.NewEncouragementPhraseRepository(db)
 	feedbackRepo := repository.NewFeedbackRepository(db)
 
-	ctx := context.Background()
-
 	// 初始化所有服务
 	userSvc := service.NewUserService(userRepo)
 	childSvc := service.NewChildInfoService(childRepo, pointsRepo)
@@ -135,44 +156,29 @@ func main() {
 	sessionSvc := service.NewChatSessionService(sessionRepo)
 	messageSvc := service.NewChatMessageService(messageRepo)
 	taskSvc := service.NewHabitTaskService(taskRepo)
-	recordSvc := service.NewHabitRecordService(recordRepo, taskRepo, pointsRepo, pointsTransRepo)
-	pointsSvc := service.NewChildPointsService(pointsRepo, pointsTransRepo)
+	recordSvc := service.NewHabitRecordService(db, recordRepo, taskRepo, pointsRepo, pointsTransRepo)
+	pointsSvc := service.NewChildPointsService(db, pointsRepo, pointsTransRepo)
 	alertSvc := service.NewChildAlertService(alertRepo)
 	emotionSvc := service.NewEmotionService(emotionRepo, phraseRepo, alertRepo)
 	achievementSvc := service.NewAchievementService(achievementRepo, userAchRepo)
 	feedbackSvc := service.NewFeedbackService(feedbackRepo)
 
-	// 尝试创建演示用户（如果不存在）
-	_, _ = userSvc.Register(ctx, &service.UserRegisterReq{
-		Username: "admin",
-		Password: "admin123",
-		Nickname: strPtr("管理员"),
-		Phone:    strPtr("13800138000"),
-	})
-
 	// 注册路由（统一由 router 包提供，全项目唯一路由表）
 	api := r.Group("/api/v1")
 
-	// 令牌管理器：配置了 JWT_SECRET 才启用强制鉴权与令牌签发
-	var tokenMgr *jwt.TokenManager
-	if secret := jwtSecret(); secret != "" {
-		tokenMgr = jwt.NewTokenManagerWithRefresh(secret, jwtTTL(), jwtRefreshTTL())
+	tokenMgr := jwt.NewTokenManagerWithRefresh(secret, jwtTTL(), jwtRefreshTTL())
 
-		// 绑定吊销器（黑名单）：登出 / 刷新后旧令牌立即失效
-		revoker := jwt.NewRevoker()
-		tokenMgr.SetRevoker(revoker)
+	// 绑定吊销器（黑名单）：登出 / 刷新后旧令牌立即失效
+	revoker := jwt.NewRevoker()
+	tokenMgr.SetRevoker(revoker)
 
-		// 定期清理已过期的黑名单条目，避免内存无限增长
-		go func() {
-			ticker := time.NewTicker(10 * time.Minute)
-			defer ticker.Stop()
-			for range ticker.C {
-				revoker.Cleanup()
-			}
-		}()
-	} else {
-		log.Println("[警告] 未配置 JWT_SECRET 环境变量，强制鉴权已禁用（仅限本地调试）")
-	}
+	go func() {
+		ticker := time.NewTicker(10 * time.Minute)
+		defer ticker.Stop()
+		for range ticker.C {
+			revoker.Cleanup()
+		}
+	}()
 
 	deps := &router.Dependencies{
 		User:        userSvc,
@@ -201,18 +207,30 @@ func main() {
 		port = "8080"
 	}
 
-	log.Printf("Server starting on port %s", port)
-	if err := r.Run(":" + port); err != nil {
-		log.Fatalf("Failed to start server: %v", err)
+	srv := &http.Server{
+		Addr:         ":" + port,
+		Handler:      r,
+		ReadTimeout:  httpReadTimeout,
+		WriteTimeout: httpWriteTimeout,
+		IdleTimeout:  httpIdleTimeout,
 	}
 
-	// 健康检查端点返回 200
-	_ = http.StatusOK
-}
+	go func() {
+		log.Printf("Server starting on port %s", port)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("Failed to start server: %v", err)
+		}
+	}()
 
-func strPtr(s string) *string {
-	if s == "" {
-		return nil
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("正在关闭服务...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), httpShutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Printf("服务关闭失败: %v", err)
 	}
-	return &s
+	log.Println("服务已退出")
 }

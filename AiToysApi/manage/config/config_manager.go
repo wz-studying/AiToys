@@ -61,7 +61,6 @@ func getConfigPath() string {
 	if env == "" {
 		env = "dev"
 	}
-	// 默认从当前工作目录查找，便于热读取（改 yml/env 后重启即可生效）
 	dir, err := os.Getwd()
 	if err != nil {
 		execPath, _ := os.Executable()
@@ -137,7 +136,6 @@ func (c *ConfigManager) loadYAML(path string) error {
 func (c *ConfigManager) loadPostgresEnv() error {
 	envPath := c.getPostgresEnvPath()
 	if _, err := os.Stat(envPath); os.IsNotExist(err) {
-		// env 文件是敏感配置的唯一来源，缺失即报错，避免带着错误的库名/密码启动
 		return fmt.Errorf("环境变量文件不存在: %s (请参考 %s 手动创建)", envPath, filepath.Join(filepath.Dir(envPath), "postgres.env.example"))
 	}
 
@@ -170,7 +168,6 @@ func (c *ConfigManager) loadPostgresEnv() error {
 		c.DBConfig.Password = v
 	}
 
-	// 必填项校验：缺失任一项都直接报错，不带着半成品配置启动
 	missing := make([]string, 0, 5)
 	if c.DBConfig.Host == "" {
 		missing = append(missing, "POSTGRES_HOST")

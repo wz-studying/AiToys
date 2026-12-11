@@ -17,9 +17,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// TestConcurrentHealthRequests 并发健康检查请求全部应成功。
-//
-// 覆盖 Gin 路由与中间件的并发安全性。
 func TestConcurrentHealthRequests(t *testing.T) {
 	te := newTestApp(t)
 
@@ -83,10 +80,6 @@ func TestConcurrentPointsReads(t *testing.T) {
 	}
 }
 
-// TestConcurrentUserRegistration 并发注册同一用户名。
-//
-// sqlmock 是串行队列模型，这里主要验证 handler 层在并发下不 panic，
-// 且错误响应结构始终合法。
 func TestConcurrentUserRegistration(t *testing.T) {
 	te := newTestApp(t)
 

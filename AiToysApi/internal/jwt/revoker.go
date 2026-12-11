@@ -5,16 +5,6 @@ import (
 	"time"
 )
 
-// Revoker 令牌吊销器（黑名单）。
-//
-// JWT 是无状态的 —— 服务端无法主动让一个已签发的令牌失效。
-// 本实现通过维护一份「已吊销 jti + 过期时间」的黑名单解决：
-//   - 吊销时记录 jti 及其原本的过期时间
-//   - 校验令牌时先查黑名单，命中即拒绝
-//   - 定期清理已过期条目，避免黑名单无限增长
-//
-// 内存实现适用于单实例部署。多实例部署应把黑名单换成 Redis 等共享存储
-// （Store 接口已为此预留）。
 type Revoker struct {
 	mu     sync.RWMutex
 	store  map[string]time.Time // jti → 过期时间
@@ -28,12 +18,6 @@ func NewRevoker() *Revoker {
 	}
 }
 
-// Revoke 吊销一个令牌。
-//
-// tokenID 为令牌的 jti；expiresAt 为令牌自身的过期时间
-// （黑名单条目保留到令牌自然过期即可，之后清理无意义）。
-//
-// 若 jti 为空则不做任何事（无法吊销没有唯一标识的令牌）。
 func (r *Revoker) Revoke(tokenID string, expiresAt time.Time) {
 	if tokenID == "" {
 		return
@@ -105,9 +89,6 @@ func (r *Revoker) Len() int {
 	return len(r.store)
 }
 
-// Close 清空黑名单并停止接受新的吊销请求。
-//
-// 用于服务优雅退出时释放内存。
 func (r *Revoker) Close() {
 	r.mu.Lock()
 	defer r.mu.Unlock()

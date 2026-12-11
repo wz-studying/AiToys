@@ -7,10 +7,13 @@ import (
 
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
+
+	"gorm.io/gorm"
 )
 
 // HabitRecordService 打卡记录业务逻辑
 type HabitRecordService struct {
+	db         *gorm.DB
 	recordRepo *repository.HabitRecordRepository
 	taskRepo   *repository.HabitTaskRepository
 	pointsRepo *repository.ChildPointsRepository
@@ -19,12 +22,14 @@ type HabitRecordService struct {
 
 // NewHabitRecordService 创建打卡记录Service实例
 func NewHabitRecordService(
+	db *gorm.DB,
 	recordRepo *repository.HabitRecordRepository,
 	taskRepo *repository.HabitTaskRepository,
 	pointsRepo *repository.ChildPointsRepository,
 	transRepo *repository.PointsTransactionRepository,
 ) *HabitRecordService {
 	return &HabitRecordService{
+		db:         db,
 		recordRepo: recordRepo,
 		taskRepo:   taskRepo,
 		pointsRepo: pointsRepo,
@@ -43,7 +48,7 @@ func (s *HabitRecordService) CheckIn(ctx context.Context, req *HabitCheckInReq) 
 
 	task, err := s.taskRepo.GetByID(ctx, req.TaskID)
 	if err != nil {
-		return nil, errors.New("任务不存在")
+		return nil, ErrNotFound
 	}
 	if task.Status != entity.HabitTaskStatusNormal {
 		return nil, errors.New("任务未启用，无法打卡")
@@ -52,30 +57,45 @@ func (s *HabitRecordService) CheckIn(ctx context.Context, req *HabitCheckInReq) 
 	now := time.Now()
 	existing, _ := s.recordRepo.GetByTaskIDAndDate(ctx, req.TaskID, now)
 	if existing != nil && existing.IsFinish {
-		return nil, errors.New("今日已打卡")
+		return nil, ErrAlreadyCheckedIn
 	}
 
-	if existing == nil {
-		existing = &entity.HabitRecordDOEntity{
-			TaskID:       req.TaskID,
-			CompleteDate: now,
-			IsFinish:     true,
-			FinishTime:   &now,
-		}
-		existing.CreatedBy = &req.OperatorID
-		if err := s.recordRepo.Create(ctx, existing); err != nil {
-			return nil, err
-		}
-	} else {
-		if err := s.recordRepo.Finish(ctx, existing.ID, &req.OperatorID); err != nil {
-			return nil, err
-		}
-		existing.IsFinish = true
-		existing.FinishTime = &now
-	}
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		recordRepo := s.recordRepo.WithTx(tx)
+		pointsRepo := s.pointsRepo.WithTx(tx)
+		transRepo := s.transRepo.WithTx(tx)
 
-	if task.RewardPoints > 0 {
-		_ = s.pointsRepo.AddPoints(ctx, task.ChildID, task.RewardPoints, &req.OperatorID)
+		if existing == nil {
+			existing = &entity.HabitRecordDOEntity{
+				TaskID:       req.TaskID,
+				CompleteDate: now,
+				IsFinish:     true,
+				FinishTime:   &now,
+			}
+			existing.CreatedBy = &req.OperatorID
+			if err := recordRepo.Create(ctx, existing); err != nil {
+				return err
+			}
+		} else {
+			if err := recordRepo.Finish(ctx, existing.ID, &req.OperatorID); err != nil {
+				return err
+			}
+			existing.IsFinish = true
+			existing.FinishTime = &now
+		}
+
+		if task.RewardPoints <= 0 {
+			return nil
+		}
+
+		// 账户可能尚未创建（历史数据），先确保存在再累加。
+		if _, err := pointsRepo.GetOrCreate(ctx, task.ChildID); err != nil {
+			return err
+		}
+		if err := pointsRepo.AddPoints(ctx, task.ChildID, task.RewardPoints, &req.OperatorID); err != nil {
+			return err
+		}
+
 		trans := &entity.PointsTransactionDOEntity{
 			ChildID: task.ChildID,
 			Amount:  task.RewardPoints,
@@ -84,7 +104,10 @@ func (s *HabitRecordService) CheckIn(ctx context.Context, req *HabitCheckInReq) 
 			Remark:  stringPtr("任务奖励：" + task.TaskName),
 		}
 		trans.CreatedBy = &req.OperatorID
-		_ = s.transRepo.Create(ctx, trans)
+		return transRepo.Create(ctx, trans)
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return existing, nil

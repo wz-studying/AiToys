@@ -35,10 +35,26 @@ func (h *DeviceHandler) RegisterDevice(c *gin.Context) {
 	Success(c, device)
 }
 
+func (h *DeviceHandler) requireDeviceOwner(c *gin.Context, deviceID int64) bool {
+	device, err := h.deviceSvc.GetDevice(c.Request.Context(), deviceID)
+	if err != nil {
+		Fail(c, 50004, "设备不存在")
+		return false
+	}
+	if device.UserID == nil {
+		Fail(c, 50004, "设备不存在")
+		return false
+	}
+	return requireOwner(c, *device.UserID)
+}
+
 // GetDevice 获取设备
 func (h *DeviceHandler) GetDevice(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
+		return
+	}
+	if !h.requireDeviceOwner(c, id) {
 		return
 	}
 
@@ -74,6 +90,9 @@ func (h *DeviceHandler) UpdateDevice(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !h.requireDeviceOwner(c, id) {
+		return
+	}
 
 	var req service.DeviceUpdateReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -106,6 +125,10 @@ func (h *DeviceHandler) BindDevice(c *gin.Context) {
 		Fail(c, 40001, "参数错误: "+err.Error())
 		return
 	}
+	// 只能把设备绑定到自己名下
+	if !requireSelf(c, req.UserID) {
+		return
+	}
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.BindDevice(c.Request.Context(), id, req.UserID, req.ChildID, operatorID); err != nil {
@@ -122,6 +145,9 @@ func (h *DeviceHandler) UnbindDevice(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !h.requireDeviceOwner(c, id) {
+		return
+	}
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.UnbindDevice(c.Request.Context(), id, operatorID); err != nil {
@@ -136,6 +162,9 @@ func (h *DeviceHandler) UnbindDevice(c *gin.Context) {
 func (h *DeviceHandler) DeleteDevice(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
+		return
+	}
+	if !h.requireDeviceOwner(c, id) {
 		return
 	}
 
@@ -181,6 +210,9 @@ func (h *DeviceHandler) GetUserDevices(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !requireSelf(c, userID) {
+		return
+	}
 
 	devices, err := h.deviceSvc.GetUserDevices(c.Request.Context(), userID)
 	if err != nil {
@@ -195,6 +227,9 @@ func (h *DeviceHandler) GetUserDevices(c *gin.Context) {
 func (h *DeviceHandler) UpdateMode(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
+		return
+	}
+	if !h.requireDeviceOwner(c, id) {
 		return
 	}
 
@@ -219,6 +254,9 @@ func (h *DeviceHandler) UpdateMode(c *gin.Context) {
 func (h *DeviceHandler) UpdateVisionSettings(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
+		return
+	}
+	if !h.requireDeviceOwner(c, id) {
 		return
 	}
 

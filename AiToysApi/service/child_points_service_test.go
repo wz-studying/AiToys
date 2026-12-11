@@ -20,6 +20,7 @@ func newPointsService(t *testing.T) (*service.ChildPointsService, *testutil.Mock
 	t.Helper()
 	mock := testutil.NewMockDB(t)
 	return service.NewChildPointsService(
+		mock.GORM,
 		repository.NewChildPointsRepository(mock.GORM),
 		repository.NewPointsTransactionRepository(mock.GORM),
 	), mock
@@ -30,6 +31,7 @@ func newPointsServiceB(t testing.TB) (*service.ChildPointsService, *testutil.Moc
 	t.Helper()
 	mock := testutil.NewMockDB(t)
 	return service.NewChildPointsService(
+		mock.GORM,
 		repository.NewChildPointsRepository(mock.GORM),
 		repository.NewPointsTransactionRepository(mock.GORM),
 	), mock
@@ -47,6 +49,7 @@ func newRecordServiceB(t testing.TB) (*service.HabitRecordService, *testutil.Moc
 	t.Helper()
 	mock := testutil.NewMockDB(t)
 	return service.NewHabitRecordService(
+		mock.GORM,
 		repository.NewHabitRecordRepository(mock.GORM),
 		repository.NewHabitTaskRepository(mock.GORM),
 		repository.NewChildPointsRepository(mock.GORM),
@@ -173,6 +176,8 @@ func TestAddPointsEmptyType(t *testing.T) {
 func TestAddPointsSuccess(t *testing.T) {
 	svc, mock := newPointsService(t)
 
+	// 同一事务：余额变更与流水写入一起提交
+	mock.SQL.ExpectBegin()
 	// GetOrCreate -> 已存在
 	mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
@@ -184,6 +189,7 @@ func TestAddPointsSuccess(t *testing.T) {
 	mock.ExpectQueryLoose(`INSERT INTO "points_transaction"`).
 		WillReturnRows(testutil.Rows([]string{"id", "created_at", "updated_at"},
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
+	mock.SQL.ExpectCommit()
 
 	err := svc.AddPoints(context.Background(), &service.PointsAddReq{
 		ChildID:    100,
@@ -201,9 +207,14 @@ func TestAddPointsSuccess(t *testing.T) {
 func TestUsePointsInsufficient(t *testing.T) {
 	svc, mock := newPointsService(t)
 
+	mock.SQL.ExpectBegin()
 	mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
 			pointsRow(1, 100, 100, 80)))
+	// 条件更新未命中任何行 → 可用积分不足
+	mock.ExpectExecLoose(`UPDATE "child_points"`).
+		WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.SQL.ExpectRollback()
 
 	err := svc.UsePoints(context.Background(), &service.PointsUseReq{
 		ChildID: 100,
@@ -222,8 +233,10 @@ func TestUsePointsInsufficient(t *testing.T) {
 func TestUsePointsAccountNotFound(t *testing.T) {
 	svc, mock := newPointsService(t)
 
+	mock.SQL.ExpectBegin()
 	mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns))
+	mock.SQL.ExpectRollback()
 
 	err := svc.UsePoints(context.Background(), &service.PointsUseReq{
 		ChildID: 100,
@@ -242,6 +255,7 @@ func TestUsePointsAccountNotFound(t *testing.T) {
 func TestUsePointsSuccess(t *testing.T) {
 	svc, mock := newPointsService(t)
 
+	mock.SQL.ExpectBegin()
 	mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
 			pointsRow(1, 100, 500, 0)))
@@ -250,6 +264,7 @@ func TestUsePointsSuccess(t *testing.T) {
 	mock.ExpectQueryLoose(`INSERT INTO "points_transaction"`).
 		WillReturnRows(testutil.Rows([]string{"id", "created_at", "updated_at"},
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
+	mock.SQL.ExpectCommit()
 
 	err := svc.UsePoints(context.Background(), &service.PointsUseReq{
 		ChildID:    100,
@@ -266,6 +281,7 @@ func TestUsePointsSuccess(t *testing.T) {
 func TestRedeemSuccess(t *testing.T) {
 	svc, mock := newPointsService(t)
 
+	mock.SQL.ExpectBegin()
 	mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
 			pointsRow(1, 100, 500, 100)))
@@ -274,6 +290,7 @@ func TestRedeemSuccess(t *testing.T) {
 	mock.ExpectQueryLoose(`INSERT INTO "points_transaction"`).
 		WillReturnRows(testutil.Rows([]string{"id", "created_at", "updated_at"},
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
+	mock.SQL.ExpectCommit()
 
 	remaining, err := svc.Redeem(context.Background(), 100, 200, "兑换冰淇淋")
 	if err != nil {
@@ -290,9 +307,11 @@ func TestRedeemSuccess(t *testing.T) {
 func TestRedeemInsufficient(t *testing.T) {
 	svc, mock := newPointsService(t)
 
+	mock.SQL.ExpectBegin()
 	mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
 			pointsRow(1, 100, 100, 0)))
+	mock.SQL.ExpectRollback()
 
 	_, err := svc.Redeem(context.Background(), 100, 500, "")
 	if err == nil {

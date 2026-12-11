@@ -143,7 +143,6 @@ func (s *DeviceService) UpdateOnlineStatus(ctx context.Context, deviceID int64, 
 		return err
 	}
 
-	// 仅在状态真正变化（从在线→离线，或从离线→在线）时推送
 	if prevOnline != isOnline && device.UserID != nil {
 		payload := map[string]interface{}{
 			"deviceId":   deviceID,

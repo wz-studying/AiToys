@@ -26,9 +26,6 @@ const (
 	TokenTypeRefresh TokenType = "refresh"
 )
 
-// Claims 令牌载荷。
-//
-// 嵌入上游库的 RegisteredClaims 以复用 exp/iat/jti 等标准字段的校验逻辑。
 type Claims struct {
 	gojwt.RegisteredClaims
 
@@ -36,9 +33,6 @@ type Claims struct {
 	Type TokenType `json:"typ,omitempty"`
 }
 
-// UserID 从载荷提取用户 ID。
-//
-// Subject 由本包签发时保证是纯数字，解析失败返回 0。
 func (c *Claims) UserID() int64 {
 	if c.Subject == "" {
 		return 0
@@ -50,7 +44,6 @@ func (c *Claims) UserID() int64 {
 	return id
 }
 
-// TokenType 返回令牌类型（空字符串表示未标注，按访问令牌处理）。
 func (c *Claims) TokenType() TokenType {
 	if c.Type == "" {
 		return TokenTypeAccess
@@ -86,9 +79,6 @@ func (m *TokenManager) GeneratePair(userID int64) (access, refresh string, err e
 	return access, refresh, nil
 }
 
-// ParseAccess 校验并解析访问令牌。
-//
-// 若传入的是刷新令牌则返回 ErrNotAccessToken。
 func (m *TokenManager) ParseAccess(token string) (*Claims, error) {
 	claims, err := m.Parse(token)
 	if err != nil {
@@ -100,9 +90,6 @@ func (m *TokenManager) ParseAccess(token string) (*Claims, error) {
 	return claims, nil
 }
 
-// ParseRefresh 校验并解析刷新令牌。
-//
-// 若传入的是访问令牌则返回 ErrNotRefreshToken。
 func (m *TokenManager) ParseRefresh(token string) (*Claims, error) {
 	claims, err := m.Parse(token)
 	if err != nil {

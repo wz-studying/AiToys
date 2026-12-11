@@ -9,11 +9,13 @@ import (
 // HabitRecordHandler 打卡记录HTTP处理器
 type HabitRecordHandler struct {
 	recordSvc *service.HabitRecordService
+	taskSvc   *service.HabitTaskService
+	childSvc  *service.ChildInfoService
 }
 
 // NewHabitRecordHandler 创建打卡Handler
-func NewHabitRecordHandler(recordSvc *service.HabitRecordService) *HabitRecordHandler {
-	return &HabitRecordHandler{recordSvc: recordSvc}
+func NewHabitRecordHandler(recordSvc *service.HabitRecordService, taskSvc *service.HabitTaskService, childSvc *service.ChildInfoService) *HabitRecordHandler {
+	return &HabitRecordHandler{recordSvc: recordSvc, taskSvc: taskSvc, childSvc: childSvc}
 }
 
 // CheckIn 打卡
@@ -25,9 +27,23 @@ func (h *HabitRecordHandler) CheckIn(c *gin.Context) {
 	}
 	req.OperatorID = GetOperatorID(c)
 
+	// 任务必须属于当前用户名下的儿童
+	task, err := h.taskSvc.GetTask(c.Request.Context(), req.TaskID)
+	if err != nil {
+		Fail(c, 50004, "任务不存在")
+		return
+	}
+	child, err := h.childSvc.GetChild(c.Request.Context(), task.ChildID)
+	if err != nil || !requireOwner(c, child.UserID) {
+		if err != nil {
+			Fail(c, 50004, "任务不存在")
+		}
+		return
+	}
+
 	record, err := h.recordSvc.CheckIn(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

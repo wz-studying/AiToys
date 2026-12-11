@@ -25,7 +25,6 @@ func (r *UserRepository) Create(ctx context.Context, user *entity.UserDOEntity) 
 	user.CreatedAt = now
 	user.UpdatedAt = now
 
-	// 兼容老库 email 字段被设置为 NOT NULL 的情况：email 为空时不写入该列
 	if user.Email != nil && *user.Email == "" {
 		user.Email = nil
 	}

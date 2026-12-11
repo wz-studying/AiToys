@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"database/sql/driver"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -27,6 +28,7 @@ func newRecordService(t *testing.T) (*service.HabitRecordService, *testutil.Mock
 	t.Helper()
 	mock := testutil.NewMockDB(t)
 	return service.NewHabitRecordService(
+		mock.GORM,
 		repository.NewHabitRecordRepository(mock.GORM),
 		repository.NewHabitTaskRepository(mock.GORM),
 		repository.NewChildPointsRepository(mock.GORM),
@@ -415,8 +417,8 @@ func TestCheckInTaskNotFound(t *testing.T) {
 	if err == nil {
 		t.Fatal("任务不存在应返回错误")
 	}
-	if !strings.Contains(err.Error(), "任务不存在") {
-		t.Fatalf("错误信息不匹配: %v", err)
+	if !errors.Is(err, service.ErrNotFound) {
+		t.Fatalf("错误类型不匹配: %v", err)
 	}
 	mock.AssertExpectations()
 }
@@ -477,10 +479,16 @@ func TestCheckInSuccess(t *testing.T) {
 	// 无今日记录
 	mock.ExpectQueryLoose(`SELECT \* FROM "habit_record" WHERE task_id`).
 		WillReturnRows(testutil.Rows(testutil.RecordColumns))
+	// 打卡与奖励同事务
+	mock.SQL.ExpectBegin()
 	// 创建打卡记录
 	mock.ExpectQueryLoose(`INSERT INTO "habit_record"`).
 		WillReturnRows(testutil.Rows([]string{"id", "created_at", "updated_at"},
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
+	// 确保积分账户存在
+	mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
+		WillReturnRows(testutil.Rows(testutil.PointsColumns,
+			pointsRow(1, 100, 500, 0)))
 	// 发放奖励积分
 	mock.ExpectExecLoose(`UPDATE "child_points"`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -488,6 +496,7 @@ func TestCheckInSuccess(t *testing.T) {
 	mock.ExpectQueryLoose(`INSERT INTO "points_transaction"`).
 		WillReturnRows(testutil.Rows([]string{"id", "created_at", "updated_at"},
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
+	mock.SQL.ExpectCommit()
 
 	record, err := svc.CheckIn(context.Background(), &service.HabitCheckInReq{
 		TaskID:     1,
@@ -514,9 +523,11 @@ func TestCheckInSuccessNoReward(t *testing.T) {
 			taskRow(1, 100, "刷牙", entity.HabitTaskStatusNormal, 0)))
 	mock.ExpectQueryLoose(`SELECT \* FROM "habit_record" WHERE task_id`).
 		WillReturnRows(testutil.Rows(testutil.RecordColumns))
+	mock.SQL.ExpectBegin()
 	mock.ExpectQueryLoose(`INSERT INTO "habit_record"`).
 		WillReturnRows(testutil.Rows([]string{"id", "created_at", "updated_at"},
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
+	mock.SQL.ExpectCommit()
 
 	_, err := svc.CheckIn(context.Background(), &service.HabitCheckInReq{
 		TaskID:     1,

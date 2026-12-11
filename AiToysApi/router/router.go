@@ -1,12 +1,3 @@
-// Package router 集中注册 AiToysApi 的全部 HTTP 路由。
-//
-// 设计目标：
-//   - 全项目**唯一**的路由表。历史上 main.go 内联版、router/router.go、
-//     handler/router.go、internal/testutil 四处各有一份，路径形态互相冲突
-//     （如 /points/child/:childId vs /children/:childId/points），极易不同步。
-//   - 通过 Dependencies 注入依赖，main.go 与测试使用同一套注册逻辑，
-//     保证接口测试覆盖的就是生产路由。
-//   - 敏感路由通过 RequireAuth 强制鉴权；公开路由显式列出。
 package router
 
 import (
@@ -44,14 +35,6 @@ type Dependencies struct {
 	Tokens *jwt.TokenManager
 }
 
-// RegisterAll 注册全部 API 路由到指定分组。
-//
-// 公开路由（不鉴权）：
-//   - POST /users/register、POST /users/login
-//   - GET  /points/products、GET /encouragement-phrases/random、GET /sunrise-sunset
-//   - GET  /sync、GET /sync/poll（设备端实时通道）
-//
-// 其余全部路由要求携带有效 Bearer 令牌。
 func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	auth := d.authMiddleware()
 
@@ -85,6 +68,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	child.Use(auth)
 	{
 		childHandler := handler.NewChildInfoHandler(d.Child)
+		childOwner := handler.ChildOwner(d.Child)
 		child.POST("", childHandler.CreateChild)
 		child.GET("/:id", childHandler.GetChild)
 		child.PUT("/:id", childHandler.UpdateChild)
@@ -92,7 +76,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 		child.GET("", childHandler.ListChildren)
 		child.GET("/user/:id", childHandler.GetUserChildren)
 		child.GET("/current/daily-stats", handler.NewDailyStatsHandler(d.Points, d.Emotion, d.Record).GetDailyStats)
-		child.GET("/:id/weekly-stats", handler.NewWeeklyStatsHandler(d.Record, d.TaskRepo, d.Points).GetWeeklyStats)
+		child.GET("/:id/weekly-stats", childOwner, handler.NewWeeklyStatsHandler(d.Record, d.TaskRepo, d.Points).GetWeeklyStats)
 	}
 
 	// ---------- 设备 ----------
@@ -148,15 +132,16 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	task.Use(auth)
 	{
 		taskHandler := handler.NewHabitTaskHandler(d.Task)
+		taskOwner := handler.TaskOwner(d.Task, d.Child)
 		task.POST("", taskHandler.CreateTask)
-		task.GET("/:id", taskHandler.GetTask)
-		task.PUT("/:id", taskHandler.UpdateTask)
-		task.POST("/:id/pause", taskHandler.PauseTask)
-		task.POST("/:id/resume", taskHandler.ResumeTask)
-		task.DELETE("/:id", taskHandler.DeleteTask)
+		task.GET("/:id", taskOwner, taskHandler.GetTask)
+		task.PUT("/:id", taskOwner, taskHandler.UpdateTask)
+		task.POST("/:id/pause", taskOwner, taskHandler.PauseTask)
+		task.POST("/:id/resume", taskOwner, taskHandler.ResumeTask)
+		task.DELETE("/:id", taskOwner, taskHandler.DeleteTask)
 		task.POST("/sort", taskHandler.SortTasks)
 		task.GET("", taskHandler.ListTasks)
-		task.GET("/child/:childId/active", taskHandler.GetActiveTasks)
+		task.GET("/child/:childId/active", handler.ChildOwner(d.Child), taskHandler.GetActiveTasks)
 	}
 
 	// ---------- 习惯提醒 ----------
@@ -170,12 +155,13 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	record := api.Group("/records")
 	record.Use(auth)
 	{
-		recordHandler := handler.NewHabitRecordHandler(d.Record)
+		recordHandler := handler.NewHabitRecordHandler(d.Record, d.Task, d.Child)
+		taskOwner := handler.TaskOwner(d.Task, d.Child)
 		record.POST("/check-in", recordHandler.CheckIn)
 		record.GET("/:id", recordHandler.GetRecord)
 		record.PUT("/:id", recordHandler.UpdateRecord)
 		record.DELETE("/:id", recordHandler.DeleteRecord)
-		record.GET("/task/:taskId", recordHandler.GetTaskRecords)
+		record.GET("/task/:taskId", taskOwner, recordHandler.GetTaskRecords)
 		record.GET("/today-summary", recordHandler.GetTodaySummary)
 		record.GET("/calendar/:year/:month", recordHandler.GetMonthCalendar)
 	}
@@ -196,7 +182,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 
 	// 儿童维度的积分路由
 	childPoints := api.Group("/children/:id/points")
-	childPoints.Use(auth)
+	childPoints.Use(auth, handler.ChildOwner(d.Child))
 	{
 		childPoints.GET("", pointsHandler.GetPoints)
 		childPoints.GET("/trend", pointsHandler.GetTrend)
@@ -208,6 +194,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	alert := api.Group("/alerts")
 	alert.Use(auth)
 	{
+		alertChildOwner := handler.ChildOwner(d.Child)
 		alertHandler := handler.NewChildAlertHandler(d.Alert)
 		alert.POST("", alertHandler.CreateAlert)
 		alert.GET("/:id", alertHandler.GetAlert)
@@ -216,9 +203,9 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 		alert.POST("/:id/handle", alertHandler.MarkAsHandled)
 		alert.DELETE("/:id", alertHandler.DeleteAlert)
 		alert.GET("", alertHandler.ListAlerts)
-		alert.GET("/child/:childId", alertHandler.GetChildAlerts)
-		alert.GET("/child/:childId/unread", alertHandler.GetUnreadAlerts)
-		alert.GET("/child/:childId/unread/count", alertHandler.CountUnreadAlerts)
+		alert.GET("/child/:childId", alertChildOwner, alertHandler.GetChildAlerts)
+		alert.GET("/child/:childId/unread", alertChildOwner, alertHandler.GetUnreadAlerts)
+		alert.GET("/child/:childId/unread/count", alertChildOwner, alertHandler.CountUnreadAlerts)
 	}
 
 	// ---------- 情绪日记 ----------
@@ -231,7 +218,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	}
 
 	childEmotion := api.Group("/children/:id/emotions")
-	childEmotion.Use(auth)
+	childEmotion.Use(auth, handler.ChildOwner(d.Child))
 	{
 		childEmotion.GET("/today", emotionHandler.GetTodayEmotion)
 		childEmotion.GET("/latest", emotionHandler.GetLatestEmotion)
@@ -244,11 +231,12 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	achievement.Use(auth)
 	{
 		achievementHandler := handler.NewAchievementHandler(d.Achievement)
+		achievementChildOwner := handler.ChildOwner(d.Child)
 		achievement.GET("", achievementHandler.GetAllAchievements)
-		achievement.GET("/child/:childId", achievementHandler.GetChildAchievements)
-		achievement.GET("/child/:childId/unviewed", achievementHandler.GetUnviewedAchievements)
+		achievement.GET("/child/:childId", achievementChildOwner, achievementHandler.GetChildAchievements)
+		achievement.GET("/child/:childId/unviewed", achievementChildOwner, achievementHandler.GetUnviewedAchievements)
 		achievement.POST("/:id/viewed", achievementHandler.MarkViewed)
-		achievement.GET("/child/:childId/unviewed/count", achievementHandler.CountUnviewed)
+		achievement.GET("/child/:childId/unviewed/count", achievementChildOwner, achievementHandler.CountUnviewed)
 	}
 
 	// ---------- 激励语（公开） ----------
@@ -265,7 +253,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	}
 
 	// ---------- 同步（设备端实时通道，公开） ----------
-	syncHandler := handler.NewSyncHandler()
+	syncHandler := handler.NewSyncHandler(d.Tokens)
 	api.GET("/sync", syncHandler.ServeWs)
 	api.GET("/sync/poll", syncHandler.ServeWsHTTP)
 }
@@ -277,9 +265,6 @@ func RegisterHealth(r *gin.Engine) {
 	})
 }
 
-// authMiddleware 返回强制鉴权中间件。
-//
-// Tokens 为 nil 时返回空处理器（不鉴权），供测试或本地调试使用。
 func (d *Dependencies) authMiddleware() gin.HandlerFunc {
 	if d.Tokens == nil {
 		return func(c *gin.Context) { c.Next() }

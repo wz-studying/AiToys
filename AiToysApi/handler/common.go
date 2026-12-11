@@ -1,9 +1,12 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
+	"strconv"
 
 	"aitoys/aitoysapi/middleware"
+	"aitoys/aitoysapi/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -32,9 +35,6 @@ func Fail(c *gin.Context, code int, message string) {
 	})
 }
 
-// GetOperatorID 从上下文获取操作人ID
-//
-// 键名由 middleware.ContextUserIDKey 定义（middleware.OperatorIdentity 写入）。
 func GetOperatorID(c *gin.Context) int64 {
 	if uid, exists := c.Get(middleware.ContextUserIDKey); exists {
 		if id, ok := uid.(int64); ok {
@@ -69,4 +69,42 @@ func scanInt64(s string, dst *int64) (int, error) {
 type ListResp struct {
 	List  interface{} `json:"list"`
 	Total int64       `json:"total"`
+}
+
+func requireOwner(c *gin.Context, ownerID int64) bool {
+	operatorID := GetOperatorID(c)
+	if operatorID <= 0 || ownerID != operatorID {
+		Fail(c, 50004, "资源不存在")
+		return false
+	}
+	return true
+}
+
+// requireSelf 校验路径中的用户 ID 是当前登录用户本人。
+func requireSelf(c *gin.Context, userID int64) bool {
+	return requireOwner(c, userID)
+}
+
+// parsePathID 解析路径参数中的 int64 ID。
+func parsePathID(c *gin.Context, name string) (int64, bool) {
+	raw := c.Param(name)
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || id <= 0 {
+		Fail(c, 40001, "ID格式错误")
+		return 0, false
+	}
+	return id, true
+}
+
+func failService(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, service.ErrNotFound),
+		errors.Is(err, service.ErrPointsAccountNotFound):
+		Fail(c, 50004, err.Error())
+	case errors.Is(err, service.ErrInsufficientPoints),
+		errors.Is(err, service.ErrAlreadyCheckedIn):
+		Fail(c, 50003, err.Error())
+	default:
+		Fail(c, 50001, err.Error())
+	}
 }

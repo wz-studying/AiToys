@@ -18,13 +18,6 @@ func NewAgreementService(agreementRepo *repository.AgreementRepository) *Agreeme
 	return &AgreementService{agreementRepo: agreementRepo}
 }
 
-// AgreementItem 协议项响应
-//
-// 字段含义：
-//  - version: 协议版本号
-//  - title: 协议标题（如"用户协议"）
-//  - content: 协议正文（纯文本，保留换行）
-//  - effective_at: 协议生效时间（RFC3339 格式，UTC 时区）
 type AgreementItem struct {
 	Version     string `json:"version"`
 	Title       string `json:"title"`

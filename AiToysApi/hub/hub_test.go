@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// newTestHub 创建一个独立的 Hub 实例（避免依赖全局单例的测试间干扰）。
 func newTestHub() *Hub {
 	return &Hub{sessions: make(map[int64]*wsSession)}
 }
@@ -29,10 +28,6 @@ func TestHubBroadcastOfflineUser(t *testing.T) {
 	}
 }
 
-// TestHubRegisterAndBroadcast 注册连接后广播应成功投递。
-//
-// 注意：Hub 的 send channel 是无缓冲的，Broadcast 采用 select+default 非阻塞投递，
-// 因此只有在已有接收方就绪时消息才会真正送达。测试需先启动读取方。
 func TestHubRegisterAndBroadcast(t *testing.T) {
 	h := newTestHub()
 

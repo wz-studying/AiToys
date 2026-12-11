@@ -3,21 +3,26 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
+
+	"gorm.io/gorm"
 )
 
 // ChildPointsService 儿童积分业务逻辑
 type ChildPointsService struct {
+	db         *gorm.DB
 	pointsRepo *repository.ChildPointsRepository
 	transRepo  *repository.PointsTransactionRepository
 }
 
 // NewChildPointsService 创建积分Service实例
-func NewChildPointsService(pointsRepo *repository.ChildPointsRepository, transRepo *repository.PointsTransactionRepository) *ChildPointsService {
+func NewChildPointsService(db *gorm.DB, pointsRepo *repository.ChildPointsRepository, transRepo *repository.PointsTransactionRepository) *ChildPointsService {
 	return &ChildPointsService{
+		db:         db,
 		pointsRepo: pointsRepo,
 		transRepo:  transRepo,
 	}
@@ -28,7 +33,8 @@ func (s *ChildPointsService) GetPoints(ctx context.Context, childID int64) (*ent
 	return s.pointsRepo.GetOrCreate(ctx, childID)
 }
 
-// AddPoints 增加积分
+// AddPoints 增加积分。
+// 余额变更与流水写入在同一事务，任一失败整体回滚。
 func (s *ChildPointsService) AddPoints(ctx context.Context, req *PointsAddReq) error {
 	if req.ChildID <= 0 {
 		return errors.New("儿童ID不能为空")
@@ -40,27 +46,31 @@ func (s *ChildPointsService) AddPoints(ctx context.Context, req *PointsAddReq) e
 		return errors.New("变动类型不能为空")
 	}
 
-	if _, err := s.pointsRepo.GetOrCreate(ctx, req.ChildID); err != nil {
-		return err
-	}
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		pointsRepo := s.pointsRepo.WithTx(tx)
+		transRepo := s.transRepo.WithTx(tx)
 
-	if err := s.pointsRepo.AddPoints(ctx, req.ChildID, req.Amount, &req.OperatorID); err != nil {
-		return err
-	}
+		if _, err := pointsRepo.GetOrCreate(ctx, req.ChildID); err != nil {
+			return err
+		}
+		if err := pointsRepo.AddPoints(ctx, req.ChildID, req.Amount, &req.OperatorID); err != nil {
+			return err
+		}
 
-	trans := &entity.PointsTransactionDOEntity{
-		ChildID: req.ChildID,
-		Amount:  req.Amount,
-		Type:    req.Type,
-		RefID:   req.RefID,
-		Remark:  req.Remark,
-	}
-	trans.CreatedBy = &req.OperatorID
-
-	return s.transRepo.Create(ctx, trans)
+		trans := &entity.PointsTransactionDOEntity{
+			ChildID: req.ChildID,
+			Amount:  req.Amount,
+			Type:    req.Type,
+			RefID:   req.RefID,
+			Remark:  req.Remark,
+		}
+		trans.CreatedBy = &req.OperatorID
+		return transRepo.Create(ctx, trans)
+	})
 }
 
-// UsePoints 使用积分
+// UsePoints 使用积分。
+// 条件更新防超扣，余额变更与流水在同一事务。
 func (s *ChildPointsService) UsePoints(ctx context.Context, req *PointsUseReq) error {
 	if req.ChildID <= 0 {
 		return errors.New("儿童ID不能为空")
@@ -69,30 +79,27 @@ func (s *ChildPointsService) UsePoints(ctx context.Context, req *PointsUseReq) e
 		return errors.New("使用积分必须大于0")
 	}
 
-	points, err := s.pointsRepo.GetByChildID(ctx, req.ChildID)
-	if err != nil {
-		return errors.New("积分账户不存在")
-	}
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		pointsRepo := s.pointsRepo.WithTx(tx)
+		transRepo := s.transRepo.WithTx(tx)
 
-	available := points.TotalPoints - points.UsedPoints
-	if available < req.Amount {
-		return errors.New("可用积分不足")
-	}
+		if _, err := pointsRepo.GetByChildID(ctx, req.ChildID); err != nil {
+			return repository.ErrPointsAccountNotFound
+		}
+		if err := pointsRepo.UsePoints(ctx, req.ChildID, req.Amount, &req.OperatorID); err != nil {
+			return err
+		}
 
-	if err := s.pointsRepo.UsePoints(ctx, req.ChildID, req.Amount, &req.OperatorID); err != nil {
-		return err
-	}
-
-	trans := &entity.PointsTransactionDOEntity{
-		ChildID: req.ChildID,
-		Amount:  -req.Amount,
-		Type:    entity.PointsTypeRedeem,
-		RefID:   req.RefID,
-		Remark:  req.Remark,
-	}
-	trans.CreatedBy = &req.OperatorID
-
-	return s.transRepo.Create(ctx, trans)
+		trans := &entity.PointsTransactionDOEntity{
+			ChildID: req.ChildID,
+			Amount:  -req.Amount,
+			Type:    entity.PointsTypeRedeem,
+			RefID:   req.RefID,
+			Remark:  req.Remark,
+		}
+		trans.CreatedBy = &req.OperatorID
+		return transRepo.Create(ctx, trans)
+	})
 }
 
 // GetTransactions 获取积分变动记录（简单版本）
@@ -159,45 +166,58 @@ type PointsTrendPoint struct {
 	Points int    `json:"points"`
 }
 
-// Redeem 兑换商品
+// Redeem 兑换商品。
+// 返回兑换后的剩余可用积分；余额不足或流水写入失败时整体回滚。
 func (s *ChildPointsService) Redeem(ctx context.Context, childID int64, cost int, remark string) (int, error) {
 	if cost <= 0 {
 		return 0, errors.New("兑换积分必须大于0")
 	}
 
-	points, err := s.pointsRepo.GetByChildID(ctx, childID)
+	var remaining int
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		pointsRepo := s.pointsRepo.WithTx(tx)
+		transRepo := s.transRepo.WithTx(tx)
+
+		points, err := pointsRepo.GetByChildID(ctx, childID)
+		if err != nil {
+			return repository.ErrPointsAccountNotFound
+		}
+		if points.AvailablePoints() < cost {
+			return repository.ErrInsufficientPoints
+		}
+
+		if err := pointsRepo.UsePoints(ctx, childID, cost, nil); err != nil {
+			return err
+		}
+
+		trans := &entity.PointsTransactionDOEntity{
+			ChildID: childID,
+			Amount:  -cost,
+			Type:    entity.PointsTypeRedeem,
+			Remark:  &remark,
+		}
+		if err := transRepo.Create(ctx, trans); err != nil {
+			return fmt.Errorf("写入积分流水失败: %w", err)
+		}
+
+		remaining = points.AvailablePoints() - cost
+		return nil
+	})
 	if err != nil {
-		return 0, errors.New("积分账户不存在")
-	}
-
-	available := points.TotalPoints - points.UsedPoints
-	if available < cost {
-		return 0, errors.New("可用积分不足")
-	}
-
-	if err := s.pointsRepo.UsePoints(ctx, childID, cost, nil); err != nil {
 		return 0, err
 	}
 
-	trans := &entity.PointsTransactionDOEntity{
-		ChildID: childID,
-		Amount:  -cost,
-		Type:    entity.PointsTypeRedeem,
-		Remark:  &remark,
-	}
-	_ = s.transRepo.Create(ctx, trans)
-
-	return available - cost, nil
+	return remaining, nil
 }
 
 // PointsAddReq 增加积分请求
 type PointsAddReq struct {
-	ChildID    int64                      `json:"childId" binding:"required"`
-	Amount     int                        `json:"amount" binding:"required"`
+	ChildID    int64                       `json:"childId" binding:"required"`
+	Amount     int                         `json:"amount" binding:"required"`
 	Type       entity.PointsTransactionType `json:"type" binding:"required"`
-	RefID      *int64                     `json:"refId"`
-	Remark     *string                    `json:"remark"`
-	OperatorID int64                      `json:"-"`
+	RefID      *int64                      `json:"refId"`
+	Remark     *string                     `json:"remark"`
+	OperatorID int64                       `json:"-"`
 }
 
 // PointsUseReq 使用积分请求

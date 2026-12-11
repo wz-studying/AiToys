@@ -167,12 +167,6 @@ func TestAlertLevelDesc(t *testing.T) {
 	}
 }
 
-// TestIntArrayValue IntArray 应序列化为 PostgreSQL 数组字面量。
-//
-// 注意：当前生产实现按两位补零拼接（'0'+v/10, '0'+v%10），
-// 因此个位数会产出 {01} 这类带前导零的字面量。
-// PostgreSQL 能正常接受，且 Scan 侧可无损还原（见 TestIntArrayRoundTrip），
-// 故此处按现状断言并记录该实现特征。
 func TestIntArrayValue(t *testing.T) {
 	cases := []struct {
 		input    IntArray
@@ -235,9 +229,6 @@ func TestIntArrayScanNil(t *testing.T) {
 	}
 }
 
-// TestIntArrayRoundTrip Value → Scan 往返一致。
-//
-// 覆盖个位数（前导零）与两位数场景，确认补零实现不会造成数据丢失。
 func TestIntArrayRoundTrip(t *testing.T) {
 	cases := []IntArray{
 		{1, 2, 3, 4, 5},

@@ -4,10 +4,13 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
+	"strings"
 	"sync/atomic"
 	"time"
 
 	"aitoys/aitoysapi/hub"
+	"aitoys/aitoysapi/internal/jwt"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -22,21 +25,48 @@ const (
 	wsMaxMsgSize = 4096
 )
 
+// allowedOrigins 从环境变量读取 WS 允许的来源（逗号分隔）。
+// 未配置时只允许同源（无 Origin 头，如原生客户端）。
+func allowedOrigins() map[string]struct{} {
+	raw := os.Getenv("WS_ALLOWED_ORIGINS")
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	set := make(map[string]struct{})
+	for _, o := range strings.Split(raw, ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			set[o] = struct{}{}
+		}
+	}
+	return set
+}
+
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
 	CheckOrigin: func(r *http.Request) bool {
-		// 开发环境允许任意 origin；生产环境建议限制
-		return true
+		origin := r.Header.Get("Origin")
+		if origin == "" {
+			return true
+		}
+		allowed := allowedOrigins()
+		if allowed == nil {
+			return false
+		}
+		_, ok := allowed[origin]
+		return ok
 	},
 }
 
 // SyncHandler WebSocket 同步事件处理器
-type SyncHandler struct{}
+type SyncHandler struct {
+	// tokens 为 nil 时不鉴权（仅测试场景）。
+	tokens *jwt.TokenManager
+}
 
-// NewSyncHandler 创建 SyncHandler
-func NewSyncHandler() *SyncHandler {
-	return &SyncHandler{}
+// NewSyncHandler 创建 SyncHandler。
+func NewSyncHandler(tokens *jwt.TokenManager) *SyncHandler {
+	return &SyncHandler{tokens: tokens}
 }
 
 // incomingMsg 解析客户端发来的 JSON 消息
@@ -45,13 +75,32 @@ type incomingMsg struct {
 	Payload json.RawMessage `json:"payload,omitempty"`
 }
 
-// subscribePayload 客户端订阅消息 payload
-type subscribePayload struct {
-	UserID int64 `json:"userId"`
+// authenticate 从 ?token= 解析用户身份。
+// 未配置令牌管理器时返回 0（测试场景）。
+func (h *SyncHandler) authenticate(c *gin.Context) (int64, bool) {
+	if h.tokens == nil {
+		return 0, true
+	}
+	raw := strings.TrimSpace(c.Query("token"))
+	if raw == "" {
+		return 0, false
+	}
+	claims, err := h.tokens.ParseAccess(raw)
+	if err != nil {
+		return 0, false
+	}
+	return claims.UserID(), true
 }
 
-// ServeWs 将 HTTP 连接升级为 WebSocket，开始读/写 pump
+// ServeWs 将 HTTP 连接升级为 WebSocket，开始读/写 pump。
+// 用户身份在升级前由令牌确定，不接受客户端自报。
 func (h *SyncHandler) ServeWs(c *gin.Context) {
+	userID, ok := h.authenticate(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"code": 40101, "message": "未授权"})
+		return
+	}
+
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		log.Printf("[sync] WebSocket upgrade failed: %v", err)
@@ -61,7 +110,10 @@ func (h *SyncHandler) ServeWs(c *gin.Context) {
 	sess := &wsSession{
 		conn: conn,
 		done: make(chan struct{}),
-		// userID 初始为 0，收到 subscribe 后更新
+	}
+	if userID > 0 {
+		sess.userID.Store(userID)
+		hub.GetHub().Register(userID, conn)
 	}
 
 	go sess.writePump()
@@ -117,19 +169,12 @@ func (s *wsSession) readPump() {
 			s.writePong()
 
 		case "subscribe":
-			// 客户端上报自己的 userId，注册到 Hub
-			var sub subscribePayload
-			if err := json.Unmarshal(msg.Payload, &sub); err != nil {
-				log.Printf("[sync] subscribe payload parse error: %v", err)
+			uid := s.userID.Load()
+			if uid <= 0 {
+				log.Printf("[sync] subscribe without authenticated user")
 				continue
 			}
-			if sub.UserID <= 0 {
-				log.Printf("[sync] invalid userId: %d", sub.UserID)
-				continue
-			}
-			s.userID.Store(sub.UserID)
-			hub.GetHub().Register(sub.UserID, s.conn)
-			log.Printf("[sync] user %d subscribed", sub.UserID)
+			log.Printf("[sync] user %d subscribed", uid)
 
 		default:
 			log.Printf("[sync] unknown msg type: %s", msg.Type)
@@ -149,10 +194,6 @@ func (s *wsSession) writePump() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
-	// attachTicker 用于定期检查是否收到 subscribe（userID 变为非 0）。
-	// 必须用 ticker 唤醒，而不能用 select 的 default 分支：
-	// default 会让 select 立即返回，busy-spin 永远不会真正阻塞在 sendCh 上，
-	// 导致 Hub 的非阻塞发送（无缓冲 channel）几乎总是被丢弃。
 	attachTicker := time.NewTicker(50 * time.Millisecond)
 	defer attachTicker.Stop()
 
@@ -206,6 +247,10 @@ func (s *wsSession) writePong() {
 // ServeWsHTTP HTTP 长轮询降级端点（Web 平台 WS 不可用时的 fallback）
 // 客户端以 ?last=N 传时间戳，服务器阻塞直到有新事件或超时
 func (h *SyncHandler) ServeWsHTTP(c *gin.Context) {
+	if _, ok := h.authenticate(c); !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"code": 40101, "message": "未授权"})
+		return
+	}
 	// 简化实现：立即返回成功，携带当前时间戳
 	// 实际推送由前端轮询 /api/v1/sync/poll 替代
 	c.JSON(http.StatusOK, gin.H{

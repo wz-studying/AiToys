@@ -1,14 +1,3 @@
-// Package testutil 提供 AiToysApi 测试的公共基础设施。
-//
-// 主要能力：
-//   - 基于 go-sqlmock 的 GORM 测试数据库（NewMockDB）
-//   - Gin 测试引擎与路由装配（NewTestEngine / RegisterTestRoutes）
-//   - 常用测试数据构造器（Fixtures）
-//   - 统一的断言辅助（AssertCode / DecodeBody）
-//
-// 设计约束：生产代码的 Repository 均为持有 *gorm.DB 的具体结构体，
-// 未抽接口，因此这里以 sqlmock 在 SQL 层做替身，保证 service / handler
-// 真实走一遍 GORM 查询链路。
 package testutil
 
 import (
@@ -44,9 +33,6 @@ type MockDB struct {
 	t    testing.TB
 }
 
-// NewMockDB 创建一个基于 sqlmock 的 GORM 实例。
-//
-// 约定：使用 postgres 方言 + 禁用 GORM 日志，避免测试输出被 SQL 日志淹没。
 func NewMockDB(t testing.TB) *MockDB {
 	t.Helper()
 
@@ -79,9 +65,6 @@ func (m *MockDB) ExpectQuery(pattern string) *sqlmock.ExpectedQuery {
 	return m.SQL.ExpectQuery(regexp.QuoteMeta(pattern))
 }
 
-// ExpectQueryLoose 期望一条查询，仅按关键字片段匹配 SQL（忽略参数个数）。
-//
-// 适用于 GORM 生成的带动态 WHERE 条件的查询，避免过度约束测试。
 func (m *MockDB) ExpectQueryLoose(pattern string) *sqlmock.ExpectedQuery {
 	m.t.Helper()
 	return m.SQL.ExpectQuery(pattern)
@@ -105,7 +88,6 @@ func (m *MockDB) ExpectExecRegex(pattern string) *sqlmock.ExpectedExec {
 	return m.SQL.ExpectExec(pattern)
 }
 
-// ExpectExecLoose 期望一条执行语句，仅按关键字片段匹配（忽略参数个数）。
 func (m *MockDB) ExpectExecLoose(pattern string) *sqlmock.ExpectedExec {
 	m.t.Helper()
 	return m.SQL.ExpectExec(pattern)
@@ -116,9 +98,6 @@ func NewRows(columns ...string) *sqlmock.Rows {
 	return sqlmock.NewRows(columns)
 }
 
-// NewRowsWithRows 一次性构造带数据的 sqlmock 结果集。
-//
-// 用法：NewRowsWithRows([]string{"id","name"}, [][]driver.Value{{1,"a"}})
 func NewRowsWithRows(columns []string, rows [][]driver.Value) *sqlmock.Rows {
 	r := sqlmock.NewRows(columns)
 	for _, row := range rows {
@@ -127,9 +106,6 @@ func NewRowsWithRows(columns []string, rows [][]driver.Value) *sqlmock.Rows {
 	return r
 }
 
-// Rows 创建 sqlmock 结果集，并按行填充数据。
-//
-// 用法：testutil.Rows([]string{"id"}, [][]driver.Value{{1}, {2}})
 func Rows(columns []string, rows ...[]driver.Value) *sqlmock.Rows {
 	r := sqlmock.NewRows(columns)
 	for _, row := range rows {
@@ -190,10 +166,6 @@ func (te *TestEngine) WithRecovery() *TestEngine {
 	return te
 }
 
-// WithMiddleware 挂载与生产环境（main.go）一致的中间件链路。
-//
-// 顺序：请求 ID → panic 恢复 → CORS → 操作人身份。
-// 用于验证 handler 在真实中间件下的行为。
 func (te *TestEngine) WithMiddleware() *TestEngine {
 	te.Engine.Use(middleware.RequestID())
 	te.Engine.Use(middleware.Recovery())
@@ -452,7 +424,6 @@ var TransColumns = []string{
 	"ext_data", "created_at", "created_by", "updated_at", "updated_by", "deleted_at",
 }
 
-// Now 返回一个统一的基准时间，避免同一用例内时间漂移。
 func Now() time.Time {
 	return time.Date(2026, 12, 4, 10, 0, 0, 0, time.Local)
 }
@@ -503,8 +474,8 @@ func NewRoutedServices(db *gorm.DB) *RoutedServices {
 		Session:     service.NewChatSessionService(sessionRepo),
 		Message:     service.NewChatMessageService(messageRepo),
 		Task:        service.NewHabitTaskService(taskRepo),
-		Record:      service.NewHabitRecordService(recordRepo, taskRepo, pointsRepo, pointsTransRepo),
-		Points:      service.NewChildPointsService(pointsRepo, pointsTransRepo),
+		Record:      service.NewHabitRecordService(db, recordRepo, taskRepo, pointsRepo, pointsTransRepo),
+		Points:      service.NewChildPointsService(db, pointsRepo, pointsTransRepo),
 		Alert:       service.NewChildAlertService(alertRepo),
 		Emotion:     service.NewEmotionService(emotionRepo, phraseRepo, alertRepo),
 		Achievement: service.NewAchievementService(achievementRepo, userAchRepo),
@@ -512,12 +483,6 @@ func NewRoutedServices(db *gorm.DB) *RoutedServices {
 	}
 }
 
-// RegisterRoutes 按 main.go 的结构注册全部 API 路由到 /api/v1 分组。
-// RegisterRoutes 注册全部 API 路由到 /api/v1 分组。
-//
-// 直接复用生产代码 router.Dependencies，保证接口测试覆盖的就是真实路由表，
-// 避免历史上「main.go 内联版 / router 版 / handler 版 / testutil 版」
-// 四份路由互相漂移的问题。
 func RegisterRoutes(engine *gin.Engine, svc *RoutedServices) {
 	api := engine.Group("/api/v1")
 
@@ -535,7 +500,6 @@ func RegisterRoutes(engine *gin.Engine, svc *RoutedServices) {
 		Achievement: svc.Achievement,
 		Feedback:    svc.Feedback,
 		Phrase:      repository.NewEncouragementPhraseRepository(nil),
-		// Tokens 留空 → 不启用强制鉴权，接口测试可直接访问业务端点
 	}
 	deps.RegisterAll(api)
 

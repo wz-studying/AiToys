@@ -19,6 +19,11 @@ func NewHabitRecordRepository(db *gorm.DB) *HabitRecordRepository {
 	return &HabitRecordRepository{db: db}
 }
 
+// WithTx 返回绑定到指定事务的副本。
+func (r *HabitRecordRepository) WithTx(tx *gorm.DB) *HabitRecordRepository {
+	return &HabitRecordRepository{db: tx}
+}
+
 // Create 创建打卡记录
 func (r *HabitRecordRepository) Create(ctx context.Context, record *entity.HabitRecordDOEntity) error {
 	now := time.Now()

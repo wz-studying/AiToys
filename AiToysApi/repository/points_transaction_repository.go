@@ -19,6 +19,11 @@ func NewPointsTransactionRepository(db *gorm.DB) *PointsTransactionRepository {
 	return &PointsTransactionRepository{db: db}
 }
 
+// WithTx 返回绑定到指定事务的副本。
+func (r *PointsTransactionRepository) WithTx(tx *gorm.DB) *PointsTransactionRepository {
+	return &PointsTransactionRepository{db: tx}
+}
+
 // Create 创建积分变动记录
 func (r *PointsTransactionRepository) Create(ctx context.Context, trans *entity.PointsTransactionDOEntity) error {
 	now := time.Now()

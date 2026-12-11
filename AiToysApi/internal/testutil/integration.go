@@ -20,9 +20,6 @@ import (
 // 集成测试用 PostgreSQL 的默认端口（避开开发库的 5432）。
 const integrationPort = 55432
 
-// integrationUser / integrationDB 为临时实例的固定凭据。
-//
-// 临时实例以 trust 认证启动，不需要密码，这里只是占位以拼出合法 DSN。
 const (
 	integrationUser = "postgres"
 	integrationDB   = "aitoys"
@@ -35,15 +32,6 @@ var (
 	integrationErr  error
 )
 
-// IntegrationDSN 返回集成测试用的 DSN。
-//
-// 首次调用时会自动准备一个临时 PostgreSQL 实例：
-//  1. 优先使用环境变量 TEST_DATABASE_DSN（CI 场景，直接连已有库）
-//  2. 否则在本地用 initdb/pg_ctl 起一个 trust 认证的临时实例（端口 55432）
-//  3. 加载仓库根目录的 .schema.sql 建表
-//
-// 若本机没有 PostgreSQL 二进制，会返回错误 —— 此时集成测试应被跳过，
-// 而不是让整个测试套件失败。
 func IntegrationDSN() (string, error) {
 	integrationOnce.Do(func() {
 		integrationDSN, integrationErr = prepareIntegrationDB()
@@ -82,12 +70,6 @@ func prepareIntegrationDB() (string, error) {
 	return dsn, nil
 }
 
-// findPostgresBin 定位 PostgreSQL 可执行文件目录。
-//
-// 查找顺序：
-//  1. 环境变量 POSTGRES_BIN
-//  2. PATH 中的 initdb
-//  3. Windows 常见安装位置
 func findPostgresBin() (string, error) {
 	exeName := "initdb"
 	if runtime.GOOS == "windows" {
@@ -324,16 +306,12 @@ func fileExists(path string) bool {
 	return err == nil && !info.IsDir()
 }
 
-// NewIntegrationDB 打开集成测试数据库连接。
-//
-// 若无法准备集成测试环境，返回 nil 与错误，调用方应据此跳过测试。
 func NewIntegrationDB() (*gorm.DB, error) {
 	dsn, err := IntegrationDSN()
 	if err != nil {
 		return nil, err
 	}
 
-	// 加连接超时：数据库不可用时快速失败，而不是挂死到 go test 的 10 分钟上限。
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})

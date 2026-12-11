@@ -13,15 +13,6 @@ import (
 // CodeUnauthorized 未携带有效令牌时返回的业务码。
 const CodeUnauthorized = 40003
 
-// RequireAuth 强制鉴权中间件。
-//
-// 要求请求携带有效 Bearer 令牌，校验通过后把用户 ID 写入上下文
-// （键名 ContextUserIDKey），下游 handler 可通过 handler.GetOperatorID 读取。
-//
-// 校验失败时中断请求，返回 HTTP 401 + 业务码 40003。
-//
-// 与 OperatorIdentity 的关系：RequireAuth 会**覆盖**上下文中的操作人身份，
-// 以签名后的载荷为准，不信任请求头里的裸 ID。
 func RequireAuth(tm *jwt.TokenManager) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if tm == nil {

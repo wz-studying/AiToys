@@ -7,9 +7,6 @@ import (
 	"aitoys/aitoysapi/model/entity"
 )
 
-// TestFilterTodayTasks 按重复规则过滤今日应完成任务。
-//
-// filterTodayTasks 是包内私有函数，因此放在同包测试文件中。
 func TestFilterTodayTasks(t *testing.T) {
 	now := time.Now()
 	weekday := int(now.Weekday())

@@ -19,10 +19,6 @@ func NewAgreementRepository(db *gorm.DB) *AgreementRepository {
 	return &AgreementRepository{db: db}
 }
 
-// FindLatestByType 获取指定类型最新的一条协议。
-//
-// "最新" 排序：is_active DESC 优先（同一 type 仅一条为 true），其次 effective_at DESC，
-// 再按 version DESC 兜底。空集时返回 (nil, nil)。
 func (r *AgreementRepository) FindLatestByType(ctx context.Context, t entity.AgreementType) (*entity.AgreementDOEntity, error) {
 	var row entity.AgreementDOEntity
 	err := r.db.WithContext(ctx).
@@ -39,9 +35,6 @@ func (r *AgreementRepository) FindLatestByType(ctx context.Context, t entity.Agr
 	return &row, nil
 }
 
-// ListByType 获取指定类型的所有历史协议，按生效时间倒序。
-// 包含 is_active=false 的历史版本，便于客户端做版本对比。
-// limit <= 0 时使用默认 100 条；limit 上限为 500。
 func (r *AgreementRepository) ListByType(ctx context.Context, t entity.AgreementType, limit int) ([]*entity.AgreementDOEntity, error) {
 	if limit <= 0 {
 		limit = 100

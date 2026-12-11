@@ -69,10 +69,6 @@ func TestMiddlewareRequestIDEcho(t *testing.T) {
 	}
 }
 
-// TestMiddlewareOperatorIdentityPropagation 操作人身份应透传到 handler。
-//
-// 这是本次重构的关键回归点：重构前全项目没有任何地方写入 userID 上下文，
-// 导致 OperatorID 恒为 0，created_by / updated_by 字段全部为 NULL。
 func TestMiddlewareOperatorIdentityPropagation(t *testing.T) {
 	te := newAppWithMiddleware(t)
 

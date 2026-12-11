@@ -308,9 +308,6 @@ func TestClaimsUserIDInvalidSubject(t *testing.T) {
 	}
 }
 
-// TestTokenMissingSubject 缺少 sub 的令牌应被拒绝。
-//
-// 用上游库直接构造一个只有 iat/exp、没有 sub 的令牌，再用本包校验。
 func TestTokenMissingSubject(t *testing.T) {
 	tm := jwt.NewTokenManager(testSecret, time.Hour)
 

@@ -27,10 +27,6 @@ func writeYamlFile(t *testing.T, dir, content string) string {
 	return path
 }
 
-// newTestManager 创建一个隔离的 ConfigManager（不触碰全局单例）。
-//
-// 注意：env 文件路径由 YAML 所在目录推导（getPostgresEnvPath），
-// 因此 env 文件必须与 YAML 放在同一目录。
 func newTestManager(configPath string) *ConfigManager {
 	return &ConfigManager{configPath: configPath}
 }

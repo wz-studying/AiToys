@@ -1,10 +1,3 @@
-# 生产环境配置
-#
-# 说明：
-#   - 本文件只保留非敏感的结构性配置，可安全提交到 Git
-#   - 密码、密钥等敏感值统一放在 config/postgres.env（不提交 Git）
-#   - env 文件优先级高于本文件，同名项以 env 为准
-#   - 切换到本配置：设置环境变量 APP_ENV=prod
 
 app:
   name: "AiToys API"

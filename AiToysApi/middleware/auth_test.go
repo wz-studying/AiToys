@@ -162,9 +162,6 @@ func TestRequireAuthNilTokenManager(t *testing.T) {
 	}
 }
 
-// TestRequireAuthOverridesIdentity 有效令牌应覆盖请求头里的裸 ID。
-//
-// 防止客户端通过伪造 X-User-Id 冒充他人身份。
 func TestRequireAuthOverridesIdentity(t *testing.T) {
 	tm := jwt.NewTokenManager(authTestSecret, time.Hour)
 	engine, _ := newAuthEngine(t, tm)

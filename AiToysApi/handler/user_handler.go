@@ -22,9 +22,6 @@ func NewUserHandler(userSvc *service.UserService) *UserHandler {
 	return &UserHandler{userSvc: userSvc}
 }
 
-// NewUserHandlerWithTokens 创建带令牌管理器的用户Handler。
-//
-// 传入 tokens 时，登录接口会签发 JWT；为 nil 时登录接口只返回用户信息。
 func NewUserHandlerWithTokens(userSvc *service.UserService, tokens *jwt.TokenManager) *UserHandler {
 	return &UserHandler{userSvc: userSvc, tokens: tokens}
 }
@@ -102,7 +99,6 @@ func (h *UserHandler) RefreshToken(c *gin.Context) {
 		return
 	}
 
-	// 签发新的访问令牌 + 新的刷新令牌（旧刷新令牌立即吊销，防止重放）
 	access, refresh, err := h.tokens.GeneratePair(claims.UserID())
 	if err != nil {
 		Fail(c, 50001, "签发令牌失败: "+err.Error())
@@ -163,6 +159,9 @@ func (h *UserHandler) GetUser(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !requireSelf(c, id) {
+		return
+	}
 
 	user, err := h.userSvc.GetUser(c.Request.Context(), id)
 	if err != nil {
@@ -177,6 +176,9 @@ func (h *UserHandler) GetUser(c *gin.Context) {
 func (h *UserHandler) UpdateUser(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
+		return
+	}
+	if !requireSelf(c, id) {
 		return
 	}
 
@@ -208,14 +210,12 @@ func (h *UserHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	// 优先使用 URL 中的用户ID，否则使用上下文的操作人ID
 	userID, ok := parseIDParam(c)
-	if !ok || userID == 0 {
-		userID = GetOperatorID(c)
-		if userID == 0 {
-			Fail(c, 40003, "未登录")
-			return
-		}
+	if !ok {
+		return
+	}
+	if !requireSelf(c, userID) {
+		return
 	}
 
 	if err := h.userSvc.ChangePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {
@@ -254,6 +254,9 @@ func (h *UserHandler) UpdateUserStatus(c *gin.Context) {
 func (h *UserHandler) DeleteUser(c *gin.Context) {
 	id, ok := parseIDParam(c)
 	if !ok {
+		return
+	}
+	if !requireSelf(c, id) {
 		return
 	}
 

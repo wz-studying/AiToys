@@ -2,11 +2,20 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"aitoys/aitoysapi/model/entity"
 
 	"gorm.io/gorm"
+)
+
+// 积分账户错误。service 层直接透传给 handler。
+var (
+	// ErrInsufficientPoints 可用积分不足。
+	ErrInsufficientPoints = errors.New("可用积分不足")
+	// ErrPointsAccountNotFound 积分账户不存在。
+	ErrPointsAccountNotFound = errors.New("积分账户不存在")
 )
 
 // ChildPointsRepository 儿童积分表数据库操作
@@ -17,6 +26,11 @@ type ChildPointsRepository struct {
 // NewChildPointsRepository 创建儿童积分Repository实例
 func NewChildPointsRepository(db *gorm.DB) *ChildPointsRepository {
 	return &ChildPointsRepository{db: db}
+}
+
+// WithTx 返回绑定到指定事务的副本。
+func (r *ChildPointsRepository) WithTx(tx *gorm.DB) *ChildPointsRepository {
+	return &ChildPointsRepository{db: tx}
 }
 
 // Create 创建积分记录
@@ -96,7 +110,8 @@ func (r *ChildPointsRepository) AddPoints(ctx context.Context, childID int64, am
 		Updates(updates).Error
 }
 
-// UsePoints 使用积分
+// UsePoints 使用积分。
+// 条件更新保证并发下不超扣：余额不足时 RowsAffected 为 0，返回 ErrInsufficientPoints。
 func (r *ChildPointsRepository) UsePoints(ctx context.Context, childID int64, amount int, operatorID *int64) error {
 	updates := map[string]interface{}{
 		"used_points": gorm.Expr("used_points + ?", amount),
@@ -105,10 +120,17 @@ func (r *ChildPointsRepository) UsePoints(ctx context.Context, childID int64, am
 	if operatorID != nil {
 		updates["updated_by"] = *operatorID
 	}
-	return r.db.WithContext(ctx).
+	res := r.db.WithContext(ctx).
 		Model(&entity.ChildPointsDOEntity{}).
-		Where("child_id = ? AND deleted_at IS NULL", childID).
-		Updates(updates).Error
+		Where("child_id = ? AND deleted_at IS NULL AND used_points + ? <= total_points", childID, amount).
+		Updates(updates)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrInsufficientPoints
+	}
+	return nil
 }
 
 // Delete 软删除积分记录

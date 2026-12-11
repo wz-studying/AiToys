@@ -69,7 +69,6 @@ func (h *ChildInfoHandler) CreateChild(c *gin.Context) {
 		birthDate = t
 	}
 
-	// 优先使用请求体中的 userId，否则使用上下文中的操作人ID
 	userID := req.UserID
 	if userID == 0 {
 		userID = GetOperatorID(c)
@@ -116,6 +115,9 @@ func (h *ChildInfoHandler) GetChild(c *gin.Context) {
 		Fail(c, 50004, "儿童不存在")
 		return
 	}
+	if !requireOwner(c, child.UserID) {
+		return
+	}
 
 	Success(c, child)
 }
@@ -124,6 +126,9 @@ func (h *ChildInfoHandler) GetChild(c *gin.Context) {
 func (h *ChildInfoHandler) GetUserChildren(c *gin.Context) {
 	userID, ok := parseIDParam(c)
 	if !ok {
+		return
+	}
+	if !requireSelf(c, userID) {
 		return
 	}
 
@@ -180,6 +185,15 @@ func (h *ChildInfoHandler) UpdateChild(c *gin.Context) {
 		statusPtr = &s
 	}
 
+	existing, err := h.childSvc.GetChild(c.Request.Context(), id)
+	if err != nil {
+		Fail(c, 50004, "儿童不存在")
+		return
+	}
+	if !requireOwner(c, existing.UserID) {
+		return
+	}
+
 	updateReq := &service.ChildUpdateReq{
 		ID:          id,
 		ChildName:   req.ChildName,
@@ -206,6 +220,15 @@ func (h *ChildInfoHandler) DeleteChild(c *gin.Context) {
 		return
 	}
 
+	existing, err := h.childSvc.GetChild(c.Request.Context(), id)
+	if err != nil {
+		Fail(c, 50004, "儿童不存在")
+		return
+	}
+	if !requireOwner(c, existing.UserID) {
+		return
+	}
+
 	operatorID := GetOperatorID(c)
 	if err := h.childSvc.DeleteChild(c.Request.Context(), id, operatorID); err != nil {
 		Fail(c, 50001, err.Error())
@@ -229,6 +252,9 @@ func (h *ChildInfoHandler) ListChildren(c *gin.Context) {
 	if req.Limit > 200 {
 		req.Limit = 200
 	}
+	// 列表只能查本人的儿童，忽略客户端传入的 userId
+	operatorID := GetOperatorID(c)
+	req.UserID = &operatorID
 
 	if statusStr := c.Query("status"); statusStr != "" {
 		var status int

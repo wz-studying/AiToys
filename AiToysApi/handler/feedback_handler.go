@@ -39,7 +39,6 @@ func (h *FeedbackHandler) Submit(c *gin.Context) {
 		Source:  entity.FeedbackSourceApp,
 	}
 
-	// 优先使用上下文中的登录用户 ID；允许匿名提交（user_id 留空）
 	if uid := GetOperatorID(c); uid > 0 {
 		svcReq.UserID = &uid
 	}

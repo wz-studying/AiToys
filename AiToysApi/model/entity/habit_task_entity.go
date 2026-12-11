@@ -89,10 +89,6 @@ func (m GameMode) Desc() string {
 // IntArray PostgreSQL整数数组类型
 type IntArray []int
 
-// Value 序列化为 PostgreSQL 数组字面量，如 {1,2,3}。
-//
-// 注意：必须用 strconv 转换，不能手工按位拼十进制，
-// 否则 1 会变成 "01"、负数会变成非法字符、多位数会被截断。
 func (a IntArray) Value() (driver.Value, error) {
 	if a == nil || len(a) == 0 {
 		return "{}", nil
@@ -105,9 +101,6 @@ func (a IntArray) Value() (driver.Value, error) {
 	return "{" + strings.Join(parts, ",") + "}", nil
 }
 
-// Scan 从数据库读取整数数组。
-//
-// 需要兼容多种驱动返回类型：[]byte、string、[]int32、[]int64、[]int。
 func (a *IntArray) Scan(value interface{}) error {
 	if value == nil {
 		*a = nil

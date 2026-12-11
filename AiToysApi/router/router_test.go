@@ -14,9 +14,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// newApp 构建一个挂载了完整中间件 + 路由的测试应用。
-//
-// withAuth 为 true 时启用强制鉴权。
 func newApp(t *testing.T, withAuth bool) (*gin.Engine, *jwt.TokenManager) {
 	t.Helper()
 
@@ -206,9 +203,6 @@ func TestHealthEndpoint(t *testing.T) {
 	}
 }
 
-// TestRoutePathsUnique 路由表中不应出现重复的「方法 + 路径」组合。
-//
-// Gin 在注册重复路由时会 panic，这里显式验证以防重构时引入重复。
 func TestRoutePathsUnique(t *testing.T) {
 	engine, _ := newApp(t, false)
 
@@ -265,9 +259,6 @@ func TestExpectedRoutesPresent(t *testing.T) {
 	}
 }
 
-// TestLegacyRoutePathsRemoved 旧版路径形态不应再存在（避免两套 API 并存）。
-//
-// 历史上 router/router.go 与 handler/router.go 使用过这些路径。
 func TestLegacyRoutePathsRemoved(t *testing.T) {
 	engine, _ := newApp(t, false)
 

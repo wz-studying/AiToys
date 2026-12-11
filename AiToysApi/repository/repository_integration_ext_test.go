@@ -262,10 +262,7 @@ func TestChildPointsRepository(t *testing.T) {
 	transRepo := repository.NewPointsTransactionRepository(db)
 	child := makeChild(t, db, "points_child")
 
-	// 注意：child_info 插入后由数据库触发器 auto_create_child_points 自动建账户，
-	// 因此这里不应重复创建（会触发唯一约束）。
 
-	// 加分
 	if err := repo.AddPoints(context.Background(), child.ID, 100, nil); err != nil {
 		t.Fatalf("加分失败: %v", err)
 	}
@@ -526,9 +523,6 @@ func TestFeedbackRepository(t *testing.T) {
 	}
 }
 
-// TestUniqueConstraints 数据库唯一约束生效。
-//
-// device_sn 有唯一索引，重复插入应报错。
 func TestUniqueConstraints(t *testing.T) {
 	db := newIntegrationDB(t)
 	truncateAll(t, db)

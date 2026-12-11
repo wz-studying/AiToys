@@ -28,7 +28,6 @@ func NewSunriseSunsetHandler() *SunriseSunsetHandler {
 	}
 }
 
-// GetSunriseSunset 获取日出日落时间（本地开发调试模式，直接返回模拟数据）
 func (h *SunriseSunsetHandler) GetSunriseSunset(c *gin.Context) {
 	latStr := c.Query("lat")
 	lonStr := c.Query("lon")
@@ -98,7 +97,6 @@ func (h *SunriseSunsetHandler) GetSunriseSunset(c *gin.Context) {
 	mockSunrise := "2026-08-13T03:20:00Z"
 	mockSunset := "2026-08-13T17:45:00Z"
 
-	// 缓存结果（12小时）- 保留结构体，后续启用真实接口时可用
 	h.cacheMutex.Lock()
 	h.cache[cacheKey] = cachedResult{
 		sunrise: mockSunrise,

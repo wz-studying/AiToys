@@ -1,15 +1,3 @@
-/**
- * hub.go — WebSocket 全局连接管理器
- *
- * 职责：
- *   1. 按 userId 管理所有在线 WS 连接
- *   2. 提供 Broadcast() 方法供 service 层调用，向指定用户的连接推送事件
- *   3. 路由透明：handler 只管注册 session，service 只管调用 Broadcast
- *
- * 约束（sync.md §6.1）：
- *   - Hub 不连接数据库（业务数据走 service → Hub 注入）
- *   - 不使用 sync.Mutex（gorilla/websocket 写入已并发安全）
- */
 
 package hub
 
@@ -54,9 +42,6 @@ type Hub struct {
 type wsSession struct {
 	UserID int64
 	conn   *websocket.Conn
-	// send 事件缓冲 channel。
-	// 必须带缓冲：Hub.Broadcast 使用非阻塞发送（select+default），
-	// 无缓冲 channel 在写端尚未被 writePump 接收时会直接丢事件。
 	send chan []byte
 }
 

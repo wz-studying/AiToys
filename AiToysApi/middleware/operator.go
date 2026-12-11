@@ -7,22 +7,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ContextUserIDKey 上下文 中存放操作人 ID 的键名。
-//
-// handler.GetOperatorID 依赖该键读取当前操作人。
 const ContextUserIDKey = "userID"
 
-// OperatorIdentity 操作人身份中间件。
-//
-// 从请求头解析当前操作人 ID 并写入 Gin 上下文，供下游 handler 读取
-// （handler.GetOperatorID 读取 ContextUserIDKey）。
-//
-// 支持两种来源，按优先级：
-//  1. Authorization: Bearer <userID>
-//  2. X-User-Id: <userID>
-//
-// 解析失败或未携带时**不拦截请求**，仅不写入上下文 ——
-// 是否强制鉴权由具体路由决定（当前项目尚未启用强制鉴权）。
 func OperatorIdentity() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if uid, ok := extractOperatorID(c); ok {

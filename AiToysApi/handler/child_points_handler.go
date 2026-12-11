@@ -175,7 +175,7 @@ func (h *ChildPointsHandler) Redeem(c *gin.Context) {
 
 	remaining, err := h.pointsSvc.Redeem(c.Request.Context(), childID, req.Cost, req.Remark)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -195,7 +195,7 @@ func (h *ChildPointsHandler) AddPoints(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.pointsSvc.AddPoints(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -212,7 +212,7 @@ func (h *ChildPointsHandler) UsePoints(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.pointsSvc.UsePoints(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
