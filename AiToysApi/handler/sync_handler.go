@@ -258,7 +258,6 @@ func (h *SyncHandler) ServeWsHTTP(c *gin.Context) {
 
 	last, _ := strconv.ParseInt(c.Query("last"), 10, 64)
 
-	// 无身份（测试场景）没有事件日志，直接返回当前时间戳
 	if userID <= 0 {
 		c.JSON(http.StatusOK, gin.H{
 			"code": 0,

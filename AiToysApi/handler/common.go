@@ -55,7 +55,6 @@ const (
 	maxPageSize     = 100
 )
 
-// parseLimit 读取 limit 查询参数；缺失或非法取默认值，超过上限截断。
 func parseLimit(c *gin.Context, def int) int {
 	limit := def
 	if raw := c.Query("limit"); raw != "" {
@@ -174,7 +173,6 @@ func failService(c *gin.Context, err error) {
 	}
 }
 
-// isInternalError 判断是否为不应回显的底层错误（数据库驱动/连接）。
 func isInternalError(err error) bool {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {

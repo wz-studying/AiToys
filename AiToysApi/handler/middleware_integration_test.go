@@ -80,7 +80,6 @@ func TestMiddlewareOperatorIdentityPropagation(t *testing.T) {
 	te.Mock.ExpectQueryLoose(`INSERT INTO child_info`).
 		WillReturnRows(testutil.Rows([]string{"id"}, []driver.Value{int64(1)}))
 
-	// 不提供任何身份头：操作人只能来自 JWT，伪造头不生效
 	resp := te.DoWithHeaders(http.MethodPost, "/api/v1/children", map[string]any{
 		"userId":    1,
 		"childName": "小明",
