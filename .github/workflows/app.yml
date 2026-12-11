@@ -1,0 +1,45 @@
+name: App
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "AiToysApp/**"
+      - ".github/workflows/app.yml"
+  pull_request:
+    paths:
+      - "AiToysApp/**"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  # Expo 客户端的类型检查与 lint
+  check:
+    name: 类型检查与 lint
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: AiToysApp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+
+      - name: 装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 类型检查
+        run: pnpm exec tsc --noEmit
+
+      # 仓库暂无 eslint 配置，expo lint 会交互式初始化，CI 中不执行

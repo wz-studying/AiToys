@@ -1,0 +1,42 @@
+name: Go
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "AiToysApi/**"
+      - ".github/workflows/go.yml"
+  pull_request:
+    paths:
+      - "AiToysApi/**"
+      - ".github/workflows/go.yml"
+  workflow_dispatch:
+
+env:
+  GO_VERSION: "1.26"
+
+jobs:
+  # 后端 API 的静态检查、编译与测试
+  test:
+    name: 静态检查与测试
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: AiToysApi
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: AiToysApi/go.sum
+
+      - name: 静态检查
+        run: go vet ./...
+
+      - name: 编译
+        run: go build ./...
+
+      - name: 单元测试
+        run: go test ./...
