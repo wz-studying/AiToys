@@ -30,7 +30,7 @@ func (h *ChatMessageHandler) SendMessage(c *gin.Context) {
 
 	msg, err := h.messageSvc.SendMessage(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -53,7 +53,7 @@ func (h *ChatMessageHandler) BatchSendMessages(c *gin.Context) {
 	}
 
 	if err := h.messageSvc.BatchSendMessages(c.Request.Context(), req.Messages); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -85,22 +85,12 @@ func (h *ChatMessageHandler) GetSessionMessages(c *gin.Context) {
 		return
 	}
 
-	limit := 50
-	offset := 0
-	if limitStr := c.Query("limit"); limitStr != "" {
-		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
-			limit = l
-		}
-	}
-	if offsetStr := c.Query("offset"); offsetStr != "" {
-		if o, err := strconv.Atoi(offsetStr); err == nil && o >= 0 {
-			offset = o
-		}
-	}
+	limit := parseLimit(c, 50)
+	offset := parseOffset(c)
 
 	messages, err := h.messageSvc.GetSessionMessages(c.Request.Context(), sessionID, limit, offset)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -123,7 +113,7 @@ func (h *ChatMessageHandler) UpdateMessage(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.messageSvc.UpdateMessage(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -139,7 +129,7 @@ func (h *ChatMessageHandler) DeleteMessage(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.messageSvc.DeleteMessage(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 
 	"aitoys/aitoysapi/repository"
 )
@@ -18,4 +19,11 @@ var (
 	ErrAlreadyCheckedIn = errors.New("今日已打卡")
 	// ErrForbidden 无权操作该资源。
 	ErrForbidden = errors.New("无权操作该资源")
+	// ErrValidation 入参不合法。
+	ErrValidation = errors.New("参数不合法")
 )
+
+// ValidationErrorf 构造带原因的入参错误，errors.Is 可识别为 ErrValidation。
+func ValidationErrorf(format string, args ...any) error {
+	return fmt.Errorf("%w: "+format, append([]any{ErrValidation}, args...)...)
+}

@@ -16,6 +16,12 @@ type UserService struct {
 	userRepo *repository.UserRepository
 }
 
+// 登录失败锁定策略。
+const (
+	maxLoginAttempts = 5
+	loginLockDuration = 15 * time.Minute
+)
+
 // NewUserService 创建用户Service实例
 func NewUserService(userRepo *repository.UserRepository) *UserService {
 	return &UserService{userRepo: userRepo}
@@ -24,13 +30,13 @@ func NewUserService(userRepo *repository.UserRepository) *UserService {
 // Register 用户注册
 func (s *UserService) Register(ctx context.Context, req *UserRegisterReq) (*entity.UserDOEntity, error) {
 	if req.Username == "" {
-		return nil, errors.New("用户名不能为空")
+		return nil, ValidationErrorf("用户名不能为空")
 	}
 	if req.Password == "" {
-		return nil, errors.New("密码不能为空")
+		return nil, ValidationErrorf("密码不能为空")
 	}
 	if len(req.Password) < 6 {
-		return nil, errors.New("密码长度不能小于6位")
+		return nil, ValidationErrorf("密码长度不能小于6位")
 	}
 
 	exists, err := s.userRepo.ExistsUsername(ctx, req.Username, nil)
@@ -38,7 +44,7 @@ func (s *UserService) Register(ctx context.Context, req *UserRegisterReq) (*enti
 		return nil, err
 	}
 	if exists {
-		return nil, errors.New("用户名已存在")
+		return nil, ValidationErrorf("用户名已存在")
 	}
 
 	if req.Email != nil && *req.Email != "" {
@@ -47,7 +53,7 @@ func (s *UserService) Register(ctx context.Context, req *UserRegisterReq) (*enti
 			return nil, err
 		}
 		if exists {
-			return nil, errors.New("邮箱已被注册")
+			return nil, ValidationErrorf("邮箱已被注册")
 		}
 	}
 
@@ -87,8 +93,16 @@ func (s *UserService) Login(ctx context.Context, username, password string) (*en
 		return nil, errors.New("账号已注销")
 	}
 
+	// 连续失败锁定：锁定期间直接拒绝，不再校验密码
+	if user.LockUntil != nil && time.Now().Before(*user.LockUntil) {
+		return nil, errors.New("账号已锁定，请稍后再试")
+	}
+
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
 		_ = s.userRepo.IncrementLoginAttempts(ctx, user.ID)
+		if user.LoginAttempts+1 >= maxLoginAttempts {
+			_ = s.userRepo.SetLockUntil(ctx, user.ID, time.Now().Add(loginLockDuration))
+		}
 		return nil, errors.New("用户名或密码错误")
 	}
 
@@ -106,7 +120,7 @@ func (s *UserService) GetUser(ctx context.Context, id int64) (*entity.UserDOEnti
 func (s *UserService) UpdateUser(ctx context.Context, req *UserUpdateReq) error {
 	user, err := s.userRepo.GetByID(ctx, req.ID)
 	if err != nil {
-		return errors.New("用户不存在")
+		return ErrNotFound
 	}
 
 	if req.Nickname != nil {
@@ -121,7 +135,7 @@ func (s *UserService) UpdateUser(ctx context.Context, req *UserUpdateReq) error 
 	if req.Email != nil {
 		exists, _ := s.userRepo.ExistsEmail(ctx, *req.Email, &req.ID)
 		if exists {
-			return errors.New("邮箱已被使用")
+			return ValidationErrorf("邮箱已被使用")
 		}
 		user.Email = req.Email
 		user.EmailVerified = entity.EmailUnverified
@@ -135,15 +149,15 @@ func (s *UserService) UpdateUser(ctx context.Context, req *UserUpdateReq) error 
 func (s *UserService) ChangePassword(ctx context.Context, userID int64, oldPassword, newPassword string) error {
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
-		return errors.New("用户不存在")
+		return ErrNotFound
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(oldPassword)); err != nil {
-		return errors.New("原密码错误")
+		return ValidationErrorf("原密码错误")
 	}
 
 	if len(newPassword) < 6 {
-		return errors.New("新密码长度不能小于6位")
+		return ValidationErrorf("新密码长度不能小于6位")
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)

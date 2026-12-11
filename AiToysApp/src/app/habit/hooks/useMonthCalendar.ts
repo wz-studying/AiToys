@@ -30,13 +30,17 @@ export function useMonthCalendar(childId?: number | null): UseMonthCalendarResul
 
   const load = useCallback(
     async (y: number, m: number) => {
+      if (childId == null) {
+        setData(null);
+        setError(true);
+        return;
+      }
       try {
-        const result = await habitApi.getMonthCalendar(y, m, childId ?? undefined);
+        const result = await habitApi.getMonthCalendar(y, m, childId);
         setData(result);
         setError(false);
       } catch {
-        setData(habitApi.getMonthCalendarMock(y, m, childId ?? undefined));
-        setError(false);
+        setError(true);
       }
     },
     [childId],

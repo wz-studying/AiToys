@@ -20,7 +20,7 @@ func NewAchievementHandler(achievementSvc *service.AchievementService) *Achievem
 func (h *AchievementHandler) GetAllAchievements(c *gin.Context) {
 	achievements, err := h.achievementSvc.GetAllAchievements(c.Request.Context())
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -36,7 +36,7 @@ func (h *AchievementHandler) GetChildAchievements(c *gin.Context) {
 
 	achievements, err := h.achievementSvc.GetChildAchievements(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -52,7 +52,7 @@ func (h *AchievementHandler) GetUnviewedAchievements(c *gin.Context) {
 
 	achievements, err := h.achievementSvc.GetUnviewedAchievements(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -67,7 +67,7 @@ func (h *AchievementHandler) MarkViewed(c *gin.Context) {
 	}
 
 	if err := h.achievementSvc.MarkViewed(c.Request.Context(), id); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -83,7 +83,7 @@ func (h *AchievementHandler) CountUnviewed(c *gin.Context) {
 
 	count, err := h.achievementSvc.CountUnviewed(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

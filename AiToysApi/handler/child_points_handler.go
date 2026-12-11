@@ -72,7 +72,7 @@ func (h *ChildPointsHandler) GetPoints(c *gin.Context) {
 
 	points, err := h.pointsSvc.GetPoints(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -108,7 +108,7 @@ func (h *ChildPointsHandler) GetTrend(c *gin.Context) {
 
 	trend, err := h.pointsSvc.GetTrend(c.Request.Context(), childID, days)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -124,24 +124,12 @@ func (h *ChildPointsHandler) GetTransactions(c *gin.Context) {
 		return
 	}
 
-	page := 1
-	pageSize := 20
+	page, pageSize := parsePage(c)
 	transType := c.Query("type")
-
-	if p := c.Query("page"); p != "" {
-		if v, err := strconv.Atoi(p); err == nil && v > 0 {
-			page = v
-		}
-	}
-	if ps := c.Query("pageSize"); ps != "" {
-		if v, err := strconv.Atoi(ps); err == nil && v > 0 {
-			pageSize = v
-		}
-	}
 
 	list, total, err := h.pointsSvc.GetTransactionsPage(c.Request.Context(), childID, page, pageSize, transType)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

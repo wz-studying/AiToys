@@ -2,7 +2,7 @@
 const ENABLE_WS = true;
 
 import { Platform } from 'react-native';
-import { API_BASE_URL } from '@/api/clientApi';
+import { API_BASE_URL, apiClient } from '@/api/clientApi';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { SyncEvent, SyncEventType } from './syncTypes';
 
@@ -151,15 +151,17 @@ export class SyncClient {
       return;
     }
 
+    let ws: any;
     try {
-      this.ws = new WebSocketImpl(this.url);
+      ws = new WebSocketImpl(this.url);
+      this.ws = ws;
     } catch (err) {
       console.warn('[sync] ws construct failed, fallback to polling:', err);
       this.startPolling();
       return;
     }
 
-    this.ws.onopen = () => {
+    ws.onopen = () => {
       this.reconnectAttempts = 0;
       this.consecutiveFailures = 0;
       this.setStatus('connected');
@@ -170,7 +172,7 @@ export class SyncClient {
       this.sendSubscribe();
     };
 
-    this.ws.onmessage = (msg: any) => {
+    ws.onmessage = (msg: any) => {
       try {
         const data = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data;
         if (data?.type === 'pong') {
@@ -191,11 +193,11 @@ export class SyncClient {
       }
     };
 
-    this.ws.onerror = () => {
+    ws.onerror = () => {
       // 静默：不打 console（浏览器/React Native 自身会打）
     };
 
-    this.ws.onclose = (ev: any) => {
+    ws.onclose = (ev: any) => {
       this.stopHeartbeat();
       this.ws = null;
       if (this.destroyed) return;
@@ -389,11 +391,43 @@ export class SyncClient {
     this.pollTimer = null;
   }
 
+  /** 上次长轮询序号 */
+  private pollLast = 0;
+
+  /**
+   * 长轮询服务端事件。返回 true 表示本条通道可用。
+   */
+  private async pollEvents(): Promise<boolean> {
+    const token = useAuthStore.getState().token;
+    if (!token) return false;
+    try {
+      const res = await apiClient.get<{
+        events: { seq: number; type: SyncEventType; payload?: Record<string, unknown> }[];
+        last: number;
+      }>('/sync/poll', { token, last: this.pollLast });
+      this.pollLast = res.last;
+      (res.events || []).forEach((e: { seq: number; type: SyncEventType; payload?: Record<string, unknown> }) => {
+        this.dispatch({
+          type: e.type,
+          payload: e.payload as any,
+          timestamp: Date.now(),
+          source: 'poll',
+        });
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private async pollOnce() {
     try {
-      // 调用业务接口拉取最新设备状态，失败时静默
-      const mod = require('@/api/device');
-      const devices = await mod.deviceApi.getDevices().catch(() => null);
+      // 优先走长轮询拉取服务端事件，事件通道不可用时再拉设备状态
+      const pulled = await this.pollEvents();
+      if (pulled) return;
+
+      const { deviceApi } = await import('@/api/deviceApi');
+      const devices = await deviceApi.getDevices().catch(() => null);
       if (devices?.items?.length) {
         const d = devices.items[0];
         this.dispatch({

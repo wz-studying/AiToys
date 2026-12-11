@@ -29,7 +29,7 @@ func (h *EmotionHandler) RecordEmotion(c *gin.Context) {
 
 	log, err := h.emotionSvc.RecordEmotion(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -103,7 +103,7 @@ func (h *EmotionHandler) GetEmotionHistory(c *gin.Context) {
 
 	logs, err := h.emotionSvc.GetEmotionHistory(c.Request.Context(), childID, start, end)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -118,7 +118,7 @@ func (h *EmotionHandler) MarkEmotionViewed(c *gin.Context) {
 	}
 
 	if err := h.emotionSvc.MarkEmotionViewed(c.Request.Context(), id); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -134,7 +134,7 @@ func (h *EmotionHandler) GetUnviewedAlerts(c *gin.Context) {
 
 	logs, err := h.emotionSvc.GetUnviewedEmotionAlerts(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

@@ -146,6 +146,33 @@ func TestRateLimiterConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
+// TestRateLimiterMiddlewareUsesUserKey 已鉴权时按用户限流，而非 IP。
+func TestRateLimiterMiddlewareUsesUserKey(t *testing.T) {
+	rl := middleware.NewRateLimiter(1, 2)
+
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.Use(func(c *gin.Context) {
+		c.Set(middleware.ContextUserIDKey, int64(7))
+		c.Next()
+	}, rl.Middleware())
+	engine.GET("/ping", func(c *gin.Context) { c.String(http.StatusOK, "pong") })
+
+	for i := 0; i < 2; i++ {
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ping", nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("第 %d 次请求应放行: %d", i+1, rec.Code)
+		}
+	}
+
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ping", nil))
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("同一用户超额应被限流: %d", rec.Code)
+	}
+}
+
 // TestRateLimiterRefills 令牌桶在时间流逝后应恢复额度。
 func TestRateLimiterRefills(t *testing.T) {
 	// 2 rps，突发 1

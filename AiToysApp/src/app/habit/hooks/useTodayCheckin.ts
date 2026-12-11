@@ -25,8 +25,12 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
 
   const load = useCallback(
     async (replace: boolean) => {
+      if (childId == null) {
+        setLoading(false);
+        return;
+      }
       try {
-        const result = await habitApi.getToday(childId ?? undefined);
+        const result = await habitApi.getToday(childId);
         setData(replace ? result : result);
         setError(false);
       } catch {

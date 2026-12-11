@@ -40,17 +40,6 @@
         }
       ],
       [
-        "expo-build-properties",
-        {
-          "android": {
-            "compileSdkVersion": 37,
-            "targetSdkVersion": 37,
-            "buildToolsVersion": "35.0.0",
-            "ndkVersion": "27.3.13750724"
-          }
-        }
-      ],
-      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

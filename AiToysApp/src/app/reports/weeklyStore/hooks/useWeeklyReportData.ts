@@ -5,7 +5,7 @@ import { useHabitStore } from '@/store/useHabitStore';
 import { usePointsStore } from '@/store/usePointsStore';
 import { useChildStore } from '@/store/useChildStore';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
-import { habitApi, type CalendarDayStatus } from '@/api/habitApi';
+import { habitApi, type CalendarDayStatus, type MonthCalendar } from '@/api/habitApi';
 import { weekKeyOf, weekDays, prevWeekStartKey, todayKey, addDays } from '../utils/date';
 import type { WeeklyReportInput, WeekMedal, EmotionDist } from '../types';
 
@@ -28,11 +28,26 @@ export function useWeeklyReportData(childId?: number | null) {
   // 当月日历（已有 useMonthCalendar）
   const cur = useMonthCalendar(childId);
 
-  // 上月日历（用 mock 同步取，避免触发月历请求重打包）
-  const lastMonthCalendar = useMemo(
-    () => (childId ? habitApi.getMonthCalendarMock(lastMonth.year, lastMonth.month, childId) : null),
-    [childId, lastMonth.year, lastMonth.month],
-  );
+  // 上月日历（异步拉取，避免阻塞首屏）
+  const [lastMonthCalendar, setLastMonthCalendar] = useState<MonthCalendar | null>(null);
+  useEffect(() => {
+    if (!childId) {
+      setLastMonthCalendar(null);
+      return;
+    }
+    let cancelled = false;
+    habitApi
+      .getMonthCalendar(lastMonth.year, lastMonth.month, childId)
+      .then((cal) => {
+        if (!cancelled) setLastMonthCalendar(cal);
+      })
+      .catch(() => {
+        if (!cancelled) setLastMonthCalendar(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [childId, lastMonth.year, lastMonth.month]);
 
   // 习惯任务数（用于 daily total 估算）
   const tasks = useHabitStore((s) => s.tasks);

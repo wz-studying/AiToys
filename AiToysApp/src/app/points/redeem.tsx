@@ -60,7 +60,7 @@ export default function RedeemScreen() {
       const list = await pointsApi.getProducts();
       setProducts(list);
     } catch {
-      setProducts(pointsApi.MOCK_PRODUCTS);
+      setProducts([]);
     }
   }, []);
 

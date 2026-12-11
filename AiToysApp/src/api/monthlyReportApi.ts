@@ -15,9 +15,7 @@ export interface MonthDayPoint {
 }
 
 /** 情绪分布 */
-export interface MonthEmotionDistribution {
-  1: number; 2: number; 3: number; 4: number; 5: number;
-}
+export type MonthEmotionDistribution = Record<EmotionKey, number>;
 
 /** 勋章（本月解锁） */
 export interface MonthMedal {
@@ -70,10 +68,6 @@ export function getMonthEnd(year: number, month: number): Date {
   return new Date(year, month, 1, 0, 0, 0, 0);
 }
 
-export function getDaysInMonth(year: number, month: number): number {
-  return new Date(year, month, 0).getDate();
-}
-
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
@@ -103,82 +97,15 @@ export function canGoNextMonth(year: number, month: number): boolean {
   return monthIndex(year, month) < monthIndex(cur.year, cur.month);
 }
 
-// ---------- Mock 兜底 ----------
+// ---------- 统计 ----------
 
-/** 构造指定月的 mock 每日数据 */
-function buildMockMonth(
-  year: number,
-  month: number,
-  childName: string,
-): MonthDayPoint[] {
-  const days = getDaysInMonth(year, month);
-  const seed = (year * 13 + month * 7) % 100;
-  const arr: MonthDayPoint[] = [];
-  for (let i = 0; i < days; i++) {
-    const d = new Date(year, month - 1, i + 1);
-    const dow = d.getDay();
-    // 周末任务更多
-    const total = dow === 0 || dow === 6 ? 5 : 4;
-    // 用种子产生半随机完成度
-    const r = (i * 17 + seed) % 100;
-    let done: number;
-    if (r < 55) done = total;
-    else if (r < 80) done = Math.max(0, total - 1);
-    else if (r < 92) done = Math.max(0, total - 2);
-    else done = 0;
-    arr.push({
-      date: formatYMD(d),
-      label: `${d.getMonth() + 1}/${d.getDate()}`,
-      rate: Math.round((done / total) * 100),
-      habitDone: done,
-      habitTotal: total,
-      emotionType: ((i + seed) % 7 === 0 ? 3 : (i + seed) % 5) as EmotionKey,
-    });
-  }
-  return arr;
-}
-
-function buildMockEmotion(daily: MonthDayPoint[]): MonthEmotionDistribution {
+/** 情绪分布按天累加 */
+function buildEmotionDistribution(daily: MonthDayPoint[]): MonthEmotionDistribution {
   const dist: MonthEmotionDistribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   daily.forEach((d) => {
     if (d.emotionType) dist[d.emotionType]++;
   });
   return dist;
-}
-
-function buildMockMedals(): MonthMedal[] {
-  // 选 3 个静态勋章，日期落在当前月初 / 中 / 末
-  const now = new Date();
-  const sample: MonthMedal[] = [
-    {
-      id: 'ach-1',
-      name: '刷牙小卫士',
-      description: '连续7天完成刷牙打卡',
-      icon: '🦷',
-      unlockDate: formatYMDHM(new Date(now.getFullYear(), now.getMonth(), 5)),
-    },
-    {
-      id: 'ach-7',
-      name: '快乐小星星',
-      description: '连续7天记录开心情绪',
-      icon: '⭐',
-      unlockDate: formatYMDHM(new Date(now.getFullYear(), now.getMonth(), 12)),
-    },
-    {
-      id: 'ach-3',
-      name: '本周勇士',
-      description: '本周完成全部习惯打卡',
-      icon: '🏅',
-      unlockDate: formatYMDHM(new Date(now.getFullYear(), now.getMonth(), 20)),
-    },
-  ];
-  // 只取日期在本月范围内的
-  const y = now.getFullYear();
-  const m = now.getMonth() + 1;
-  return sample.filter((medal) => {
-    const d = new Date(medal.unlockDate);
-    return d.getFullYear() === y && d.getMonth() + 1 === m;
-  });
 }
 
 
@@ -194,53 +121,41 @@ export const monthlyReportApi = {
     const monthLabel = `${year}年${month}月`;
     const monthEndDay = formatYMD(new Date(year, month, 0)); // 本月最后一天
 
-    // 收集每月日数据（如有失败，整体降级到 mock）
+    // 收集每月日数据
     let dailyMap = new Map<string, MonthDayPoint>();
     let pointsEarned = 0;
-    let useMock = false;
     let medals: MonthMedal[] = [];
 
-    try {
-      const fromWeek = (weeklyStatsApi as any).getWeekStart(monthStart);
-      const toWeekStart = (weeklyStatsApi as any).getWeekStart(monthEnd);
-      const weeks: Date[] = [];
-      for (let d = new Date(fromWeek); d <= toWeekStart; d.setDate(d.getDate() + 7)) {
-        weeks.push(new Date(d));
-      }
+    const fromWeek = (weeklyStatsApi as any).getWeekStart(monthStart);
+    const toWeekStart = (weeklyStatsApi as any).getWeekStart(monthEnd);
+    const weeks: Date[] = [];
+    for (let d = new Date(fromWeek); d <= toWeekStart; d.setDate(d.getDate() + 7)) {
+      weeks.push(new Date(d));
+    }
 
-      const results = await Promise.all(
-        weeks.map((w) =>
-          weeklyStatsApi.getWeeklyStats(childId, formatYMD(w), childName),
-        ),
-      );
+    const results = await Promise.all(
+      weeks.map((w) =>
+        weeklyStatsApi.getWeeklyStats(childId, formatYMD(w), childName),
+      ),
+    );
 
-      results.forEach((wk) => {
-        if (!wk) return;
-        pointsEarned += wk.pointsEarned ?? 0;
-        wk.dailyStats?.forEach((d: DayStats) => {
-          // 只保留自然月内的天
-          const ts = new Date(d.date).getTime();
-          if (ts < monthStart.getTime() || ts >= monthEnd.getTime()) return;
-          dailyMap.set(d.date, {
-            date: d.date,
-            label: `${new Date(d.date).getMonth() + 1}/${new Date(d.date).getDate()}`,
-            rate: d.habitTotal > 0 ? Math.round((d.habitDone / d.habitTotal) * 100) : 0,
-            habitDone: d.habitDone,
-            habitTotal: d.habitTotal,
-            emotionType: d.emotionType,
-          });
+    results.forEach((wk) => {
+      if (!wk) return;
+      pointsEarned += wk.pointsEarned ?? 0;
+      wk.dailyStats?.forEach((d: DayStats) => {
+        // 只保留自然月内的天
+        const ts = new Date(d.date).getTime();
+        if (ts < monthStart.getTime() || ts >= monthEnd.getTime()) return;
+        dailyMap.set(d.date, {
+          date: d.date,
+          label: `${new Date(d.date).getMonth() + 1}/${new Date(d.date).getDate()}`,
+          rate: d.habitTotal > 0 ? Math.round((d.habitDone / d.habitTotal) * 100) : 0,
+          habitDone: d.habitDone,
+          habitTotal: d.habitTotal,
+          emotionType: d.emotionType,
         });
       });
-    } catch {
-      useMock = true;
-    }
-
-    if (useMock || dailyMap.size === 0) {
-      // 整月用 mock 兜底
-      const mockDaily = buildMockMonth(year, month, childName);
-      dailyMap = new Map(mockDaily.map((d) => [d.date, d]));
-      pointsEarned = mockDaily.reduce((s, d) => s + d.habitDone * 5, 0);
-    }
+    });
 
     // 排序生成 dailyPoints 数组
     const dailyPoints = Array.from(dailyMap.values()).sort((a, b) =>
@@ -258,15 +173,10 @@ export const monthlyReportApi = {
       habitTotal > 0 ? Math.round((habitDone / habitTotal) * 100) : 0;
 
     // 情绪分布（按天去重累加）
-    const emotionDistribution: MonthEmotionDistribution = {
-      1: 0, 2: 0, 3: 0, 4: 0, 5: 0,
-    };
-    dailyPoints.forEach((d) => {
-      if (d.emotionType) emotionDistribution[d.emotionType]++;
-    });
+    const emotionDistribution = buildEmotionDistribution(dailyPoints);
     let dominantEmotion: EmotionKey | null = null;
     let maxCnt = 0;
-    (Object.keys(emotionDistribution) as unknown as EmotionKey[]).forEach((k) => {
+    ([1, 2, 3, 4, 5] as EmotionKey[]).forEach((k) => {
       if (emotionDistribution[k] > maxCnt) {
         maxCnt = emotionDistribution[k];
         dominantEmotion = k;
@@ -293,12 +203,9 @@ export const monthlyReportApi = {
       medals = [];
     }
 
-    // 兜底：如果勋章为空且使用 mock，给 3 个
-    if (useMock && medals.length === 0) {
-      medals = buildMockMedals();
-    }
+    // 兜底：勋章为空不补假数据
 
-    return {
+    return {      
       year,
       month,
       childId,

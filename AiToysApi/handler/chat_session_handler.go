@@ -29,7 +29,7 @@ func (h *ChatSessionHandler) CreateSession(c *gin.Context) {
 
 	session, err := h.sessionSvc.CreateSession(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -61,16 +61,11 @@ func (h *ChatSessionHandler) GetChildSessions(c *gin.Context) {
 		return
 	}
 
-	limit := 20
-	if limitStr := c.Query("limit"); limitStr != "" {
-		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
-			limit = l
-		}
-	}
+	limit := parseLimit(c, 20)
 
 	sessions, err := h.sessionSvc.GetChildSessions(c.Request.Context(), childID, limit)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -93,7 +88,7 @@ func (h *ChatSessionHandler) UpdateSession(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.sessionSvc.UpdateSession(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -108,7 +103,7 @@ func (h *ChatSessionHandler) EndSession(c *gin.Context) {
 	}
 
 	if err := h.sessionSvc.EndSession(c.Request.Context(), id); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -124,7 +119,7 @@ func (h *ChatSessionHandler) DeleteSession(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.sessionSvc.DeleteSession(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -148,7 +143,7 @@ func (h *ChatSessionHandler) ListSessions(c *gin.Context) {
 
 	resp, err := h.sessionSvc.ListSessions(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

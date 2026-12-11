@@ -28,7 +28,7 @@ func (h *DeviceHandler) RegisterDevice(c *gin.Context) {
 
 	device, err := h.deviceSvc.RegisterDevice(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -103,7 +103,7 @@ func (h *DeviceHandler) UpdateDevice(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.deviceSvc.UpdateDevice(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -132,7 +132,7 @@ func (h *DeviceHandler) BindDevice(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.BindDevice(c.Request.Context(), id, req.UserID, req.ChildID, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -151,7 +151,7 @@ func (h *DeviceHandler) UnbindDevice(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.UnbindDevice(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -170,7 +170,7 @@ func (h *DeviceHandler) DeleteDevice(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.DeleteDevice(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -194,7 +194,7 @@ func (h *DeviceHandler) ListDevices(c *gin.Context) {
 
 	resp, err := h.deviceSvc.ListDevices(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -216,7 +216,7 @@ func (h *DeviceHandler) GetUserDevices(c *gin.Context) {
 
 	devices, err := h.deviceSvc.GetUserDevices(c.Request.Context(), userID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -243,7 +243,7 @@ func (h *DeviceHandler) UpdateMode(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.UpdateMode(c.Request.Context(), id, req.Mode, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -268,7 +268,7 @@ func (h *DeviceHandler) UpdateVisionSettings(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.UpdateVisionSettings(c.Request.Context(), id, &req, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -292,7 +292,7 @@ func (h *DeviceHandler) UpdateBattery(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.deviceSvc.UpdateBattery(c.Request.Context(), id, req.Battery, &operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -316,7 +316,7 @@ func (h *DeviceHandler) UpdateOnlineStatus(c *gin.Context) {
 
 	status := entity.DeviceOnlineStatus(req.IsOnline)
 	if err := h.deviceSvc.UpdateOnlineStatus(c.Request.Context(), id, status); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -339,7 +339,7 @@ func (h *DeviceHandler) UpdateActivity(c *gin.Context) {
 	}
 
 	if err := h.deviceSvc.UpdateActivity(c.Request.Context(), id, req.Activity); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

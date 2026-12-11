@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { childApi, type ChildListItem, type ChildDetail, calculateAge } from '@/api/childApi';
 import { getAuthToken } from '@/api/clientApi';
+import { onSessionReset } from './sessionReset';
 
 interface Child {
   id: number;
@@ -17,30 +18,20 @@ interface Child {
   gender?: number;
 }
 
-// ====== 兜底 demo child（无后端 / 未拉取到 children 时使用） ======
-const DEMO_CHILD: Child = {
-  id: 1,
-  name: '小明',
-  childName: '小明',
-  age: 5,
-  birthDate: '2020-04-15',
-  gender: 1,
-};
-const DEMO_CHILD_LIST_ITEM: ChildListItem = {
-  id: DEMO_CHILD.id,
-  childName: DEMO_CHILD.childName!,
-  birthDate: DEMO_CHILD.birthDate,
-  gender: DEMO_CHILD.gender,
-  avatar: undefined,
-  personality: 'gentle',
-  status: 1,
-  boundDevices: 1,
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-} as unknown as ChildListItem;
+// 列表项转当前儿童视图。
+function toChild(item: ChildListItem): Child {
+  return {
+    id: item.id,
+    name: item.childName,
+    childName: item.childName,
+    avatar: item.avatar,
+    age: item.age || calculateAge(item.birthDate),
+    birthDate: item.birthDate,
+    gender: item.gender,
+  };
+}
 
-interface ChildState {
-  // 状态
+interface ChildState {  // 状态
   children: ChildListItem[];
   currentChild: Child | null;
   isLoading: boolean;
@@ -71,23 +62,17 @@ export const useChildStore = create<ChildState>()((set, get) => ({
       const user = userStr ? JSON.parse(userStr) : null;
       const list = await childApi.getChildren(user?.id);
       const next = list || [];
-      // 兜底：没拉到任何 child 时，给一个 demo child，
-      // 保证「童言无忌」「主动问候」「设备卡」等依赖 childId 的功能可以演示。
-      const final = next.length > 0 ? next : [DEMO_CHILD_LIST_ITEM];
       const cur = get().currentChild;
       set({
-        children: final,
+        children: next,
         isLoading: false,
-        currentChild: cur ?? DEMO_CHILD,
+        currentChild: cur ?? (next[0] ? toChild(next[0]) : null),
       });
     } catch (error: any) {
-      // 兜底：API 失败时也用 demo child，保证页面可演示
-      const cur = get().currentChild;
       set({
-        children: [DEMO_CHILD_LIST_ITEM],
+        children: [],
         error: error.message || '获取儿童列表失败',
         isLoading: false,
-        currentChild: cur ?? DEMO_CHILD,
       });
     }
   },
@@ -187,16 +172,7 @@ export const useChildStore = create<ChildState>()((set, get) => ({
     const { children } = get();
     const child = children.find(c => c.id === childId);
     if (child) {
-      set({
-        currentChild: {
-          id: child.id,
-          name: child.childName,
-          avatar: child.avatar,
-          age: child.age || calculateAge(child.birthDate),
-          birthDate: child.birthDate,
-          gender: child.gender,
-        }
-      });
+      set({ currentChild: toChild(child) });
     }
   },
 
@@ -207,3 +183,6 @@ export const useChildStore = create<ChildState>()((set, get) => ({
 
   clearError: () => set({ error: null }),
 }));
+
+// 登录态变化时清空儿童缓存
+onSessionReset(() => useChildStore.getState().clearChildren());

@@ -6,7 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"aitoys/aitoysapi/handler"
+	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/internal/testutil"
+	"aitoys/aitoysapi/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -25,7 +28,7 @@ func TestMiddlewareCORSHeaders(t *testing.T) {
 	te := newAppWithMiddleware(t)
 
 	resp := te.DoWithHeaders(http.MethodGet, "/health", nil, map[string]string{
-		"Origin": "http://client.local",
+		"Origin": "http://localhost:5173",
 	})
 
 	if resp.Header.Get("Access-Control-Allow-Origin") == "" {
@@ -38,7 +41,7 @@ func TestMiddlewarePreflight(t *testing.T) {
 	te := newAppWithMiddleware(t)
 
 	resp := te.DoWithHeaders(http.MethodOptions, "/api/v1/users/register", nil, map[string]string{
-		"Origin":                        "http://client.local",
+		"Origin":                        "http://localhost:5173",
 		"Access-Control-Request-Method": "POST",
 	})
 
@@ -77,7 +80,7 @@ func TestMiddlewareOperatorIdentityPropagation(t *testing.T) {
 	te.Mock.ExpectQueryLoose(`INSERT INTO child_info`).
 		WillReturnRows(testutil.Rows([]string{"id"}, []driver.Value{int64(1)}))
 
-	// 通过 X-User-Id 头传入操作人
+	// 不提供任何身份头：操作人只能来自 JWT，伪造头不生效
 	resp := te.DoWithHeaders(http.MethodPost, "/api/v1/children", map[string]any{
 		"userId":    1,
 		"childName": "小明",
@@ -89,24 +92,26 @@ func TestMiddlewareOperatorIdentityPropagation(t *testing.T) {
 	te.Mock.AssertExpectations()
 }
 
-// TestMiddlewareOperatorIdentityViaBearer Bearer 形式同样应生效。
+// TestMiddlewareOperatorIdentityViaBearer 鉴权接口下 JWT 身份写入上下文。
 func TestMiddlewareOperatorIdentityViaBearer(t *testing.T) {
-	te := newAppWithMiddleware(t)
+	tm := jwt.NewTokenManager("middleware-test-secret-0123456789", time.Hour)
+	token, err := tm.Generate(5555)
+	if err != nil {
+		t.Fatalf("签发令牌失败: %v", err)
+	}
 
-	te.Mock.ExpectQueryLoose(`SELECT count\(\*\) FROM "users" WHERE username`).
-		WillReturnRows(testutil.Rows([]string{"count"}, []driver.Value{int64(0)}))
-	te.Mock.ExpectQueryLoose(`INSERT INTO "users"`).
-		WillReturnRows(testutil.Rows([]string{"id", "created_at", "updated_at"},
-			[]driver.Value{int64(1), time.Now(), time.Now()}))
-
-	resp := te.DoWithHeaders(http.MethodPost, "/api/v1/users/register", map[string]any{
-		"username": "carol",
-		"password": "password123",
-	}, map[string]string{
-		"Authorization": "Bearer 5555",
+	te := testutil.NewTestEngine(t).WithMiddleware()
+	api := te.Engine.Group("/api/v1")
+	api.Use(middleware.RequireAuth(tm))
+	api.GET("/whoami", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"code": 0, "uid": handler.GetOperatorID(c)})
 	})
 
+	resp := te.DoWithHeaders(http.MethodGet, "/api/v1/whoami", nil, map[string]string{
+		"Authorization": "Bearer " + token,
+	})
 	resp.AssertSuccess(t)
+	resp.AssertContains(t, `"uid":5555`)
 }
 
 // TestMiddlewareRecoveryCatchesPanic handler panic 应被中间件捕获。

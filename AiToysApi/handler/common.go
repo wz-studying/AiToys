@@ -1,7 +1,11 @@
 package handler
 
 import (
+	"context"
+	"database/sql"
 	"errors"
+	"log"
+	"net"
 	"net/http"
 	"strconv"
 
@@ -9,6 +13,7 @@ import (
 	"aitoys/aitoysapi/service"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Response 统一响应结构
@@ -42,6 +47,55 @@ func GetOperatorID(c *gin.Context) int64 {
 		}
 	}
 	return 0
+}
+
+// 分页默认值与上限，所有列表接口共用。
+const (
+	defaultPageSize = 20
+	maxPageSize     = 100
+)
+
+// parseLimit 读取 limit 查询参数；缺失或非法取默认值，超过上限截断。
+func parseLimit(c *gin.Context, def int) int {
+	limit := def
+	if raw := c.Query("limit"); raw != "" {
+		if v, err := strconv.Atoi(raw); err == nil && v > 0 {
+			limit = v
+		}
+	}
+	if limit > maxPageSize {
+		limit = maxPageSize
+	}
+	return limit
+}
+
+// parseOffset 读取 offset 查询参数；缺失或非法取 0。
+func parseOffset(c *gin.Context) int {
+	if raw := c.Query("offset"); raw != "" {
+		if v, err := strconv.Atoi(raw); err == nil && v >= 0 {
+			return v
+		}
+	}
+	return 0
+}
+
+// parsePage 读取 page/pageSize 查询参数，返回规范化后的页码与页大小。
+func parsePage(c *gin.Context) (page, pageSize int) {
+	page, pageSize = 1, defaultPageSize
+	if raw := c.Query("page"); raw != "" {
+		if v, err := strconv.Atoi(raw); err == nil && v > 0 {
+			page = v
+		}
+	}
+	if raw := c.Query("pageSize"); raw != "" {
+		if v, err := strconv.Atoi(raw); err == nil && v > 0 {
+			pageSize = v
+		}
+	}
+	if pageSize > maxPageSize {
+		pageSize = maxPageSize
+	}
+	return page, pageSize
 }
 
 // intErr 整数解析错误
@@ -104,10 +158,31 @@ func failService(c *gin.Context, err error) {
 	case errors.Is(err, service.ErrNotFound),
 		errors.Is(err, service.ErrPointsAccountNotFound):
 		Fail(c, 50004, err.Error())
+	case errors.Is(err, service.ErrForbidden):
+		Fail(c, 50004, err.Error())
+	case errors.Is(err, service.ErrValidation):
+		Fail(c, 40001, err.Error())
 	case errors.Is(err, service.ErrInsufficientPoints),
 		errors.Is(err, service.ErrAlreadyCheckedIn):
 		Fail(c, 50003, err.Error())
+	case isInternalError(err):
+		// 数据库/驱动错误不回显细节
+		log.Printf("[handler] internal error: %v", err)
+		Fail(c, 50001, "服务内部错误")
 	default:
 		Fail(c, 50001, err.Error())
 	}
+}
+
+// isInternalError 判断是否为不应回显的底层错误（数据库驱动/连接）。
+func isInternalError(err error) bool {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return true
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		return true
+	}
+	return errors.Is(err, context.DeadlineExceeded) || errors.Is(err, sql.ErrConnDone)
 }

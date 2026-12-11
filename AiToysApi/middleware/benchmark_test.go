@@ -4,7 +4,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/middleware"
 
 	"github.com/gin-gonic/gin"
@@ -36,14 +38,19 @@ func BenchmarkCORSMiddleware(b *testing.B) {
 
 // BenchmarkOperatorIdentityMiddleware 基准测试：操作人身份中间件开销（带 Bearer 头）。
 func BenchmarkOperatorIdentityMiddleware(b *testing.B) {
-	engine := benchEngine(b, middleware.OperatorIdentity())
+	tm := jwt.NewTokenManager("bench-secret-0123456789abcdef0123", time.Hour)
+	token, err := tm.Generate(1001)
+	if err != nil {
+		b.Fatal(err)
+	}
+	engine := benchEngine(b, middleware.RequireAuth(tm))
 
 	b.ReportAllocs()
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
 		req := httptest.NewRequest(http.MethodGet, "/ping", nil)
-		req.Header.Set("Authorization", "Bearer 1001")
+		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, req)
 	}
@@ -79,11 +86,16 @@ func BenchmarkRecoveryMiddleware(b *testing.B) {
 
 // BenchmarkFullMiddlewareChain 基准测试：完整中间件链路开销。
 func BenchmarkFullMiddlewareChain(b *testing.B) {
+	tm := jwt.NewTokenManager("bench-secret-0123456789abcdef0123", time.Hour)
+	token, err := tm.Generate(1001)
+	if err != nil {
+		b.Fatal(err)
+	}
 	engine := benchEngine(b,
 		middleware.RequestID(),
 		middleware.Recovery(),
 		middleware.CORS(),
-		middleware.OperatorIdentity(),
+		middleware.RequireAuth(tm),
 	)
 
 	b.ReportAllocs()
@@ -91,7 +103,7 @@ func BenchmarkFullMiddlewareChain(b *testing.B) {
 
 	for i := 0; i < b.N; i++ {
 		req := httptest.NewRequest(http.MethodGet, "/ping", nil)
-		req.Header.Set("Authorization", "Bearer 1001")
+		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, req)
 	}

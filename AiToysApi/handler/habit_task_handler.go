@@ -29,7 +29,7 @@ func (h *HabitTaskHandler) CreateTask(c *gin.Context) {
 
 	task, err := h.taskSvc.CreateTask(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -63,7 +63,7 @@ func (h *HabitTaskHandler) GetActiveTasks(c *gin.Context) {
 
 	tasks, err := h.taskSvc.GetActiveTasks(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -86,7 +86,7 @@ func (h *HabitTaskHandler) UpdateTask(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.taskSvc.UpdateTask(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -102,7 +102,7 @@ func (h *HabitTaskHandler) PauseTask(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.taskSvc.PauseTask(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -118,7 +118,7 @@ func (h *HabitTaskHandler) ResumeTask(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.taskSvc.ResumeTask(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -134,7 +134,7 @@ func (h *HabitTaskHandler) DeleteTask(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.taskSvc.DeleteTask(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -151,7 +151,7 @@ func (h *HabitTaskHandler) SortTasks(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.taskSvc.SortTasks(c.Request.Context(), req.TaskIDs, req.OperatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -172,7 +172,7 @@ func (h *HabitTaskHandler) SendReminder(c *gin.Context) {
 	resp, err := h.taskSvc.SendReminder(c.Request.Context(), &req)
 	if err != nil {
 		log.Printf("[HabitTaskHandler.SendReminder] 业务错误: %v", err)
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -207,7 +207,7 @@ func (h *HabitTaskHandler) ListTasks(c *gin.Context) {
 
 	resp, err := h.taskSvc.ListTasks(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

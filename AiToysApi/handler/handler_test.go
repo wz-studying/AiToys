@@ -64,7 +64,7 @@ func TestRegisterUserMissingFields(t *testing.T) {
 	resp.AssertContains(t, "参数错误")
 }
 
-// TestRegisterUserDuplicate 用户名重复应返回 50001。
+// TestRegisterUserDuplicate 用户名重复应返回 40001。
 func TestRegisterUserDuplicate(t *testing.T) {
 	te := newTestApp(t)
 
@@ -75,7 +75,7 @@ func TestRegisterUserDuplicate(t *testing.T) {
 		"username": "alice",
 		"password": "password123",
 	})
-	resp.AssertCode(t, 50001)
+	resp.AssertCode(t, 40001)
 	resp.AssertContains(t, "用户名已存在")
 }
 

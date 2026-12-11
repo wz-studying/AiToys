@@ -1,5 +1,5 @@
 ﻿
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -54,12 +54,37 @@ function installGlobalErrorGuard() {
 }
 installGlobalErrorGuard();
 
+// 未登录可访问的路由
+const PUBLIC_ROUTES = new Set([
+  'login',
+  'register',
+  'brandWelcome',
+  'resetPassword',
+  'agreement',
+  'deleteAccount',
+]);
+
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const initialize = useAuthStore((state) => state.initialize);
+  const isInitialized = useAuthStore((state) => state.isInitialized);
+  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const segments = useSegments();
+  const router = useRouter();
 
   useEffect(() => {
     initialize();
   }, [initialize]);
+
+  // 路由守卫：未登录只能停留在公开页
+  useEffect(() => {
+    if (!isInitialized) return;
+    const inAuthGroup = PUBLIC_ROUTES.has(segments[0] as string);
+    if (!isLoggedIn && !inAuthGroup) {
+      router.replace('/login');
+    } else if (isLoggedIn && segments[0] === 'login') {
+      router.replace('/(tabs)');
+    }
+  }, [isInitialized, isLoggedIn, segments, router]);
 
   return <>{children}</>;
 }

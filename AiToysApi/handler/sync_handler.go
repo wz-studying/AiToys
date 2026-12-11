@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -23,6 +24,8 @@ const (
 	wsWriteTimeout = 10 * time.Second
 	// 单条消息最大字节
 	wsMaxMsgSize = 4096
+	// 长轮询最长挂起时间
+	wsPollWait = 25 * time.Second
 )
 
 // allowedOrigins 从环境变量读取 WS 允许的来源（逗号分隔）。
@@ -245,17 +248,31 @@ func (s *wsSession) writePong() {
 }
 
 // ServeWsHTTP HTTP 长轮询降级端点（Web 平台 WS 不可用时的 fallback）
-// 客户端以 ?last=N 传时间戳，服务器阻塞直到有新事件或超时
+// 客户端以 ?last=N 传已收到的最大序号，服务器阻塞直到有新事件或超时。
 func (h *SyncHandler) ServeWsHTTP(c *gin.Context) {
-	if _, ok := h.authenticate(c); !ok {
+	userID, ok := h.authenticate(c)
+	if !ok {
 		c.JSON(http.StatusUnauthorized, gin.H{"code": 40101, "message": "未授权"})
 		return
 	}
-	// 简化实现：立即返回成功，携带当前时间戳
-	// 实际推送由前端轮询 /api/v1/sync/poll 替代
+
+	last, _ := strconv.ParseInt(c.Query("last"), 10, 64)
+
+	// 无身份（测试场景）没有事件日志，直接返回当前时间戳
+	if userID <= 0 {
+		c.JSON(http.StatusOK, gin.H{
+			"code": 0,
+			"data": gin.H{"events": []any{}, "last": last, "serverTime": time.Now().UnixMilli()},
+		})
+		return
+	}
+
+	events, seq := hub.GetHub().PollEvents(userID, last, wsPollWait)
 	c.JSON(http.StatusOK, gin.H{
 		"code": 0,
 		"data": gin.H{
+			"events":     events,
+			"last":       seq,
 			"serverTime": time.Now().UnixMilli(),
 		},
 	})

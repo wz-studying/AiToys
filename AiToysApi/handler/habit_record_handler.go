@@ -75,17 +75,11 @@ func (h *HabitRecordHandler) GetTaskRecords(c *gin.Context) {
 		return
 	}
 
-	limit := 30
-	if limitStr := c.Query("limit"); limitStr != "" {
-		var l int
-		if _, err := scanInt(limitStr, &l); err == nil && l > 0 {
-			limit = l
-		}
-	}
+	limit := parseLimit(c, 30)
 
 	records, err := h.recordSvc.GetTaskRecords(c.Request.Context(), taskID, limit)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -108,7 +102,7 @@ func (h *HabitRecordHandler) UpdateRecord(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.recordSvc.UpdateRecord(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -124,7 +118,7 @@ func (h *HabitRecordHandler) DeleteRecord(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.recordSvc.DeleteRecord(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -142,7 +136,7 @@ func (h *HabitRecordHandler) GetTodaySummary(c *gin.Context) {
 
 	summary, err := h.recordSvc.GetTodaySummary(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 	if summary.TotalDue > 0 {
@@ -176,7 +170,7 @@ func (h *HabitRecordHandler) GetMonthCalendar(c *gin.Context) {
 
 	cal, err := h.recordSvc.GetMonthCalendar(c.Request.Context(), childID, year, month)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

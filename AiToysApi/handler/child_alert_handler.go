@@ -30,7 +30,7 @@ func (h *ChildAlertHandler) CreateAlert(c *gin.Context) {
 
 	alert, err := h.alertSvc.CreateAlert(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -62,16 +62,11 @@ func (h *ChildAlertHandler) GetChildAlerts(c *gin.Context) {
 		return
 	}
 
-	limit := 30
-	if limitStr := c.Query("limit"); limitStr != "" {
-		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
-			limit = l
-		}
-	}
+	limit := parseLimit(c, 30)
 
 	alerts, err := h.alertSvc.GetChildAlerts(c.Request.Context(), childID, limit)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -89,7 +84,7 @@ func (h *ChildAlertHandler) GetUnreadAlerts(c *gin.Context) {
 
 	alerts, err := h.alertSvc.GetUnreadAlerts(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -112,7 +107,7 @@ func (h *ChildAlertHandler) UpdateAlert(c *gin.Context) {
 	req.OperatorID = GetOperatorID(c)
 
 	if err := h.alertSvc.UpdateAlert(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -127,7 +122,7 @@ func (h *ChildAlertHandler) MarkAsRead(c *gin.Context) {
 	}
 
 	if err := h.alertSvc.MarkAsRead(c.Request.Context(), id); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -151,7 +146,7 @@ func (h *ChildAlertHandler) MarkAsHandled(c *gin.Context) {
 	}
 
 	if err := h.alertSvc.MarkAsHandled(c.Request.Context(), id, req.HandlerID, req.Remark); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -167,7 +162,7 @@ func (h *ChildAlertHandler) DeleteAlert(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.alertSvc.DeleteAlert(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -199,7 +194,7 @@ func (h *ChildAlertHandler) ListAlerts(c *gin.Context) {
 
 	resp, err := h.alertSvc.ListAlerts(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -220,7 +215,7 @@ func (h *ChildAlertHandler) CountUnreadAlerts(c *gin.Context) {
 
 	count, err := h.alertSvc.CountUnreadAlerts(c.Request.Context(), childID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

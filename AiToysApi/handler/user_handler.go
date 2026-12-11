@@ -36,7 +36,7 @@ func (h *UserHandler) RegisterUser(c *gin.Context) {
 
 	user, err := h.userSvc.Register(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -192,7 +192,7 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 	req.OperatorID = &operatorID
 
 	if err := h.userSvc.UpdateUser(c.Request.Context(), &req); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -243,7 +243,7 @@ func (h *UserHandler) UpdateUserStatus(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.userSvc.UpdateStatus(c.Request.Context(), id, entity.UserStatus(req.Status), operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -262,7 +262,7 @@ func (h *UserHandler) DeleteUser(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.userSvc.DeleteUser(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -286,7 +286,7 @@ func (h *UserHandler) ListUsers(c *gin.Context) {
 
 	resp, err := h.userSvc.ListUsers(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

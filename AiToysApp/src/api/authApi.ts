@@ -3,6 +3,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { setSecret, getSecret, removeSecret } from '@/utils/secureStorage';
 import { apiClient, setAuthToken, getAuthToken } from './clientApi';
 import type { ApiResponse } from '@/types';
 
@@ -81,7 +82,7 @@ const ACTIVE_USERNAME_KEY = '@aitoys_active_username';
 // 异步存储 token
 export async function storeToken(token: string): Promise<void> {
   try {
-    await AsyncStorage.setItem(TOKEN_KEY, token);
+    await setSecret(TOKEN_KEY, token);
     setAuthToken(token);
   } catch (error) {
     console.error('Failed to store token:', error);
@@ -100,7 +101,7 @@ export async function storeUser(user: User): Promise<void> {
 // 异步获取存储的 token
 export async function getStoredToken(): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(TOKEN_KEY);
+    return await getSecret(TOKEN_KEY);
   } catch (error) {
     console.error('Failed to get token:', error);
     return null;
@@ -121,7 +122,8 @@ export async function getStoredUser(): Promise<User | null> {
 // 清除存储
 export async function clearAuth(): Promise<void> {
   try {
-    await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+    await AsyncStorage.removeItem(USER_KEY);
+    await removeSecret(TOKEN_KEY);
     setAuthToken(null);
   } catch (error) {
     console.error('Failed to clear auth:', error);
@@ -132,7 +134,7 @@ export async function clearAuth(): Promise<void> {
 // 初始化 token（异步）
 export async function initializeAuth(): Promise<{ token: string | null; user: User | null }> {
   try {
-    const token = await AsyncStorage.getItem(TOKEN_KEY);
+    const token = await getSecret(TOKEN_KEY);
     const userStr = await AsyncStorage.getItem(USER_KEY);
     
     if (token) {

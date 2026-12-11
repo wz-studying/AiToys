@@ -265,6 +265,13 @@ func (c *ConfigManager) PoolConfig() (poolSize, maxOverflow int) {
 	return c.DBConfig.PoolSize, c.DBConfig.MaxOverflow
 }
 
+// IsProduction 判断当前是否生产环境（按配置 app.env）。
+func (c *ConfigManager) IsProduction() bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.AppConfig != nil && c.AppConfig.Env == "prod"
+}
+
 // 辅助函数
 
 func splitLines(s string) []string {

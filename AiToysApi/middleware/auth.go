@@ -13,6 +13,9 @@ import (
 // CodeUnauthorized 未携带有效令牌时返回的业务码。
 const CodeUnauthorized = 40003
 
+// ContextUserIDKey 上下文中的操作人 ID 键，仅由 RequireAuth 从令牌写入。
+const ContextUserIDKey = "userID"
+
 func RequireAuth(tm *jwt.TokenManager) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if tm == nil {

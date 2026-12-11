@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 )
@@ -36,7 +37,26 @@ type wsEvent struct {
 type Hub struct {
 	mu       sync.RWMutex
 	sessions map[int64]*wsSession // userId → session
+	// polls 长轮询事件日志：WS 不可用时客户端按 last 序号拉取。
+	polls map[int64]*pollState
 }
+
+// storedEvent 长轮询事件条目。
+type storedEvent struct {
+	Seq     int64                  `json:"seq"`
+	Type    EventType              `json:"type"`
+	Payload map[string]interface{} `json:"payload,omitempty"`
+}
+
+// pollState 单个用户的事件日志与等待者。
+type pollState struct {
+	seq     int64
+	events  []storedEvent
+	waiters []chan struct{}
+}
+
+// pollEventLimit 每用户保留的最大事件条数。
+const pollEventLimit = 256
 
 // wsSession 单个用户 WS 会话
 type wsSession struct {
@@ -57,6 +77,7 @@ func GetHub() *Hub {
 	initOnce.Do(func() {
 		globalHub = &Hub{
 			sessions: make(map[int64]*wsSession),
+			polls:    make(map[int64]*pollState),
 		}
 	})
 	return globalHub
@@ -124,7 +145,8 @@ func (h *Hub) Broadcast(userID int64, eventType EventType, payload map[string]in
 	sess, ok := h.sessions[userID]
 	if !ok {
 		h.mu.RUnlock()
-		// 用户不在线，静默忽略
+		// 用户不在线，仍写入轮询日志供降级客户端拉取
+		h.recordPollEvent(userID, eventType, payload)
 		return
 	}
 
@@ -136,6 +158,76 @@ func (h *Hub) Broadcast(userID int64, eventType EventType, payload map[string]in
 		log.Printf("[hub] channel full, skip %s to user %d", eventType, userID)
 	}
 	h.mu.RUnlock()
+
+	h.recordPollEvent(userID, eventType, payload)
+}
+
+// recordPollEvent 追加事件到轮询日志并唤醒等待者。
+func (h *Hub) recordPollEvent(userID int64, eventType EventType, payload map[string]interface{}) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	state, ok := h.polls[userID]
+	if !ok {
+		if h.polls == nil {
+			h.polls = make(map[int64]*pollState)
+		}
+		state = &pollState{}
+		h.polls[userID] = state
+	}
+	state.seq++
+	state.events = append(state.events, storedEvent{Seq: state.seq, Type: eventType, Payload: payload})
+	if len(state.events) > pollEventLimit {
+		state.events = state.events[len(state.events)-pollEventLimit:]
+	}
+	for _, w := range state.waiters {
+		close(w)
+	}
+	state.waiters = nil
+}
+
+// PollEvents 返回 last 之后的事件；无事件时等待至多 wait 或新事件到达。
+// 返回事件列表与当前最新序号。
+func (h *Hub) PollEvents(userID, last int64, wait time.Duration) ([]storedEvent, int64) {
+	h.mu.Lock()
+	state, ok := h.polls[userID]
+	if !ok {
+		if h.polls == nil {
+			h.polls = make(map[int64]*pollState)
+		}
+		state = &pollState{}
+		h.polls[userID] = state
+	}
+	if events := afterSeq(state.events, last); len(events) > 0 {
+		seq := state.seq
+		h.mu.Unlock()
+		return events, seq
+	}
+	ch := make(chan struct{})
+	state.waiters = append(state.waiters, ch)
+	h.mu.Unlock()
+
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ch:
+	case <-timer.C:
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return afterSeq(state.events, last), state.seq
+}
+
+// afterSeq 过滤出序号大于 last 的事件。
+func afterSeq(events []storedEvent, last int64) []storedEvent {
+	var out []storedEvent
+	for _, e := range events {
+		if e.Seq > last {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // BroadcastToUsers 向多个 userId 批量推送同一事件

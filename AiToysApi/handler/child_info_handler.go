@@ -96,7 +96,7 @@ func (h *ChildInfoHandler) CreateChild(c *gin.Context) {
 
 	child, err := h.childSvc.CreateChild(c.Request.Context(), createReq)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -134,7 +134,7 @@ func (h *ChildInfoHandler) GetUserChildren(c *gin.Context) {
 
 	children, err := h.childSvc.GetUserChildren(c.Request.Context(), userID)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -206,7 +206,7 @@ func (h *ChildInfoHandler) UpdateChild(c *gin.Context) {
 	}
 
 	if err := h.childSvc.UpdateChild(c.Request.Context(), updateReq); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -231,7 +231,7 @@ func (h *ChildInfoHandler) DeleteChild(c *gin.Context) {
 
 	operatorID := GetOperatorID(c)
 	if err := h.childSvc.DeleteChild(c.Request.Context(), id, operatorID); err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 
@@ -266,7 +266,7 @@ func (h *ChildInfoHandler) ListChildren(c *gin.Context) {
 
 	resp, err := h.childSvc.ListChildren(c.Request.Context(), &req)
 	if err != nil {
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 		return
 	}
 

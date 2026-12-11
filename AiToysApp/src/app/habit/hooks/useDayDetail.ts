@@ -26,9 +26,9 @@ export function useDayDetail(date?: string | null, childId?: number | null): Use
       setData(result);
       setError(false);
     } catch {
-      // 异常兜底：使用 mock 数据，避免 UI 进入空态
-      setData(habitApi.getDayDetailMock(date, childId ?? undefined));
-      setError(false);
+      // 请求失败展示错误态，由页面处理空态
+      setData(null);
+      setError(true);
     }
   }, [date, childId]);
 

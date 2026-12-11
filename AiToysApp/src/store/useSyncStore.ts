@@ -63,12 +63,8 @@ export const useSyncStore = create<SyncState>()((set, get) => ({
     try {
       let data = null;
       try {
-        // Bug2: 调用 habitApi.getTasks，内部已有 try-catch 回退 mock
-        // 这里再包一层是为了捕获「404 / 网络异常」并输出完整诊断信息
-        data = await habitApi.getTasks?.().catch((e: any) => {
-          // habitApi 内部 catch 返回 null，外部 catch 走下面
-          return null;
-        });
+        // 调用方用 try 捕获 404 / 网络异常
+        data = await habitApi.getTasks();
       } catch (netErr: any) {
         // 仅记录 404 警告，不打断页面渲染
         const url = netErr?.response?.url ?? 'unknown';

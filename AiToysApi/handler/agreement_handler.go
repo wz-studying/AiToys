@@ -53,12 +53,8 @@ func (h *AgreementHandler) Get(c *gin.Context) {
 		return
 	}
 
-	limit := 0
-	if raw := c.Query("limit"); raw != "" {
-		if v, err := strconv.Atoi(raw); err == nil {
-			limit = v
-		}
-	}
+	limit := parseLimit(c, 30)
+
 	list, err := h.agreementSvc.List(c.Request.Context(), t, limit)
 	if err != nil {
 		h.failAgreementError(c, err)
@@ -76,6 +72,6 @@ func (h *AgreementHandler) failAgreementError(c *gin.Context, err error) {
 	case service.ErrAgreementNotFound:
 		Fail(c, 40004, "协议不存在")
 	default:
-		Fail(c, 50001, err.Error())
+		failService(c, err)
 	}
 }

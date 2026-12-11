@@ -170,7 +170,6 @@ func (te *TestEngine) WithMiddleware() *TestEngine {
 	te.Engine.Use(middleware.RequestID())
 	te.Engine.Use(middleware.Recovery())
 	te.Engine.Use(middleware.CORS())
-	te.Engine.Use(middleware.OperatorIdentity())
 	return te
 }
 

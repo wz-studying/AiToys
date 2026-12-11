@@ -3,6 +3,7 @@
 import (
 	"context"
 	"database/sql/driver"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -357,8 +358,8 @@ func TestChangePasswordUserNotFound(t *testing.T) {
 	if err == nil {
 		t.Fatal("用户不存在应返回错误")
 	}
-	if !strings.Contains(err.Error(), "用户不存在") {
-		t.Fatalf("错误信息不匹配: %v", err)
+	if !errors.Is(err, service.ErrNotFound) {
+		t.Fatalf("错误应为 ErrNotFound: %v", err)
 	}
 	mock.AssertExpectations()
 }
@@ -377,8 +378,8 @@ func TestUpdateUserNotFound(t *testing.T) {
 	if err == nil {
 		t.Fatal("用户不存在应返回错误")
 	}
-	if !strings.Contains(err.Error(), "用户不存在") {
-		t.Fatalf("错误信息不匹配: %v", err)
+	if !errors.Is(err, service.ErrNotFound) {
+		t.Fatalf("错误应为 ErrNotFound: %v", err)
 	}
 	mock.AssertExpectations()
 }

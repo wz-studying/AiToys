@@ -77,6 +77,9 @@ func (pm *PostgresManager) connect() error {
 	poolSize, maxOverflow := config.GetConfigManager().PoolConfig()
 
 	gormLogger := logger.Default.LogMode(logger.Info)
+	if config.GetConfigManager().IsProduction() {
+		gormLogger = logger.Default.LogMode(logger.Warn)
+	}
 
 	db, err := gorm.Open(postgres.Open(pm.dsn), &gorm.Config{
 		Logger: gormLogger,

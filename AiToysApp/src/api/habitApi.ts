@@ -160,76 +160,7 @@ export interface EmotionSubmitRequest {
   eventText?: string;
 }
 
-// ============== Mock 数据 ==============
-
-const MOCK_TASK_POOL: HabitTask[] = [
-  {
-    id: 1,
-    taskName: '刷牙',
-    taskDesc: '早晚各一次',
-    icon: '🪥',
-    encouragement: '干干净净真漂亮！',
-    remindTime: '07:30',
-    repeatType: 1,
-    rewardPoints: 5,
-    status: 1,
-  },
-  {
-    id: 2,
-    taskName: '整理玩具',
-    taskDesc: '玩完的玩具放回原处',
-    icon: '🧸',
-    encouragement: '自己的事情自己做，超棒！',
-    remindTime: '19:00',
-    repeatType: 1,
-    rewardPoints: 10,
-    status: 1,
-  },
-  {
-    id: 3,
-    taskName: '阅读 20 分钟',
-    taskDesc: '绘本或故事书',
-    icon: '📚',
-    encouragement: '小小书虫上线啦～',
-    remindTime: '20:00',
-    repeatType: 1,
-    rewardPoints: 15,
-    status: 1,
-  },
-  {
-    id: 4,
-    taskName: '户外运动 30 分钟',
-    taskDesc: '跳绳 / 跑跳 / 骑车',
-    icon: '🏃',
-    encouragement: '运动小达人，继续保持！',
-    remindTime: '16:00',
-    repeatType: 1,
-    rewardPoints: 20,
-    status: 1,
-  },
-  {
-    id: 5,
-    taskName: '喝一杯水',
-    taskDesc: '8 杯 / 天',
-    icon: '💧',
-    encouragement: '多喝水皮肤好哦～',
-    remindTime: '15:00',
-    repeatType: 1,
-    rewardPoints: 5,
-    status: 1,
-  },
-  {
-    id: 6,
-    taskName: '练习写字',
-    taskDesc: '5 个生字',
-    icon: '✏️',
-    encouragement: '你的字写得越来越漂亮啦',
-    remindTime: '17:00',
-    repeatType: 1,
-    rewardPoints: 15,
-    status: 1,
-  },
-];
+// ============== 工具 ==============
 
 function todayKey(): string {
   const d = new Date();
@@ -237,185 +168,28 @@ function todayKey(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function buildTodayTasks(childId?: number): TodayTask[] {
-  // 用伪随机让同一 childId 当天的完成状态稳定
-  const seed = (childId ?? 1) * 7 + new Date().getDate();
-  return MOCK_TASK_POOL.map((task, idx) => {
-    const isCompleted =
-      task.id < 3 || // 前 2 个总是已完成（让进度条不为 0）
-      ((seed + idx * 13) % 7 < 4 && idx % 2 === 0); // 偶数 idx 部分完成
-    return {
-      ...task,
-      checkInStatus: isCompleted ? 'completed' : 'pending',
-      completedAt: isCompleted
-        ? new Date(Date.now() - (60 + idx * 20) * 60 * 1000).toISOString()
-        : undefined,
-    } as TodayTask;
-  });
-}
-
-function buildTodayCheckin(childId?: number): TodayCheckin {
-  const tasks = buildTodayTasks(childId);
-  const completedCount = tasks.filter((t) => t.checkInStatus === 'completed').length;
-  return {
-    date: todayKey(),
-    totalDue: tasks.length,
-    completedCount,
-    completionRate: tasks.length === 0 ? 0 : completedCount / tasks.length,
-    tasks,
-  };
-}
-
-function isLeapYear(y: number) {
-  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-}
-function daysInMonth(y: number, m: number) {
-  if (m === 2) return isLeapYear(y) ? 29 : 28;
-  if ([4, 6, 9, 11].includes(m)) return 30;
-  return 31;
-}
-/** 返回 6 行 × 7 列 = 42 格，从周一开始 */
-function buildMonthGrid(year: number, month: number): HabitCalendarDay[] {
-  const firstDay = new Date(year, month - 1, 1);
-  // 周一为 0、周日为 6
-  const firstWeekday = (firstDay.getDay() + 6) % 7;
-  const dim = daysInMonth(year, month);
-  const todayKeyStr = todayKey();
-  const totalCells = 42;
-  const out: HabitCalendarDay[] = [];
-
-  for (let i = 0; i < totalCells; i++) {
-    const cellDayIndex = i - firstWeekday + 1;
-    const isCurrentMonthCell = cellDayIndex >= 1 && cellDayIndex <= dim;
-    let date: Date;
-    let day: number;
-    if (isCurrentMonthCell) {
-      day = cellDayIndex;
-      date = new Date(year, month - 1, day);
-    } else if (cellDayIndex < 1) {
-      // 上个月
-      const prevDim = daysInMonth(year, month === 1 ? 12 : month - 1);
-      day = prevDim + cellDayIndex;
-      const prevMonth = month === 1 ? 12 : month - 1;
-      const prevYear = month === 1 ? year - 1 : year;
-      date = new Date(prevYear, prevMonth - 1, day);
-    } else {
-      // 下个月
-      day = cellDayIndex - dim;
-      const nextMonth = month === 12 ? 1 : month + 1;
-      const nextYear = month === 12 ? year + 1 : year;
-      date = new Date(nextYear, nextMonth - 1, day);
-    }
-    const pad = (n: number) => `${n}`.padStart(2, '0');
-    const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-    const isToday = key === todayKeyStr;
-    const isFuture = key > todayKeyStr;
-    // 伪随机的"打卡模式"
-    let status: CalendarDayStatus;
-    let taskCount = 0;
-    let completedCount = 0;
-    if (!isCurrentMonthCell || isFuture) {
-      status = 'future';
-    } else {
-      taskCount = 3 + (i % 3); // 3~5
-      const seed = Number(key.split('-').join('')) || 0;
-      completedCount = isToday
-        ? taskCount - 2
-        : seed % 7 < 2
-        ? 0
-        : seed % 5 === 0
-        ? Math.ceil(taskCount / 2)
-        : taskCount;
-      if (completedCount === 0) status = 'missed';
-      else if (completedCount === taskCount) status = 'completed';
-      else status = 'partial';
-    }
-    out.push({
-      date: key,
-      day,
-      status,
-      isToday,
-      isCurrentMonth: isCurrentMonthCell,
-      taskCount,
-      completedCount,
-    });
-  }
-  return out;
-}
-
-function buildMonthCalendar(year: number, month: number, childId?: number): MonthCalendar {
-  const days = buildMonthGrid(year, month);
-  const cur = days.filter((d) => d.isCurrentMonth && d.status !== 'future');
-  const completedDays = cur.filter((d) => d.status === 'completed').length;
-  // 让"本月完成率"基于一个稳定种子 + childId
-  const seed = ((childId ?? 1) + year + month * 13) % 7;
-  const totalDays = Math.max(1, cur.length + seed - 2);
-  return {
-    year,
-    month,
-    days,
-    completedDays,
-    totalDays,
-    completionRate: completedDays / totalDays,
-  };
-}
-
-function buildDayDetail(date: string, childId?: number) {
-  // 任选一个 seed 来生成稳定的当日任务列表
-  const seed = parseInt(date.replace(/-/g, ''), 10) + (childId ?? 1);
-  const taskCount = 3 + (seed % 3);
-  const today = todayKey();
-  const isToday = date === today;
-  const isFuture = date > today;
-  const tasks = MOCK_TASK_POOL.slice(0, taskCount).map((t, idx) => {
-    let status: CheckInStatus;
-    if (isFuture) status = 'pending';
-    else if (isToday) status = idx % 2 === 0 ? 'completed' : 'pending';
-    else status = (seed + idx * 17) % 3 === 0 ? 'missed' : 'completed';
-    return {
-      ...t,
-      checkInStatus: status,
-      completedAt: status === 'completed'
-        ? new Date(`${date}T${(7 + idx).toString().padStart(2, '0')}:${(30 + idx * 7) % 60}:00`).toISOString()
-        : undefined,
-    };
-  });
-  return { date, tasks };
-}
-
 // ============== API 导出 ==============
 
 export const habitApi = {
   /** 获取任务列表 */
   getTasks: async (childId?: number): Promise<HabitTask[]> => {
-    try {
-      const data = await apiClient.get<HabitTask[] | { list: HabitTask[] }>(
-        '/habit/tasks',
-        childId ? { childId: String(childId) } : undefined as any,
-      );
-      return Array.isArray(data) ? data : (data as any)?.list || [];
-    } catch {
-      // 回退：使用 mock 任务池
-      return MOCK_TASK_POOL;
-    }
+    const data = await apiClient.get<HabitTask[] | { list: HabitTask[] }>(
+      '/tasks',
+      childId ? { childId: String(childId) } : undefined,
+    );
+    return Array.isArray(data) ? data : (data as any)?.list || [];
   },
 
   /** 获取今日打卡汇总 */
-  getToday: async (childId?: number): Promise<TodayCheckin> => {
-    if (childId == null) {
-      // 缺少 childId 时直接返回 mock，避免对不存在的接口发起请求
-      return buildTodayCheckin(childId);
-    }
-
-    try {
-      const [tasksResp, summaryResp] = await Promise.all([
-        apiClient.get<TaskListItem[] | { list: TaskListItem[] }>(
-          `/tasks/child/${childId}/active`,
-        ),
-        apiClient.get<TodaySummary>(`/records/today-summary`, {
-          childId: String(childId),
-        }),
-      ]);
+  getToday: async (childId: number): Promise<TodayCheckin> => {
+    const [tasksResp, summaryResp] = await Promise.all([
+      apiClient.get<TaskListItem[] | { list: TaskListItem[] }>(
+        `/tasks/child/${childId}/active`,
+      ),
+      apiClient.get<TodaySummary>(`/records/today-summary`, {
+        childId: String(childId),
+      }),
+    ]);
 
       const taskList: TaskListItem[] = Array.isArray(tasksResp)
         ? tasksResp
@@ -423,7 +197,7 @@ export const habitApi = {
       const summary: TodaySummary = (summaryResp as any)?.data ?? (summaryResp as any);
 
       const completedSet = new Set(summary?.completedTaskIds || []);
-      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayStr = new Date().toISOString().slice(0, 10);
 
       const tasks: TodayTask[] = taskList.map((t) => {
         const completed = completedSet.has(t.id);
@@ -438,7 +212,7 @@ export const habitApi = {
           rewardPoints: t.rewardPoints,
           status: t.status === 1 ? 1 : 2,
           checkInStatus: completed ? 'completed' : 'pending',
-          completedAt: completed ? `${todayKey}T${t.remindTime || '00:00'}:00Z` : undefined,
+          completedAt: completed ? `${todayStr}T${t.remindTime || '00:00'}:00Z` : undefined,
         };
       });
 
@@ -447,41 +221,28 @@ export const habitApi = {
       const completionRate = summary?.completionRate ?? (totalDue > 0 ? completedCount / totalDue : 0);
 
       return {
-        date: summary?.date || todayKey,
+        date: summary?.date || todayStr,
         totalDue,
         completedCount,
         completionRate,
         tasks,
       };
-    } catch {
-      return buildTodayCheckin(childId);
-    }
   },
 
   /** 提交打卡 */
   checkin: async (req: CheckinRequest): Promise<CheckinResult> => {
-    try {
-      // 真实接口：POST /records/check-in { taskId }
-      const data = await apiClient.post<any>('/records/check-in', {
-        taskId: req.taskId,
-      });
-      const record = (data as any)?.data ?? (data as any);
-      return {
-        points: Number(record?.points ?? record?.Points ?? 0),
-        completedAt:
-          record?.finishTime ??
-          record?.FinishTime ??
-          record?.createdAt ??
-          new Date().toISOString(),
-      };
-    } catch {
-      // 回退：从 mock 任务池里找积分
-      const task = MOCK_TASK_POOL.find((t) => t.id === req.taskId);
-      return {
-        points: task?.rewardPoints ?? 10,
-        completedAt: new Date().toISOString(),
-      };
-    }
+    const data = await apiClient.post<any>('/records/check-in', {
+      taskId: req.taskId,
+    });
+    const record = (data as any)?.data ?? (data as any);
+    return {
+      points: Number(record?.points ?? record?.Points ?? 0),
+      completedAt:
+        record?.finishTime ??
+        record?.FinishTime ??
+        record?.createdAt ??
+        new Date().toISOString(),
+    };
   },
 
   sendReminder: async (req: SendReminderRequest): Promise<SendReminderResult> => {
@@ -501,30 +262,77 @@ export const habitApi = {
   getMonthCalendar: async (
     year: number,
     month: number,
-    childId?: number,
+    childId: number,
   ): Promise<MonthCalendar> => {
-    return buildMonthCalendar(year, month, childId);
+    const data: any = await apiClient.get<any>(
+      `/records/calendar/${year}/${month}`,
+      { childId: String(childId) },
+    );
+    const raw: any = (data as any)?.data ?? data;
+    const days: HabitCalendarDay[] = (raw?.days || []).map((d: any) => {
+      const isCompleted = !!d.isCompleted;
+      const isFuture = String(d.date) > todayKey();
+      const status: CalendarDayStatus = isCompleted
+        ? 'completed'
+        : isFuture
+          ? 'future'
+          : 'missed';
+      return {
+        date: String(d.date),
+        day: Number(d.day),
+        status,
+        isToday: !!d.isToday,
+        isCurrentMonth: !!d.isCurrentMonth,
+        taskCount: 0,
+        completedCount: isCompleted ? 1 : 0,
+      };
+    });
+    const cur = days.filter((d) => d.isCurrentMonth && d.status !== 'future');
+    const completedDays = cur.filter((d) => d.status === 'completed').length;
+    return {
+      year: Number(raw?.year ?? year),
+      month: Number(raw?.month ?? month),
+      days,
+      completedDays,
+      totalDays: cur.length,
+      completionRate: cur.length === 0 ? 0 : completedDays / cur.length,
+    };
   },
-
-  /** 同步获取月度日历 Mock（供 hook 在 catch 分支兜底用） */
-  getMonthCalendarMock: (
-    year: number,
-    month: number,
-    childId?: number,
-  ): MonthCalendar => buildMonthCalendar(year, month, childId),
 
   getDayDetail: async (
     date: string,
     childId?: number,
-  ): Promise<ReturnType<typeof buildDayDetail>> => {
-    return buildDayDetail(date, childId);
+  ): Promise<{ date: string; tasks: TodayTask[] }> => {
+    const taskList = await apiClient.get<TaskListItem[] | { list: TaskListItem[] }>(
+      childId ? `/tasks/child/${childId}/active` : '/tasks',
+    );
+    const list: TaskListItem[] = Array.isArray(taskList)
+      ? taskList
+      : (taskList as any)?.list || [];
+    // 打卡状态只在当天可信，历史日无记录按未完成展示
+    const records = await Promise.all(
+      list.map((t) =>
+        apiClient
+          .get<any[] | { list: any[] }>(`/records/task/${t.id}`)
+          .catch(() => [] as any),
+      ),
+    );
+    const doneSet = new Set<number>();
+    records.forEach((rec, idx) => {
+      const arr: any[] = Array.isArray(rec) ? rec : (rec as any)?.list || [];
+      if (arr.some((r) => String(r.completeDate ?? '').slice(0, 10) === date)) {
+        doneSet.add(list[idx].id);
+      }
+    });
+    return {
+      date,
+      tasks: list.map((t) => ({
+        ...t,
+        icon: undefined,
+        checkInStatus: doneSet.has(t.id) ? 'completed' : 'pending',
+      })) as TodayTask[],
+    };
   },
-
-  /** 同步获取指定日期的详情 Mock（供 hook 在 catch 分支兜底用） */
-  getDayDetailMock: (
-    date: string,
-    childId?: number,
-  ): ReturnType<typeof buildDayDetail> => buildDayDetail(date, childId),
 };
 
 // ===== 情绪 API =====

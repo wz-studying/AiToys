@@ -1,4 +1,3 @@
-
 import {
   sessionApi,
   messageApi,
@@ -53,8 +52,6 @@ export interface SessionStats {
 
 // ===== 常量 =====
 const PAGE_SIZE = 20;
-const MOCK_TOTAL_SESSIONS = 23;
-const MOCK_MESSAGES_PER_SESSION = 45;
 
 // ===== 工具：日期计算 =====
 function startOfToday(): Date {
@@ -72,161 +69,12 @@ function startOfThisWeek(): Date {
   return d;
 }
 
-// ===== Mock 生成器 =====
-const MOCK_TITLES = [
-  '今天在学校发生了什么？',
-  '今天玩了什么？',
-  '睡前故事时间',
-  '我们一起读绘本吧',
-  '晚饭想吃什么呢？',
-  '今天学到了什么新东西？',
-  '和好朋友玩什么？',
-  '周末想做什么？',
-  '今天最开心的事',
-  '今晚的睡前悄悄话',
-];
-
-const MOCK_USER_CONTENTS = [
-  '今天在学校交到新朋友了！',
-  '他叫什么名字呀？',
-  '我们一起踢足球了！',
-  '老师表扬我了呢！',
-  '午饭吃了红烧肉～',
-  '放学后玩了滑梯！',
-  '今天学到了一首古诗',
-  '画的画送给妈妈了',
-];
-
-const MOCK_AI_CONTENTS = [
-  '哇！真为你开心！交到新朋友是件很棒的事！',
-  '太棒了！你们一起玩了什么？',
-  '听起来很有趣呀！',
-  '真不错，继续加油哦！',
-  '哇，红烧肉很好吃呢！你最喜欢哪道菜？',
-  '玩滑梯一定很开心吧！',
-  '背古诗很棒呀，能背给妈妈听听吗？',
-  '送给妈妈的礼物一定开心！',
-];
-
-let mockSessionSeed = 1000;
-
-function pickTitle(seed: number): string | null {
-  // 每 5 个会话里有 1 个没命名（贴近真实场景）
-  if (seed % 5 === 0) return null;
-  return MOCK_TITLES[seed % MOCK_TITLES.length];
-}
-
-function buildMockSessions(
-  childId: string | number,
-  date: string | undefined,
-  page: number,
-  size: number,
-): SessionListResponse {
-  // 始终生成固定 23 条；按 idx=0 是最新 排序
-  const total = MOCK_TOTAL_SESSIONS;
-  const start = page * size; // 跳过的条数
-  const list: ChatSession[] = [];
-
-  for (let i = 0; i < size; i++) {
-    const idx = start + i;
-    if (idx >= total) break;
-
-    // idx 越大 → 越旧
-    const dayOffset = idx;
-    const sessionDate = new Date();
-    sessionDate.setDate(sessionDate.getDate() - dayOffset);
-    sessionDate.setHours(15 - (idx % 6), 30, 0, 0);
-
-    // 日期筛选（YYYY-MM-DD）
-    if (date) {
-      const ymd = `${sessionDate.getFullYear()}-${String(
-        sessionDate.getMonth() + 1,
-      ).padStart(2, '0')}-${String(sessionDate.getDate()).padStart(2, '0')}`;
-      if (ymd !== date) continue;
-    }
-
-    list.push({
-      id: String(mockSessionSeed + idx),
-      title: pickTitle(idx),
-      deviceName: '小玩偶',
-      messageCount: 5 + ((idx * 3) % 20),
-      createdAt: sessionDate.toISOString(),
-    });
-  }
-
-  return {
-    list,
-    total,
-    hasMore: start + size < total,
-  };
-}
-
-function buildMockSessionDetail(
-  sessionId: string,
-  childId: string | number,
-  page: number,
-  size: number,
-): MessageListResponse {
-  const total = MOCK_MESSAGES_PER_SESSION;
-  // page=1 = 最新 size 条；page=2 = 之前 size 条；…
-  const start = Math.max(0, total - page * size);
-  const messages: ExtendedMessage[] = [];
-
-  for (let i = 0; i < size; i++) {
-    const idx = start + i;
-    if (idx < 0 || idx >= total) continue;
-    const ageRank = total - 1 - idx; // 0 = 最新，越大越旧
-    const isUser = idx % 2 === 0;
-    const baseDate = new Date();
-    baseDate.setHours(15, 30 + (idx % 30), 0, 0);
-    baseDate.setMinutes(baseDate.getMinutes() - ageRank);
-
-    messages.push({
-      id: String(`${sessionId}_${idx}_${Date.now()}`),
-      sessionId: String(sessionId),
-      role: isUser ? 'user' : 'assistant',
-      content: isUser
-        ? MOCK_USER_CONTENTS[idx % MOCK_USER_CONTENTS.length]
-        : MOCK_AI_CONTENTS[idx % MOCK_AI_CONTENTS.length],
-      audioUrl:
-        idx % 2 === 0 ? `/audio/${sessionId}_${idx}.mp3` : undefined,
-      audioDuration: idx % 2 === 0 ? 2 + (idx % 4) : undefined,
-      createdAt: baseDate.toISOString(),
-    });
-  }
-
-  const sessionDate = new Date();
-  sessionDate.setHours(15, 0, 0, 0);
-
-  return {
-    session: {
-      id: String(sessionId),
-      title: pickTitle(Number(sessionId) || 0),
-      deviceId: 1,
-      childId: Number(childId) || 1,
-      createdAt: sessionDate.toISOString(),
-    },
-    messages,
-    total,
-    hasMore: start > 0,
-  };
-}
-
-function buildMockStats(_childId: string | number): SessionStats {
-  // 模拟：今日 4 条 / 本周 18 条 / 总计 23 个会话
-  return {
-    todayCount: 4,
-    weekCount: 18,
-    sessionCount: MOCK_TOTAL_SESSIONS,
-  };
-}
-
 // ===== 公共：snake_case → camelCase 适配 =====
 function toChatSession(raw: SessionListItem): ChatSession {
   return {
     id: raw.id,
     title: raw.title ?? null,
-    deviceName: raw.deviceName ?? '小玩偶',
+    deviceName: raw.deviceName ?? '',
     messageCount: raw.messageCount ?? 0,
     createdAt: raw.createdAt,
   };
@@ -240,26 +88,20 @@ export const chatApi = {
     page?: number;
     size?: number;
   }): Promise<SessionListResponse> {
-    const pageOneBased = params.page ?? 1;
-    const page = pageOneBased - 1; // 0-based, 传给 buildMockSessions 用于切片
+    const page = params.page ?? 1;
     const size = params.size ?? PAGE_SIZE;
 
-    try {
-      const data = await sessionApi.getSessionsPaged({
-        childId: params.childId,
-        page: pageOneBased,
-        size,
-        date: params.date,
-      });
-      return {
-        list: (data.list || []).map(toChatSession),
-        total: data.total,
-        hasMore: (data.list || []).length === size,
-      };
-    } catch {
-      // 后端未实现 → 回退 Mock
-      return buildMockSessions(params.childId, params.date, page, size);
-    }
+    const data = await sessionApi.getSessionsPaged({
+      childId: params.childId,
+      page,
+      size,
+      date: params.date,
+    });
+    return {
+      list: (data.list || []).map(toChatSession),
+      total: data.total,
+      hasMore: (data.list || []).length === size,
+    };
   },
 
   /**
@@ -274,60 +116,35 @@ export const chatApi = {
     const page = params.page ?? 1;
     const size = params.size ?? PAGE_SIZE;
 
-    try {
-      const data: SessionDetailPage & { hasMore?: boolean } =
-        await messageApi.getSessionDetailPaged(params.sessionId, {
-          page,
-          size,
-        });
-      return {
-        session: data.session,
-        messages: data.messages,
-        total: data.total,
-        hasMore: data.hasMore ?? data.messages.length === size,
-      };
-    } catch {
-      return buildMockSessionDetail(
-        params.sessionId,
-        params.childId,
-        page,
-        size,
-      );
-    }
+    const data: SessionDetailPage & { hasMore?: boolean } =
+      await messageApi.getSessionDetailPaged(params.sessionId, { page, size });
+    return {
+      session: data.session,
+      messages: data.messages,
+      total: data.total,
+      hasMore: data.hasMore ?? data.messages.length === size,
+    };
   },
 
   /**
    * 统计概览：今日 / 本周 / 总计
    */
   async getStats(childId: string | number): Promise<SessionStats> {
-    try {
-      // 拉第一页（最新）即可——真实接口应提供专用 stats 端点
-      const listResp = await this.listSessions({
-        childId,
-        page: 1,
-        size: 50,
-      });
+    // 拉第一页（最新）即可——真实接口应提供专用 stats 端点
+    const listResp = await this.listSessions({ childId, page: 1, size: 50 });
 
-      const now = Date.now();
-      const todayStart = startOfToday().getTime();
-      const weekStart = startOfThisWeek().getTime();
+    const todayStart = startOfToday().getTime();
+    const weekStart = startOfThisWeek().getTime();
 
-      let todayCount = 0;
-      let weekCount = 0;
-      for (const s of listResp.list) {
-        const t = new Date(s.createdAt).getTime();
-        if (t >= todayStart) todayCount += s.messageCount;
-        if (t >= weekStart) weekCount += s.messageCount;
-      }
-
-      return {
-        todayCount,
-        weekCount,
-        sessionCount: listResp.total,
-      };
-    } catch {
-      return buildMockStats(childId);
+    let todayCount = 0;
+    let weekCount = 0;
+    for (const s of listResp.list) {
+      const t = new Date(s.createdAt).getTime();
+      if (t >= todayStart) todayCount += s.messageCount;
+      if (t >= weekStart) weekCount += s.messageCount;
     }
+
+    return { todayCount, weekCount, sessionCount: listResp.total };
   },
 
   async renameSession(params: {
@@ -335,10 +152,7 @@ export const chatApi = {
     title: string;
   }): Promise<string> {
     const newTitle = (params.title ?? '').trim();
-    try {
-      await sessionApi.updateSession(params.sessionId, { title: newTitle });
-    } catch {
-    }
+    await sessionApi.updateSession(params.sessionId, { title: newTitle });
     return newTitle;
   },
 

@@ -202,30 +202,6 @@ export interface ExtendedMessage {
   createdAt: string;
 }
 
-export interface MockSessionDetail {
-  session: {
-    id: number;
-    title: string;
-    device_id: number;
-    child_id: number;
-    created_at: string;
-  };
-  messages: MockMessage[];
-  total: number;
-  page: number;
-  size: number;
-  hasMore: boolean;
-}
-
-export interface MockMessage {
-  id: number;
-  role: 'user' | 'assistant';
-  content: string;
-  audio_url?: string | null;
-  audio_duration?: number | null;
-  created_at: string;
-}
-
 export interface SessionListItem {
   /** 主键（对应 chat_session.id） */
   id: string;
@@ -273,74 +249,7 @@ export interface SessionDetailPage {
   size: number;
 }
 
-// ===== Mock 数据（snake_case，与后端规范接口格式一致） =====
-const MOCK_CONTENTS_USER = [
-  '今天在学校交到新朋友了！',
-  '他叫什么名字呀？',
-  '我们一起踢足球了！',
-  '老师表扬我了呢！',
-  '午饭吃了红烧肉～',
-  '放学后玩了滑梯！',
-  '今天学到了一首古诗',
-  '画的画送给妈妈了',
-];
-
-const MOCK_CONTENTS_AI = [
-  '哇！真为你开心！交到新朋友是件很棒的事！',
-  '太棒了！你们一起玩了什么？',
-  '听起来很有趣呀！',
-  '真不错，继续加油哦！',
-  '哇，红烧肉很好吃呢！你最喜欢哪道菜？',
-  '玩滑梯一定很开心吧！',
-  '背古诗很棒呀，能背给妈妈听听吗？',
-  '送给妈妈的礼物一定很开心！',
-];
-
-function buildMockSessionDetail(sessionId: string, page: number, size: number) {
-  const total = 45;
-  // 分页约定：page=1 返回"最新 size 条"，page=2 返回"之前 size 条"，以此类推
-  // 这样用户进入详情页时直接看到最新消息
-  const start = Math.max(0, total - page * size);
-  const messages: MockMessage[] = [];
-
-  for (let i = 0; i < size; i++) {
-    const idx = start + i;
-    if (idx < 0 || idx >= total) continue;
-    // 实际 idx 在 latest 区里的位置（0 = 最新）
-    const ageRank = total - 1 - idx;
-    const isUser = idx % 2 === 0;
-    const baseDate = new Date();
-    baseDate.setHours(15, 30 + (idx % 30), 0, 0);
-    // ageRank 越大（消息越旧），时间越靠前
-    baseDate.setMinutes(baseDate.getMinutes() - ageRank);
-    messages.push({
-      id: idx + 1,
-      role: isUser ? 'user' : 'assistant',
-      content: isUser
-        ? MOCK_CONTENTS_USER[idx % MOCK_CONTENTS_USER.length]
-        : MOCK_CONTENTS_AI[idx % MOCK_CONTENTS_AI.length],
-      audio_url: isUser ? (idx % 3 === 0 ? `/audio/${sessionId}_${idx}.mp3` : null) : (idx % 2 === 0 ? `/audio/${sessionId}_${idx}.mp3` : null),
-      audio_duration: isUser ? (idx % 3 === 0 ? 2 + (idx % 5) : null) : (idx % 2 === 0 ? 3 + (idx % 4) : null),
-      created_at: baseDate.toISOString(),
-    });
-  }
-
-  return {
-    session: {
-      id: Number(sessionId),
-      title: '今天在学校发生了什么？',
-      device_id: 1,
-      child_id: 1,
-      created_at: new Date().toISOString(),
-    },
-    messages,
-    total,
-    page,
-    size,
-    hasMore: start > 0,
-  };
-}
-
+// ===== 数据适配 =====
 export const messageApi = {
   /** 发送消息（持久化到后端） */
   sendMessage: async (data: SendMessageRequest): Promise<ChatMessage> => {
@@ -406,9 +315,9 @@ getSessionDetailPaged: async (
       size: Number(data?.size ?? size),
       hasMore: data?.hasMore ?? messages.length === size,
     };
-  } catch {
-    // 回退：用户提供的 mock 数据（带种子，保证分页一致性）
-    return buildMockSessionDetail(String(sessionId), pageNum, size) as any;
+  } catch (e) {
+    // 后端不可用时向上抛错，由页面展示错误态
+    throw e;
   }
 },
 

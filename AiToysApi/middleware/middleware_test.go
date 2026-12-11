@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/middleware"
 
 	"github.com/gin-gonic/gin"
@@ -41,7 +42,7 @@ func TestCORSAllowsOrigin(t *testing.T) {
 	engine.GET("/ping", func(c *gin.Context) { c.String(http.StatusOK, "pong") })
 
 	rec := doRequest(t, engine, http.MethodGet, "/ping", map[string]string{
-		"Origin": "http://client.local",
+		"Origin": "http://localhost:5173",
 	})
 
 	if got := rec.Header().Get("Access-Control-Allow-Origin"); got == "" {
@@ -55,7 +56,7 @@ func TestCORSAllowHeaders(t *testing.T) {
 	engine.GET("/ping", func(c *gin.Context) { c.String(http.StatusOK, "pong") })
 
 	rec := doRequest(t, engine, http.MethodOptions, "/ping", map[string]string{
-		"Origin":                         "http://client.local",
+		"Origin":                         "http://localhost:5173",
 		"Access-Control-Request-Method":  "GET",
 		"Access-Control-Request-Headers": "Authorization",
 	})
@@ -81,7 +82,7 @@ func TestCORSPreflight(t *testing.T) {
 	})
 
 	rec := doRequest(t, engine, http.MethodOptions, "/ping", map[string]string{
-		"Origin":                        "http://client.local",
+		"Origin":                        "http://localhost:5173",
 		"Access-Control-Request-Method": "GET",
 	})
 
@@ -117,157 +118,12 @@ func TestCORSPreflightOnPost(t *testing.T) {
 	engine.POST("/ping", func(c *gin.Context) { c.String(http.StatusOK, "pong") })
 
 	rec := doRequest(t, engine, http.MethodOptions, "/ping", map[string]string{
-		"Origin":                        "http://client.local",
+		"Origin":                        "http://localhost:5173",
 		"Access-Control-Request-Method": "POST",
 	})
 
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("预检状态码不匹配: 期望 204, 实际 %d", rec.Code)
-	}
-}
-
-// TestOperatorIdentityFromBearer Bearer Token 应写入上下文。
-func TestOperatorIdentityFromBearer(t *testing.T) {
-	var got int64
-	engine := newEngine(t, middleware.OperatorIdentity())
-	engine.GET("/who", func(c *gin.Context) {
-		if v, ok := c.Get(middleware.ContextUserIDKey); ok {
-			got, _ = v.(int64)
-		}
-		c.String(http.StatusOK, "ok")
-	})
-
-	rec := doRequest(t, engine, http.MethodGet, "/who", map[string]string{
-		"Authorization": "Bearer 1001",
-	})
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("状态码不匹配: %d", rec.Code)
-	}
-	if got != 1001 {
-		t.Fatalf("操作人 ID 不匹配: 期望 1001, 实际 %d", got)
-	}
-}
-
-// TestOperatorIdentityFromHeader X-User-Id 头应写入上下文。
-func TestOperatorIdentityFromHeader(t *testing.T) {
-	var got int64
-	engine := newEngine(t, middleware.OperatorIdentity())
-	engine.GET("/who", func(c *gin.Context) {
-		if v, ok := c.Get(middleware.ContextUserIDKey); ok {
-			got, _ = v.(int64)
-		}
-		c.String(http.StatusOK, "ok")
-	})
-
-	doRequest(t, engine, http.MethodGet, "/who", map[string]string{
-		"X-User-Id": "2002",
-	})
-
-	if got != 2002 {
-		t.Fatalf("操作人 ID 不匹配: 期望 2002, 实际 %d", got)
-	}
-}
-
-// TestOperatorIdentityBearerPriority Bearer 优先级高于 X-User-Id。
-func TestOperatorIdentityBearerPriority(t *testing.T) {
-	var got int64
-	engine := newEngine(t, middleware.OperatorIdentity())
-	engine.GET("/who", func(c *gin.Context) {
-		if v, ok := c.Get(middleware.ContextUserIDKey); ok {
-			got, _ = v.(int64)
-		}
-		c.String(http.StatusOK, "ok")
-	})
-
-	doRequest(t, engine, http.MethodGet, "/who", map[string]string{
-		"Authorization": "Bearer 1001",
-		"X-User-Id":     "2002",
-	})
-
-	if got != 1001 {
-		t.Fatalf("Bearer 应优先: 期望 1001, 实际 %d", got)
-	}
-}
-
-// TestOperatorIdentityInvalidValues 非法值不应写入上下文，且不拦截请求。
-func TestOperatorIdentityInvalidValues(t *testing.T) {
-	cases := []struct {
-		name    string
-		headers map[string]string
-	}{
-		{"无任何身份头", nil},
-		{"Bearer 空值", map[string]string{"Authorization": "Bearer "}},
-		{"Bearer 非数字", map[string]string{"Authorization": "Bearer abc"}},
-		{"Bearer 负数", map[string]string{"Authorization": "Bearer -1"}},
-		{"Bearer 零", map[string]string{"Authorization": "Bearer 0"}},
-		{"X-User-Id 非数字", map[string]string{"X-User-Id": "xyz"}},
-		{"X-User-Id 负数", map[string]string{"X-User-Id": "-5"}},
-		{"X-User-Id 空串", map[string]string{"X-User-Id": ""}},
-		{"Authorization 非 Bearer 前缀", map[string]string{"Authorization": "Basic abc123"}},
-	}
-
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			found := false
-			engine := newEngine(t, middleware.OperatorIdentity())
-			engine.GET("/who", func(c *gin.Context) {
-				if _, ok := c.Get(middleware.ContextUserIDKey); ok {
-					found = true
-				}
-				c.String(http.StatusOK, "ok")
-			})
-
-			rec := doRequest(t, engine, http.MethodGet, "/who", c.headers)
-
-			if rec.Code != http.StatusOK {
-				t.Fatalf("非法身份不应拦截请求: 状态码 %d", rec.Code)
-			}
-			if found {
-				t.Fatal("非法身份不应写入上下文")
-			}
-		})
-	}
-}
-
-// TestOperatorIdentityBearerWhitespace Bearer 值带空格应被裁剪。
-func TestOperatorIdentityBearerWhitespace(t *testing.T) {
-	var got int64
-	engine := newEngine(t, middleware.OperatorIdentity())
-	engine.GET("/who", func(c *gin.Context) {
-		if v, ok := c.Get(middleware.ContextUserIDKey); ok {
-			got, _ = v.(int64)
-		}
-		c.String(http.StatusOK, "ok")
-	})
-
-	doRequest(t, engine, http.MethodGet, "/who", map[string]string{
-		"Authorization": "Bearer   3003  ",
-	})
-
-	if got != 3003 {
-		t.Fatalf("操作人 ID 不匹配: 期望 3003, 实际 %d", got)
-	}
-}
-
-// TestOperatorIdentityLargeID 超出 int32 范围的 ID 应正确解析。
-func TestOperatorIdentityLargeID(t *testing.T) {
-	var got int64
-	engine := newEngine(t, middleware.OperatorIdentity())
-	engine.GET("/who", func(c *gin.Context) {
-		if v, ok := c.Get(middleware.ContextUserIDKey); ok {
-			got, _ = v.(int64)
-		}
-		c.String(http.StatusOK, "ok")
-	})
-
-	const bigID = int64(9007199254740993)
-	doRequest(t, engine, http.MethodGet, "/who", map[string]string{
-		"X-User-Id": strconv.FormatInt(bigID, 10),
-	})
-
-	if got != bigID {
-		t.Fatalf("大整数 ID 不匹配: 期望 %d, 实际 %d", bigID, got)
 	}
 }
 
@@ -452,30 +308,24 @@ func TestMiddlewareChainOrder(t *testing.T) {
 
 // TestFullStackMiddleware 组合所有中间件的完整链路。
 func TestFullStackMiddleware(t *testing.T) {
-	var operatorID int64
+	tm := jwt.NewTokenManager(authTestSecret, time.Hour)
 	engine := newEngine(t,
 		middleware.RequestID(),
 		middleware.Recovery(),
 		middleware.CORS(),
-		middleware.OperatorIdentity(),
+		middleware.RequireAuth(tm),
 	)
 	engine.GET("/ping", func(c *gin.Context) {
-		if v, ok := c.Get(middleware.ContextUserIDKey); ok {
-			operatorID, _ = v.(int64)
-		}
 		c.JSON(http.StatusOK, gin.H{"code": 0, "message": "success"})
 	})
 
 	rec := doRequest(t, engine, http.MethodGet, "/ping", map[string]string{
-		"Authorization": "Bearer 8888",
-		"Origin":        "http://client.local",
+		"Authorization": "Bearer " + issueToken(t, tm, 8888),
+		"Origin":        "http://localhost:5173",
 	})
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("状态码不匹配: %d", rec.Code)
-	}
-	if operatorID != 8888 {
-		t.Fatalf("操作人 ID 不匹配: 期望 8888, 实际 %d", operatorID)
 	}
 	if rec.Header().Get("X-Request-Id") == "" {
 		t.Fatal("缺少 X-Request-Id 响应头")
@@ -491,12 +341,11 @@ func TestFullStackPreflight(t *testing.T) {
 		middleware.RequestID(),
 		middleware.Recovery(),
 		middleware.CORS(),
-		middleware.OperatorIdentity(),
 	)
 	engine.GET("/ping", func(c *gin.Context) { c.String(http.StatusOK, "pong") })
 
 	rec := doRequest(t, engine, http.MethodOptions, "/ping", map[string]string{
-		"Origin":                        "http://client.local",
+		"Origin":                        "http://localhost:5173",
 		"Access-Control-Request-Method": "GET",
 	})
 
