@@ -118,6 +118,9 @@ func (s *UserService) GetUser(ctx context.Context, id int64) (*entity.UserDOEnti
 
 // UpdateUser 更新用户信息
 func (s *UserService) UpdateUser(ctx context.Context, req *UserUpdateReq) error {
+	if req.OperatorID == nil || *req.OperatorID != req.ID {
+		return ErrForbidden
+	}
 	user, err := s.userRepo.GetByID(ctx, req.ID)
 	if err != nil {
 		return ErrNotFound
@@ -172,9 +175,12 @@ func (s *UserService) ChangePassword(ctx context.Context, userID int64, oldPassw
 
 // UpdateStatus 更新用户状态
 func (s *UserService) UpdateStatus(ctx context.Context, userID int64, status entity.UserStatus, operatorID int64) error {
+	if operatorID != userID {
+		return ErrForbidden
+	}
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
-		return errors.New("用户不存在")
+		return ErrNotFound
 	}
 
 	if user.Status == status {
@@ -186,6 +192,9 @@ func (s *UserService) UpdateStatus(ctx context.Context, userID int64, status ent
 
 // DeleteUser 删除用户
 func (s *UserService) DeleteUser(ctx context.Context, userID, operatorID int64) error {
+	if operatorID != userID {
+		return ErrForbidden
+	}
 	_, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
 		return errors.New("用户不存在")

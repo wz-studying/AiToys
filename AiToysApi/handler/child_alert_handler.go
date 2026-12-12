@@ -137,15 +137,16 @@ func (h *ChildAlertHandler) MarkAsHandled(c *gin.Context) {
 	}
 
 	var req struct {
-		HandlerID int64  `json:"handlerId" binding:"required"`
-		Remark    string `json:"remark"`
+		Remark string `json:"remark"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		Fail(c, 40001, "参数错误: "+err.Error())
 		return
 	}
 
-	if err := h.alertSvc.MarkAsHandled(c.Request.Context(), id, req.HandlerID, req.Remark); err != nil {
+	// 处理人取当前登录用户，不采信请求体
+	handlerID := GetOperatorID(c)
+	if err := h.alertSvc.MarkAsHandled(c.Request.Context(), id, handlerID, req.Remark); err != nil {
 		failService(c, err)
 		return
 	}

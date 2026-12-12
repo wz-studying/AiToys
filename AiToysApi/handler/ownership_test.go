@@ -41,6 +41,9 @@ func TestGetChildDeniedForOtherUser(t *testing.T) {
 func TestGetChildAllowedForOwner(t *testing.T) {
 	te, tm := newAuthApp(t)
 
+	// 归属中间件与 handler 各查一次
+	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_info" WHERE id`).
+		WillReturnRows(testutil.Rows(ChildInfoColumns, childRow(10, 1)))
 	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_info" WHERE id`).
 		WillReturnRows(testutil.Rows(ChildInfoColumns, childRow(10, 1)))
 

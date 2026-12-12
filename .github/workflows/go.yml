@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 env:
-  GO_VERSION: "1.26"
+  GO_VERSION: "1.23"
 
 jobs:
   # 后端 API 的静态检查、编译与测试

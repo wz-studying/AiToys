@@ -1,5 +1,6 @@
 ﻿
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { devLog } from '@/utils/devLog';
 import {
   View,
   Text,
@@ -176,7 +177,7 @@ export default function VoiceImitationScreen() {
 
     setRecordedBars([...liveBars]);
     setPhase('recorded');
-    console.log('录音结束，时长：', recordingSeconds, '秒');
+    devLog('录音结束，时长：', recordingSeconds, '秒');
   }, [liveBars, recordingSeconds]);
 
   const handleReRecord = useCallback(() => {
@@ -188,7 +189,7 @@ export default function VoiceImitationScreen() {
           setRecordedBars([]);
           setRecordingSeconds(0);
           setPhase('idle');
-          console.log('删除录音');
+          devLog('删除录音');
         },
       },
     ]);
@@ -206,30 +207,30 @@ export default function VoiceImitationScreen() {
           setPhase('idle');
           setVoiceRecorded(false);
           setVoiceEnabled(false);
-          console.log('已删除录音');
+          devLog('已删除录音');
         },
       },
     ]);
   }, [setVoiceRecorded, setVoiceEnabled]);
 
   const handlePlayRecording = useCallback(() => {
-    console.log('播放录音');
+    devLog('播放录音');
     Alert.alert('试听中', `正在播放录音，时长 ${recordingSeconds} 秒`);
   }, [recordingSeconds]);
 
   const handleUpload = useCallback(() => {
     setPhase('uploading');
-    console.log('开始上传录音');
+    devLog('开始上传录音');
 
     setTimeout(() => {
       const success = Math.random() > 0.1;
       if (success) {
         setPhase('uploaded');
         setVoiceRecorded(true);
-        console.log('上传成功，小智开始学习');
+        devLog('上传成功，小智开始学习');
       } else {
         setPhase('failed');
-        console.log('上传失败');
+        devLog('上传失败');
       }
     }, 2000);
   }, [setVoiceRecorded]);
@@ -240,7 +241,7 @@ export default function VoiceImitationScreen() {
       return;
     }
     setVoiceEnabled(value);
-    console.log(value ? '已启用语音模仿' : '已关闭语音模仿');
+    devLog(value ? '已启用语音模仿' : '已关闭语音模仿');
   }, [phase, setVoiceEnabled]);
 
   const statusMessage = useMemo(() => {

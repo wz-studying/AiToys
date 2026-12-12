@@ -102,13 +102,13 @@ export async function registerForPushNotifications(): Promise<string | null> {
   }
 
   if (finalStatus !== 'granted') {
-    console.log('[notification] permission denied');
+    console.warn('[notification] permission denied');
     return null;
   }
 
   // 仅真实设备才获取 token
   if (Device && !Device.isDevice) {
-    console.log('[notification] emulator: skip push token');
+    if (__DEV__) console.log('[notification] emulator: skip push token');
     return null;
   }
 
@@ -128,7 +128,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
  */
 export async function presentLocal(payload: NotificationPayload): Promise<void> {
   if (!isAvailable) {
-    console.log('[notification:mock]', payload.category, payload.title, payload.body);
+    if (__DEV__) console.log('[notification:mock]', payload.category, payload.title, payload.body);
     return;
   }
 
@@ -158,7 +158,7 @@ export async function scheduleLocal(
   triggerSeconds: number,
 ): Promise<string | null> {
   if (!isAvailable) {
-    console.log('[notification:mock:schedule]', payload.category, payload.title, `+${triggerSeconds}s`);
+    if (__DEV__) console.log('[notification:mock:schedule]', payload.category, payload.title, `+${triggerSeconds}s`);
     return null;
   }
   const channel = CHANNELS[payload.category];
@@ -204,7 +204,7 @@ export async function cancelAll(): Promise<void> {
 
 export async function scheduleWeeklyReport(): Promise<string | null> {
   if (!isAvailable) {
-    console.log('[notification:mock] scheduleWeeklyReport weekly-sunday-19:00');
+    if (__DEV__) console.log('[notification:mock] scheduleWeeklyReport weekly-sunday-19:00');
     return null;
   }
   const channel = CHANNELS.weekly_report;

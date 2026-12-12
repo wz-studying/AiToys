@@ -148,7 +148,6 @@ export default function ThemeSettingsScreen() {
   const router = useRouter();
 
   const ctx = useTheme() as any;
-  console.log('useTheme返回全部内容:', Object.keys(ctx));
   // Bug1: 解构字段必须与 ThemeContext.tsx contextValue 实际导出一致
   const {
     theme,
@@ -162,13 +161,6 @@ export default function ThemeSettingsScreen() {
     setAutoTimeConfig,
     refreshTheme,
   } = ctx;
-
-  console.log('[ThemeSettings] 渲染:', {
-    mode: mode,
-    autoTimeConfig: autoTimeConfig,
-    realTheme: realTheme,
-    background: theme?.colors?.background,
-  });
 
   // derived state
   const effectiveTheme = realTheme === 'dark' ? 'dark' : 'light';
@@ -207,7 +199,6 @@ export default function ThemeSettingsScreen() {
 
   const handleModeSelect = useCallback(
     (mode: string) => {
-      console.log('[ThemeSettings] handleModeSelect 触发:', { mode });
       try {
         const validModes = ['system', 'light', 'dark'];
         if (!validModes.includes(mode)) {
@@ -217,7 +208,6 @@ export default function ThemeSettingsScreen() {
         // Bug1: 使用 ThemeContext 实际提供的 setMode，不能用不存在的 updateThemeConfig
         if (typeof setMode === 'function') {
           setMode(mode as 'system' | 'light' | 'dark');
-          console.log('[ThemeSettings] handleModeSelect -> setMode(', mode, ') 完成');
         } else {
           console.warn('[ThemeSettings] setMode 不是函数，context:', Object.keys(ctx));
         }
@@ -231,14 +221,12 @@ export default function ThemeSettingsScreen() {
 
   const handleToggleAutoTime = useCallback(
     (value: boolean) => {
-      console.log('[ThemeSettings] handleToggleAutoTime 触发:', { value });
       try {
         // Bug1: 开关切换通过设置固定小时实现，使用 setAutoTimeConfig
         if (typeof setAutoTimeConfig === 'function') {
           const darkHour = 20;
           const lightHour = 6;
           setAutoTimeConfig(darkHour, lightHour);
-          console.log('[ThemeSettings] handleToggleAutoTime -> setAutoTimeConfig(', darkHour, ',', lightHour, ') 完成');
         } else {
           console.warn('[ThemeSettings] setAutoTimeConfig 不是函数');
         }
@@ -251,7 +239,6 @@ export default function ThemeSettingsScreen() {
   );
 
   const handleSaveHours = useCallback(() => {
-    console.log('[ThemeSettings] handleSaveHours 触发!');
     try {
       const dh = parseInt(localDarkHour || 'NaN', 10);
       const lh = parseInt(localLightHour || 'NaN', 10);
@@ -273,10 +260,8 @@ export default function ThemeSettingsScreen() {
         return;
       }
 
-      console.log('[ThemeSettings] handleSaveHours -> setAutoTimeConfig(', dh, ',', lh, ')');
       if (typeof setAutoTimeConfig === 'function') {
         setAutoTimeConfig(dh, lh);
-        console.log('[ThemeSettings] handleSaveHours 完成');
         Alert.alert('保存成功', '自动切换小时已更新\n深色: ' + dh + ':00 - ' + lh + ':00\n浅色: ' + lh + ':00 - ' + dh + ':00');
       } else {
         console.warn('[ThemeSettings] setAutoTimeConfig 不是函数');
@@ -289,14 +274,12 @@ export default function ThemeSettingsScreen() {
   }, [localDarkHour, localLightHour, setAutoTimeConfig]);
 
   const handleReset = useCallback(() => {
-    console.log('[ThemeSettings] handleReset 触发!');
     try {
       Alert.alert('重置设置', '确定要恢复默认主题设置吗？', [
         { text: '取消', style: 'cancel' },
         {
           text: '确定',
           onPress: () => {
-            console.log('[ThemeSettings] handleReset -> setMode(system) + setAutoTimeConfig(20, 6)');
             // 使用实际 context 函数重置到默认值
             if (typeof setMode === 'function') {
               setMode('system');
@@ -304,7 +287,6 @@ export default function ThemeSettingsScreen() {
             if (typeof setAutoTimeConfig === 'function') {
               setAutoTimeConfig(20, 6);
             }
-            console.log('[ThemeSettings] handleReset 完成');
           },
         },
       ]);

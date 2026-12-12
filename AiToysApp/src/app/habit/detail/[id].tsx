@@ -1,5 +1,6 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
+import { devLog } from '@/utils/devLog';
 import {
   View,
   Text,
@@ -496,7 +497,7 @@ export default function HabitDetail() {
               {recentRecords.length > 5 && (
                 <TouchableOpacity
                   style={styles.viewMoreBtn}
-                  onPress={() => console.log('查看更多打卡记录')}
+                  onPress={() => devLog('查看更多打卡记录')}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.viewMoreText}>

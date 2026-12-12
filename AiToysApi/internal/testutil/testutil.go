@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/middleware"
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
@@ -139,7 +140,9 @@ func (b *RowsBuilder) Build() *sqlmock.Rows {
 type TestEngine struct {
 	Engine *gin.Engine
 	Mock   *MockDB
-	t      testing.TB
+	// Token 测试令牌管理器，Do 默认携带 userID=1 的令牌。
+	Token *jwt.TokenManager
+	t     testing.TB
 }
 
 // NewTestEngine 创建 Gin 测试引擎（Test 模式，关闭调试日志）。
@@ -151,6 +154,7 @@ func NewTestEngine(t testing.TB) *TestEngine {
 	return &TestEngine{
 		Engine: engine,
 		Mock:   NewMockDB(t),
+		Token:  TestTokenManager(),
 		t:      t,
 	}
 }
@@ -212,7 +216,19 @@ func (te *TestEngine) DoWithHeaders(method, target string, body any, headers map
 }
 
 // Do 发起一次 HTTP 请求并返回响应记录。
+// 路由启用鉴权时自动携带 userID=1 的访问令牌。
 func (te *TestEngine) Do(method, target string, body any) *Response {
+	te.t.Helper()
+
+	headers := map[string]string{}
+	if token, err := te.Token.GenerateAccess(1); err == nil {
+		headers["Authorization"] = "Bearer " + token
+	}
+	return te.DoWithHeaders(method, target, body, headers)
+}
+
+// DoAnonymous 发起不带身份令牌的请求，用于鉴权拒绝用例。
+func (te *TestEngine) DoAnonymous(method, target string, body any) *Response {
 	te.t.Helper()
 
 	var reader *bytes.Reader
@@ -482,6 +498,25 @@ func NewRoutedServices(db *gorm.DB) *RoutedServices {
 	}
 }
 
+// testJWTSecret 测试用签名密钥，长度满足最小要求。
+const testJWTSecret = "test-secret-key-for-integration-0123456789"
+
+// TestTokenManager 返回测试用令牌管理器。
+func TestTokenManager() *jwt.TokenManager {
+	return jwt.NewTokenManager(testJWTSecret, jwt.DefaultTTL)
+}
+
+// TestAccessToken 签发指定用户的访问令牌。
+func TestAccessToken(t *testing.T, userID int64) string {
+	t.Helper()
+	tm := TestTokenManager()
+	token, err := tm.GenerateAccess(userID)
+	if err != nil {
+		t.Fatalf("生成测试令牌失败: %v", err)
+	}
+	return token
+}
+
 func RegisterRoutes(engine *gin.Engine, svc *RoutedServices) {
 	api := engine.Group("/api/v1")
 
@@ -499,6 +534,7 @@ func RegisterRoutes(engine *gin.Engine, svc *RoutedServices) {
 		Achievement: svc.Achievement,
 		Feedback:    svc.Feedback,
 		Phrase:      repository.NewEncouragementPhraseRepository(nil),
+		Tokens:      TestTokenManager(),
 	}
 	deps.RegisterAll(api)
 

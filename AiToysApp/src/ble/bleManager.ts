@@ -1,5 +1,6 @@
 
 import { BleManager, Device } from 'react-native-ble-plx';
+import { devLog } from '@/utils/devLog';
 import type { BLEDevice, PostureStatus } from '@/types';
 
 // BLE服务UUID
@@ -121,9 +122,9 @@ class BLEManagerClass {
   private setupListeners(): void {
     this.manager.onStateChange((state) => {
       if (state === 'PoweredOn') {
-        console.log('[BLE] Bluetooth is powered on');
+        devLog('[BLE] Bluetooth is powered on');
       } else if (state === 'PoweredOff') {
-        console.log('[BLE] Bluetooth is powered off');
+        devLog('[BLE] Bluetooth is powered off');
         this.stopScan();
       }
     }, true);
@@ -140,7 +141,7 @@ class BLEManagerClass {
     
     try {
       this.isScanning = true;
-      console.log('[BLE] Starting scan...');
+      devLog('[BLE] Starting scan...');
 
       const subscription = this.manager.startDeviceScan(
         [BLE_SERVICE_UUIDS.CUSTOM_SERVICE],
@@ -190,14 +191,14 @@ class BLEManagerClass {
     if (this.isScanning) {
       this.manager.stopDeviceScan();
       this.isScanning = false;
-      console.log('[BLE] Scan stopped');
+      devLog('[BLE] Scan stopped');
     }
   }
 
   /** 连接设备 */
   async connect(deviceId: string): Promise<Device> {
     try {
-      console.log(`[BLE] Connecting to ${deviceId}...`);
+      devLog(`[BLE] Connecting to ${deviceId}...`);
       
       // 断开已有连接
       if (this.connectedDevice) {
@@ -216,7 +217,7 @@ class BLEManagerClass {
 
       // 设置断开连接监听
       device.onDisconnected(() => {
-        console.log('[BLE] Device disconnected');
+        devLog('[BLE] Device disconnected');
         this.connectedDevice = null;
         this.emitter.emit('deviceDisconnected', { deviceId });
       });
@@ -224,7 +225,7 @@ class BLEManagerClass {
       // 订阅姿态数据通知
       await this.subscribeToPostureData(device);
 
-      console.log(`[BLE] Connected to ${device.name}`);
+      devLog(`[BLE] Connected to ${device.name}`);
       return device;
     } catch (error) {
       console.error('[BLE] Connect failed:', error);
@@ -238,7 +239,7 @@ class BLEManagerClass {
       try {
         await this.connectedDevice.cancelConnection();
         this.connectedDevice = null;
-        console.log('[BLE] Disconnected');
+        devLog('[BLE] Disconnected');
       } catch (error) {
         console.error('[BLE] Disconnect error:', error);
       }
@@ -373,7 +374,7 @@ class BLEManagerClass {
     const base64Command = this.bytesToBase64(command);
     await characteristic.writeWithResponse(base64Command);
     
-    console.log(`[BLE] Command sent: ${command}`);
+    devLog(`[BLE] Command sent: ${command}`);
   }
 
   /** 字节数组转Base64 */

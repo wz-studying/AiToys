@@ -34,6 +34,23 @@ func makeChild(t *testing.T, db *gorm.DB, username string) *entity.ChildInfoDOEn
 	return child
 }
 
+// makeDevice 创建一台归属指定儿童的设备。
+func makeDevice(t *testing.T, db *gorm.DB, child *entity.ChildInfoDOEntity, sn string) *entity.DeviceDOEntity {
+	t.Helper()
+
+	repo := repository.NewDeviceRepository(db)
+	device := &entity.DeviceDOEntity{
+		DeviceSN: sn,
+		UserID:   &child.UserID,
+		ChildID:  &child.ID,
+		Status:   entity.DeviceStatusNormal,
+	}
+	if err := repo.Create(context.Background(), device); err != nil {
+		t.Fatalf("创建设备失败: %v", err)
+	}
+	return device
+}
+
 // TestDeviceRepository 设备仓储的完整生命周期。
 func TestDeviceRepository(t *testing.T) {
 	db := newIntegrationDB(t)
@@ -310,12 +327,13 @@ func TestChildAlertRepository(t *testing.T) {
 
 	repo := repository.NewChildAlertRepository(db)
 	child := makeChild(t, db, "alert_child")
+	device := makeDevice(t, db, child, "SN-ALERT-001")
 
 	alertType := entity.AlertTypePostureWarning
 	level := entity.AlertLevelWarning
 	alert := &entity.ChildAlertDOEntity{
 		ChildID:      child.ID,
-		DeviceID:     1,
+		DeviceID:     device.ID,
 		AlertType:    alertType,
 		AlertLevel:   level,
 		AlertTitle:   "情绪预警",
@@ -428,10 +446,12 @@ func TestChatSessionRepository(t *testing.T) {
 
 	repo := repository.NewChatSessionRepository(db)
 	child := makeChild(t, db, "session_child")
+	device := makeDevice(t, db, child, "SN-SESSION-001")
 
 	session := &entity.ChatSessionDOEntity{
-		ChildID: child.ID,
-		Title:   strPtr("睡前聊天"),
+		ChildID:  child.ID,
+		DeviceID: device.ID,
+		Title:    strPtr("睡前聊天"),
 	}
 	if err := repo.Create(context.Background(), session); err != nil {
 		t.Fatalf("创建会话失败: %v", err)
@@ -465,8 +485,9 @@ func TestChatMessageRepository(t *testing.T) {
 	sessionRepo := repository.NewChatSessionRepository(db)
 	msgRepo := repository.NewChatMessageRepository(db)
 	child := makeChild(t, db, "msg_child")
+	device := makeDevice(t, db, child, "SN-MSG-001")
 
-	session := &entity.ChatSessionDOEntity{ChildID: child.ID, Title: strPtr("测试会话")}
+	session := &entity.ChatSessionDOEntity{ChildID: child.ID, DeviceID: device.ID, Title: strPtr("测试会话")}
 	if err := sessionRepo.Create(context.Background(), session); err != nil {
 		t.Fatalf("创建会话失败: %v", err)
 	}

@@ -1,15 +1,25 @@
 package handler
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 
+	"aitoys/aitoysapi/internal/cache"
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
 	"aitoys/aitoysapi/service"
 
 	"github.com/gin-gonic/gin"
 )
+
+// 周报统计缓存，读多写少且允许短暂陈旧
+const (
+	weeklyStatsTTL      = 5 * time.Minute
+	weeklyStatsCacheMax = 10000
+)
+
+var weeklyStatsCache = cache.NewTTL(weeklyStatsCacheMax)
 
 // WeeklyStatsHandler 周报统计HTTP处理器
 type WeeklyStatsHandler struct {
@@ -61,6 +71,7 @@ type EmotionDistResp struct {
 }
 
 // GetWeeklyStats 获取周报统计
+// 结果缓存 5 分钟，按儿童与周起始日去重
 func (h *WeeklyStatsHandler) GetWeeklyStats(c *gin.Context) {
 	childIDStr := c.Param("id")
 	childID, err := strconv.ParseInt(childIDStr, 10, 64)
@@ -72,6 +83,12 @@ func (h *WeeklyStatsHandler) GetWeeklyStats(c *gin.Context) {
 	weekStartStr := c.Query("week_start")
 	if weekStartStr == "" {
 		Fail(c, 40001, "week_start参数不能为空")
+		return
+	}
+
+	cacheKey := fmt.Sprintf("weekly:%d:%s", childID, weekStartStr)
+	if cached, ok := weeklyStatsCache.Get(cacheKey); ok {
+		Success(c, cached)
 		return
 	}
 
@@ -152,6 +169,7 @@ func (h *WeeklyStatsHandler) GetWeeklyStats(c *gin.Context) {
 		EmotionDistribution: emotionDist,
 	}
 
+	weeklyStatsCache.Set(cacheKey, resp, weeklyStatsTTL)
 	Success(c, resp)
 }
 

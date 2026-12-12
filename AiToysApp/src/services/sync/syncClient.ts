@@ -146,7 +146,7 @@ export class SyncClient {
 
     // 平台不支持 WebSocket 或被禁用 → 退化到轮询
     if (typeof WebSocketImpl !== 'function') {
-      console.log('[sync] WebSocket unavailable, fallback to polling');
+      if (__DEV__) console.log('[sync] WebSocket unavailable, fallback to polling');
       this.startPolling();
       return;
     }
@@ -313,7 +313,7 @@ export class SyncClient {
       }
 
       if (recovered) {
-        console.log('[sync] Backend recovered, re-enabling WebSocket');
+        if (__DEV__) console.log('[sync] Backend recovered, re-enabling WebSocket');
         this.wsDisabled = false;
         this.consecutiveFailures = 0;
         this.reconnectAttempts = 0;
@@ -366,7 +366,7 @@ export class SyncClient {
     const userId = user?.id;
     if (!userId) return;
     this.send({ type: 'subscribe', payload: { userId } });
-    console.log('[sync] sent subscribe for userId:', userId);
+    if (__DEV__) console.log('[sync] sent subscribe for userId:', userId);
   }
 
   private flushBuffer() {

@@ -91,7 +91,8 @@ BEGIN
                 SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END) as points_earned,
                 SUM(CASE WHEN amount < 0 THEN ABS(amount) ELSE 0 END) as points_used
             FROM points_transaction
-            WHERE DATE(created_at) = p_date
+            -- 范围条件可命中 created_at 索引，DATE() 包列会失效
+            WHERE created_at >= p_date AND created_at < p_date + 1
                 AND deleted_at IS NULL
             GROUP BY child_id
         ) points_stats ON points_stats.child_id = habit_stats.child_id
@@ -103,7 +104,7 @@ BEGIN
                 COUNT(cm.id) as message_count
             FROM chat_session cs
             JOIN chat_message cm ON cm.session_id = cs.id
-            WHERE DATE(cm.created_at) = p_date
+            WHERE cm.created_at >= p_date AND cm.created_at < p_date + 1
                 AND cm.deleted_at IS NULL
             GROUP BY cs.child_id
         ) msg_stats ON msg_stats.child_id = COALESCE(habit_stats.child_id, points_stats.child_id)
@@ -115,7 +116,7 @@ BEGIN
                 COUNT(*) as posture_count,
                 SUM(CASE WHEN is_corrected THEN 1 ELSE 0 END) as posture_correct
             FROM child_posture_record
-            WHERE DATE(created_at) = p_date
+            WHERE created_at >= p_date AND created_at < p_date + 1
                 AND status = 1
                 AND deleted_at IS NULL
             GROUP BY child_id

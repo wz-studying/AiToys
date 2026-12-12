@@ -1,5 +1,6 @@
 ﻿
 import React, { useState, useEffect, useMemo } from 'react';
+import { devLog } from '@/utils/devLog';
 import {
   View,
   Text,
@@ -413,7 +414,7 @@ export default function GrowthProfilePage() {
 
         <MilestonesTimeline
           milestones={milestones}
-          onPress={(m) => console.log('milestone pressed:', m)}
+          onPress={(m) => devLog('milestone pressed:', m)}
         />
 
         <FeaturedDialoguesCard

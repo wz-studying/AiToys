@@ -4,6 +4,7 @@ import {
   View,
   StyleSheet,
   LayoutChangeEvent,
+  type ViewStyle,
 } from 'react-native';
 import {
   GestureDetector,
@@ -14,6 +15,7 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   runOnJS,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 interface DraggableListProps<T> {
@@ -101,9 +103,9 @@ interface DraggableRowProps<T> {
   k: string;
   index: number;
   itemHeight: number;
-  translates: Animated.SharedValue<Record<string, number>>;
-  dragKey: Animated.SharedValue<string | null>;
-  dragOffset: Animated.SharedValue<number>;
+  translates: SharedValue<Record<string, number>>;
+  dragKey: SharedValue<string | null>;
+  dragOffset: SharedValue<number>;
   rowHeight: number;
   dataLength: number;
   keyExtractor: (item: T) => string;
@@ -167,7 +169,7 @@ function DraggableRow<T>({
         transform: [
           { translateY: startY.value + dragOffset.value },
           { scale: 1.03 },
-        ],
+        ] as ViewStyle['transform'],
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.15,
@@ -186,7 +188,7 @@ function DraggableRow<T>({
       transform: [
         { translateY: withSpring(dy, { damping: 18, stiffness: 200 }) },
         { scale: 1 },
-      ],
+      ] as ViewStyle['transform'],
       shadowColor: 'transparent',
       shadowOffset: { width: 0, height: 0 },
       shadowOpacity: 0,

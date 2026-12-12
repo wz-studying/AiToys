@@ -95,7 +95,7 @@ func TestGetUserNotFound(t *testing.T) {
 	te.Mock.ExpectQueryLoose(`SELECT \* FROM "users" WHERE id`).
 		WillReturnRows(testutil.Rows(testutil.UserColumns))
 
-	resp := te.Do(http.MethodGet, "/api/v1/users/999", nil)
+	resp := te.Do(http.MethodGet, "/api/v1/users/1", nil)
 	resp.AssertCode(t, 50004)
 	resp.AssertContains(t, "用户不存在")
 }
@@ -123,17 +123,12 @@ func TestGetUserSuccess(t *testing.T) {
 	}
 }
 
-// TestListUsersLimitCapped 分页上限应被截断到 200。
-func TestListUsersLimitCapped(t *testing.T) {
+// TestListUsersRemoved 用户列表不再对外开放。
+func TestListUsersRemoved(t *testing.T) {
 	te := newTestApp(t)
 
-	te.Mock.ExpectQueryLoose(`SELECT count\(\*\) FROM "users"`).
-		WillReturnRows(testutil.Rows([]string{"count"}, []driver.Value{int64(0)}))
-	te.Mock.ExpectQueryLoose(`SELECT \* FROM "users"`).
-		WillReturnRows(testutil.Rows(testutil.UserColumns))
-
 	resp := te.Do(http.MethodGet, "/api/v1/users?limit=9999", nil)
-	resp.AssertSuccess(t)
+	resp.AssertHTTPStatus(t, http.StatusNotFound)
 }
 
 // TestGetPointsInvalidID 积分接口 ID 非法应返回 40001。
@@ -142,13 +137,15 @@ func TestGetPointsInvalidID(t *testing.T) {
 
 	resp := te.Do(http.MethodGet, "/api/v1/children/xyz/points", nil)
 	resp.AssertCode(t, 40001)
-	resp.AssertContains(t, "儿童ID格式错误")
+	resp.AssertContains(t, "ID格式错误")
 }
 
 // TestGetPointsSuccess 获取积分总览成功。
 func TestGetPointsSuccess(t *testing.T) {
 	te := newTestApp(t)
 
+	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_info" WHERE id`).
+		WillReturnRows(testutil.Rows(ChildInfoColumns, childRow(100, 1)))
 	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
 			[]driver.Value{int64(1), int64(100), 500, 200, nil,
@@ -186,6 +183,9 @@ func TestGetProducts(t *testing.T) {
 func TestRedeemMissingBody(t *testing.T) {
 	te := newTestApp(t)
 
+	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_info" WHERE id`).
+		WillReturnRows(testutil.Rows(ChildInfoColumns, childRow(100, 1)))
+
 	resp := te.Do(http.MethodPost, "/api/v1/children/100/points/redeem", map[string]any{
 		"productId": 3,
 	})
@@ -197,6 +197,8 @@ func TestRedeemMissingBody(t *testing.T) {
 func TestRedeemInsufficient(t *testing.T) {
 	te := newTestApp(t)
 
+	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_info" WHERE id`).
+		WillReturnRows(testutil.Rows(ChildInfoColumns, childRow(100, 1)))
 	te.Mock.SQL.ExpectBegin()
 	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 		WillReturnRows(testutil.Rows(testutil.PointsColumns,
@@ -233,7 +235,7 @@ func TestGetTaskNotFound(t *testing.T) {
 
 	resp := te.Do(http.MethodGet, "/api/v1/tasks/999", nil)
 	resp.AssertCode(t, 50004)
-	resp.AssertContains(t, "任务不存在")
+	resp.AssertContains(t, "资源不存在")
 }
 
 // TestGetTaskInvalidID 任务 ID 非法应返回 40001。
@@ -259,6 +261,8 @@ func TestCreateAlertInvalidParams(t *testing.T) {
 func TestGetUnreadAlertsCount(t *testing.T) {
 	te := newTestApp(t)
 
+	te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_info" WHERE id`).
+		WillReturnRows(testutil.Rows(ChildInfoColumns, childRow(100, 1)))
 	te.Mock.ExpectQueryLoose(`SELECT count\(\*\) FROM "child_alert"`).
 		WillReturnRows(testutil.Rows([]string{"count"}, []driver.Value{int64(5)}))
 
@@ -270,7 +274,7 @@ func TestGetUnreadAlertsCount(t *testing.T) {
 func TestSyncPoll(t *testing.T) {
 	te := newTestApp(t)
 
-	resp := te.Do(http.MethodGet, "/api/v1/sync/poll", nil)
+	resp := te.Do(http.MethodGet, "/api/v1/sync/poll?token="+testutil.TestAccessToken(t, 1), nil)
 	resp.AssertHTTPStatus(t, http.StatusOK)
 	resp.AssertSuccess(t)
 }

@@ -60,6 +60,9 @@ func TestConcurrentPointsReads(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for i := 0; i < 10; i++ {
+				// childOwner 先查儿童归属（当前令牌 userID=1）
+				te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_info" WHERE id`).
+					WillReturnRows(testutil.Rows(ChildInfoColumns, childRow(100, 1)))
 				te.Mock.ExpectQueryLoose(`SELECT \* FROM "child_points" WHERE child_id`).
 					WillReturnRows(testutil.Rows(testutil.PointsColumns,
 						[]driver.Value{int64(1), int64(100), 500, 200, nil,
@@ -184,7 +187,7 @@ func TestWebSocketConnectAndPing(t *testing.T) {
 	server := httptest.NewServer(te.Engine)
 	defer server.Close()
 
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync"
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync?token=" + testutil.TestAccessToken(t, 1)
 
 	conn, resp, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
@@ -287,7 +290,7 @@ func TestWebSocketInvalidSubscribe(t *testing.T) {
 	server := httptest.NewServer(te.Engine)
 	defer server.Close()
 
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync"
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync?token=" + testutil.TestAccessToken(t, 1)
 
 	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
@@ -326,7 +329,7 @@ func TestWebSocketUnknownMessageType(t *testing.T) {
 	server := httptest.NewServer(te.Engine)
 	defer server.Close()
 
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync"
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync?token=" + testutil.TestAccessToken(t, 1)
 
 	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
@@ -360,9 +363,9 @@ func TestWebSocketConcurrentConnections(t *testing.T) {
 	server := httptest.NewServer(te.Engine)
 	defer server.Close()
 
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync"
-
 	const concurrency = 30
+	token := testutil.TestAccessToken(t, 1)
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/api/v1/sync?token=" + token
 
 	var wg sync.WaitGroup
 	var failures int64

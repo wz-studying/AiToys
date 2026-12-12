@@ -37,18 +37,11 @@ type Dependencies struct {
 
 func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	auth := d.authMiddleware()
-	childOwner := func() gin.HandlerFunc {
-		if d.Tokens == nil {
-			return func(c *gin.Context) { c.Next() }
-		}
-		return handler.ChildOwner(d.Child)
-	}
-	taskOwner := func() gin.HandlerFunc {
-		if d.Tokens == nil {
-			return func(c *gin.Context) { c.Next() }
-		}
-		return handler.TaskOwner(d.Task, d.Child)
-	}
+	childOwner := func() gin.HandlerFunc { return handler.ChildOwner(d.Child) }
+	taskOwner := func() gin.HandlerFunc { return handler.TaskOwner(d.Task, d.Child) }
+	sessionOwner := func() gin.HandlerFunc { return handler.SessionOwner(d.Session, d.Child) }
+	messageOwner := func() gin.HandlerFunc { return handler.MessageOwner(d.Message, d.Session, d.Child) }
+	alertOwner := func() gin.HandlerFunc { return handler.AlertOwner(d.Alert, d.Child) }
 
 	// ---------- 用户 ----------
 	userHandler := handler.NewUserHandler(d.User)
@@ -64,12 +57,12 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 		secured := user.Group("")
 		secured.Use(auth)
 		{
+			// 用户接口只允许操作本人账号；列表接口不下发
 			secured.GET("/:id", userHandler.GetUser)
 			secured.PUT("/:id", userHandler.UpdateUser)
 			secured.PUT("/:id/status", userHandler.UpdateUserStatus)
 			secured.PUT("/:id/password", userHandler.ChangePassword)
 			secured.DELETE("/:id", userHandler.DeleteUser)
-			secured.GET("", userHandler.ListUsers)
 			// 登出：吊销当前令牌
 			secured.POST("/logout", loginHandler.Logout)
 		}
@@ -81,7 +74,7 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	{
 		childHandler := handler.NewChildInfoHandler(d.Child)
 		child.POST("", childHandler.CreateChild)
-		child.GET("/:id", childHandler.GetChild)
+		child.GET("/:id", childOwner(), childHandler.GetChild)
 		child.PUT("/:id", childHandler.UpdateChild)
 		child.DELETE("/:id", childHandler.DeleteChild)
 		child.GET("", childHandler.ListChildren)
@@ -117,12 +110,12 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	{
 		sessionHandler := handler.NewChatSessionHandler(d.Session)
 		session.POST("", sessionHandler.CreateSession)
-		session.GET("/:id", sessionHandler.GetSession)
-		session.PUT("/:id", sessionHandler.UpdateSession)
-		session.POST("/:id/end", sessionHandler.EndSession)
-		session.DELETE("/:id", sessionHandler.DeleteSession)
+		session.GET("/:id", sessionOwner(), sessionHandler.GetSession)
+		session.PUT("/:id", sessionOwner(), sessionHandler.UpdateSession)
+		session.POST("/:id/end", sessionOwner(), sessionHandler.EndSession)
+		session.DELETE("/:id", sessionOwner(), sessionHandler.DeleteSession)
 		session.GET("", sessionHandler.ListSessions)
-		session.GET("/child/:childId", sessionHandler.GetChildSessions)
+		session.GET("/child/:childId", childOwner(), sessionHandler.GetChildSessions)
 	}
 
 	// ---------- 消息 ----------
@@ -132,10 +125,10 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 		messageHandler := handler.NewChatMessageHandler(d.Message)
 		message.POST("", messageHandler.SendMessage)
 		message.POST("/batch", messageHandler.BatchSendMessages)
-		message.GET("/:id", messageHandler.GetMessage)
-		message.PUT("/:id", messageHandler.UpdateMessage)
-		message.DELETE("/:id", messageHandler.DeleteMessage)
-		message.GET("/session/:sessionId", messageHandler.GetSessionMessages)
+		message.GET("/:id", messageOwner(), messageHandler.GetMessage)
+		message.PUT("/:id", messageOwner(), messageHandler.UpdateMessage)
+		message.DELETE("/:id", messageOwner(), messageHandler.DeleteMessage)
+		message.GET("/session/:sessionId", sessionOwner(), messageHandler.GetSessionMessages)
 	}
 
 	// ---------- 任务 ----------
@@ -206,11 +199,11 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 		alertChildOwner := childOwner()
 		alertHandler := handler.NewChildAlertHandler(d.Alert)
 		alert.POST("", alertHandler.CreateAlert)
-		alert.GET("/:id", alertHandler.GetAlert)
-		alert.PUT("/:id", alertHandler.UpdateAlert)
-		alert.POST("/:id/read", alertHandler.MarkAsRead)
-		alert.POST("/:id/handle", alertHandler.MarkAsHandled)
-		alert.DELETE("/:id", alertHandler.DeleteAlert)
+		alert.GET("/:id", alertOwner(), alertHandler.GetAlert)
+		alert.PUT("/:id", alertOwner(), alertHandler.UpdateAlert)
+		alert.POST("/:id/read", alertOwner(), alertHandler.MarkAsRead)
+		alert.POST("/:id/handle", alertOwner(), alertHandler.MarkAsHandled)
+		alert.DELETE("/:id", alertOwner(), alertHandler.DeleteAlert)
 		alert.GET("", alertHandler.ListAlerts)
 		alert.GET("/child/:childId", alertChildOwner, alertHandler.GetChildAlerts)
 		alert.GET("/child/:childId/unread", alertChildOwner, alertHandler.GetUnreadAlerts)
@@ -275,8 +268,6 @@ func RegisterHealth(r *gin.Engine) {
 }
 
 func (d *Dependencies) authMiddleware() gin.HandlerFunc {
-	if d.Tokens == nil {
-		return func(c *gin.Context) { c.Next() }
-	}
+	// Tokens 为 nil 时 RequireAuth 直接拒绝请求，绝不降级为放行
 	return middleware.RequireAuth(d.Tokens)
 }

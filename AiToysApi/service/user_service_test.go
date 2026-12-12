@@ -371,9 +371,11 @@ func TestUpdateUserNotFound(t *testing.T) {
 	expectUserQuery(mock, `SELECT \* FROM "users" WHERE id`).
 		WillReturnRows(testutil.Rows(testutil.UserColumns))
 
+	operatorID := int64(999)
 	err := svc.UpdateUser(context.Background(), &service.UserUpdateReq{
-		ID:       999,
-		Nickname: testutil.StringPtr("新昵称"),
+		ID:         999,
+		Nickname:   testutil.StringPtr("新昵称"),
+		OperatorID: &operatorID,
 	})
 	if err == nil {
 		t.Fatal("用户不存在应返回错误")
@@ -382,6 +384,21 @@ func TestUpdateUserNotFound(t *testing.T) {
 		t.Fatalf("错误应为 ErrNotFound: %v", err)
 	}
 	mock.AssertExpectations()
+}
+
+// TestUpdateUserForbidden 操作他人账号应被拒绝。
+func TestUpdateUserForbidden(t *testing.T) {
+	svc, _ := newUserService(t)
+
+	operatorID := int64(2)
+	err := svc.UpdateUser(context.Background(), &service.UserUpdateReq{
+		ID:         1,
+		Nickname:   testutil.StringPtr("新昵称"),
+		OperatorID: &operatorID,
+	})
+	if !errors.Is(err, service.ErrForbidden) {
+		t.Fatalf("错误应为 ErrForbidden: %v", err)
+	}
 }
 
 // TestUpdateUserSuccess 更新用户信息成功。
@@ -395,9 +412,11 @@ func TestUpdateUserSuccess(t *testing.T) {
 	mock.ExpectExecLoose("UPDATE \"users\"").
 		WillReturnResult(sqlmock.NewResult(0, 1))
 
+	operatorID := int64(1)
 	err := svc.UpdateUser(context.Background(), &service.UserUpdateReq{
-		ID:       1,
-		Nickname: testutil.StringPtr("新昵称"),
+		ID:         1,
+		Nickname:   testutil.StringPtr("新昵称"),
+		OperatorID: &operatorID,
 	})
 	if err != nil {
 		t.Fatalf("更新用户失败: %v", err)

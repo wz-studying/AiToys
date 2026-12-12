@@ -185,7 +185,8 @@ func main() {
 	jobCtx, stopJobs := context.WithCancel(context.Background())
 	defer stopJobs()
 
-	revoker := jwt.NewRevoker()
+	revokerRepo := repository.NewTokenRevocationRepository(db)
+	revoker := jwt.NewSharedRevoker(revokerRepo)
 	tokenMgr.SetRevoker(revoker)
 
 	go func() {

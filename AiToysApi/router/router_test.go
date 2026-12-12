@@ -112,7 +112,6 @@ func TestProtectedRoutesRequireAuth(t *testing.T) {
 		{http.MethodPut, "/api/v1/users/1"},
 		{http.MethodPut, "/api/v1/users/1/password"},
 		{http.MethodDelete, "/api/v1/users/1"},
-		{http.MethodGet, "/api/v1/users"},
 		{http.MethodPost, "/api/v1/users/logout"},
 		{http.MethodPost, "/api/v1/children"},
 		{http.MethodGet, "/api/v1/children/1"},
@@ -166,8 +165,8 @@ func TestProtectedRoutesWithToken(t *testing.T) {
 	}
 }
 
-// TestAuthDisabledNoRejection 未启用鉴权时路由表照常工作。
-func TestAuthDisabledNoRejection(t *testing.T) {
+// TestAuthDisabledRejects 未配置令牌管理器时拒绝请求，不降级放行。
+func TestAuthDisabledRejects(t *testing.T) {
 	engine, _ := newApp(t, false)
 
 	routes := []struct {
@@ -182,8 +181,12 @@ func TestAuthDisabledNoRejection(t *testing.T) {
 	for _, r := range routes {
 		t.Run(r.method+" "+r.target, func(t *testing.T) {
 			rec := do(t, engine, r.method, r.target, nil)
-			if rec.Code == http.StatusUnauthorized {
-				t.Fatalf("未启用鉴权时不应返回 401: %s %s", r.method, r.target)
+			if r.target == "/api/v1/points/products" {
+				// 公开路由不受鉴权影响
+				return
+			}
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("未配置鉴权时应返回 401: %s %s → %d", r.method, r.target, rec.Code)
 			}
 		})
 	}
@@ -231,7 +234,6 @@ func TestExpectedRoutesPresent(t *testing.T) {
 		"POST /api/v1/users/refresh",
 		"POST /api/v1/users/logout",
 		"GET /api/v1/users/:id",
-		"GET /api/v1/users",
 		"POST /api/v1/children",
 		"GET /api/v1/children/:id/points",
 		"GET /api/v1/children/:id/points/trend",

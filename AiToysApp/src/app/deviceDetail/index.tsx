@@ -1,5 +1,6 @@
 ﻿
 import React, { useCallback, useMemo, useState } from 'react';
+import { devLog } from '@/utils/devLog';
 import {
   View,
   Text,
@@ -43,7 +44,7 @@ export default function DeviceDetailScreen() {
   const unbindDevice = useDeviceStore(state => state.unbindDevice);
   // TODO: 接入 useDeviceStore.rebootDevice（store 暂未实现），先用 mock 占位
   const rebootDevice = useCallback(async (_id: number): Promise<boolean> => {
-    console.log('执行重启', _id);
+    devLog('执行重启', _id);
     return true;
   }, []);
 

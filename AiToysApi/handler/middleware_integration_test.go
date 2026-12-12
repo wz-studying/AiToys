@@ -84,7 +84,7 @@ func TestMiddlewareOperatorIdentityPropagation(t *testing.T) {
 		"userId":    1,
 		"childName": "小明",
 	}, map[string]string{
-		"X-User-Id": "4242",
+		"Authorization": "Bearer " + testutil.TestAccessToken(t, 1),
 	})
 
 	resp.AssertSuccess(t)

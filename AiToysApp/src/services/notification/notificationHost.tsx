@@ -32,7 +32,7 @@ export function NotificationHost() {
       const token = await registerForPushNotifications();
       if (!mounted) return;
       if (token) {
-        console.log('[notification] push token:', token);
+        if (__DEV__) console.log('[notification] push token:', token);
         // TODO: 上报到业务服务端（按账号/角色注册）
       }
     })();

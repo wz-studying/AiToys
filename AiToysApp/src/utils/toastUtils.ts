@@ -21,7 +21,7 @@ export interface ToastConfig {
 /** Toast提示函数 */
 export function toast(message: string, duration: ToastDuration = 'short'): void {
   if (Platform.OS === 'web') {
-    console.log(`[Toast] ${message}`);
+    console.info(`[Toast] ${message}`);
   }
   alert.show('', message);
 }

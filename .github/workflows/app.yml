@@ -42,4 +42,7 @@ jobs:
       - name: 类型检查
         run: pnpm exec tsc --noEmit
 
+      - name: 单元测试
+        run: pnpm test
+
       # 仓库暂无 eslint 配置，expo lint 会交互式初始化，CI 中不执行
