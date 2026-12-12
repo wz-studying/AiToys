@@ -235,14 +235,15 @@ VALUES (
 );
 
 -- 插入默认数据清理策略
+-- 归档表未建，archive_enabled 一律关闭；需要归档时先建归档表再开启
 INSERT INTO data_retention_policy (table_name, table_display_name, retention_days, archive_enabled, auto_clean_enabled, clean_batch_size, status)
 VALUES
-    ('chat_message', '对话消息表', 90, true, true, 1000, 1),
-    ('chat_session', '对话会话表', 180, true, true, 500, 1),
-    ('child_posture_record', '姿态识别记录表', 30, true, true, 1000, 1),
+    ('chat_message', '对话消息表', 90, false, true, 1000, 1),
+    ('chat_session', '对话会话表', 180, false, true, 500, 1),
+    ('child_posture_record', '姿态识别记录表', 30, false, true, 1000, 1),
     ('habit_record', '打卡记录表', 365, false, true, 500, 1),
-    ('points_transaction', '积分明细表', 730, true, true, 500, 1),
-    ('device_bind_history', '设备绑定历史表', 1095, true, true, 200, 1);
+    ('points_transaction', '积分明细表', 730, false, true, 500, 1),
+    ('device_bind_history', '设备绑定历史表', 1095, false, true, 200, 1);
 
 -- ==============================================
 -- 业务触发器函数

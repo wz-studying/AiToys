@@ -112,6 +112,11 @@ func (pm *PostgresManager) Init() error {
 		return fmt.Errorf("加载配置失败: %w", err)
 	}
 
+	// 目标库可能还不存在（首次部署 / 重建），先确保存在
+	if err := pm.EnsureDatabase(); err != nil {
+		return err
+	}
+
 	// 从配置管理器获取 DSN
 	dsn := configMgr.GetDSN()
 	pm.SetDSN(dsn)

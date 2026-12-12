@@ -16,9 +16,6 @@ func main() {
 	}
 
 	pgMgr := postgres.GetPostgresManager()
-	if err := pgMgr.EnsureDatabase(); err != nil {
-		log.Fatalf("准备数据库失败: %v", err)
-	}
 	if err := pgMgr.Init(); err != nil {
 		log.Fatalf("数据库初始化失败: %v", err)
 	}

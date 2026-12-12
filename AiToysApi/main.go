@@ -13,6 +13,7 @@ import (
 
 	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/jobs"
+	"aitoys/aitoysapi/manage/database/migrate"
 	"aitoys/aitoysapi/manage/database/postgres"
 	"aitoys/aitoysapi/middleware"
 	"aitoys/aitoysapi/repository"
@@ -134,6 +135,13 @@ func main() {
 	// 验证数据库连接
 	if err := pgMgr.Ping(); err != nil {
 		log.Fatalf("数据库连接失败: %v", err)
+	}
+
+	// 启动前应用迁移，保证表结构与代码一致
+	if sqlDB, err := pgMgr.GetDB().DB(); err != nil {
+		log.Fatalf("获取数据库连接失败: %v", err)
+	} else if err := migrate.Up(sqlDB); err != nil {
+		log.Fatalf("数据库迁移失败: %v", err)
 	}
 
 	db := pgMgr.GetDB()
