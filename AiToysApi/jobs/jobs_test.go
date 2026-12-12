@@ -35,9 +35,9 @@ func TestDataRetentionCleanOne(t *testing.T) {
 
 	cleaner := NewDataRetentionCleaner(mock.GORM, time.Hour)
 	err := cleaner.cleanOne(context.Background(), retentionPolicy{
-		ID:            1,
-		TableName:     "chat_message",
-		RetentionDays: 90,
+		ID:             1,
+		TableName:      "chat_message",
+		RetentionDays:  90,
 		CleanBatchSize: 1000,
 	}, retentionTargets["chat_message"])
 	if err != nil {

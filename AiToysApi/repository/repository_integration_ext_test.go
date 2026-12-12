@@ -262,7 +262,6 @@ func TestChildPointsRepository(t *testing.T) {
 	transRepo := repository.NewPointsTransactionRepository(db)
 	child := makeChild(t, db, "points_child")
 
-
 	if err := repo.AddPoints(context.Background(), child.ID, 100, nil); err != nil {
 		t.Fatalf("加分失败: %v", err)
 	}
@@ -502,10 +501,10 @@ func TestFeedbackRepository(t *testing.T) {
 	user := makeUser(t, db, "feedback_user")
 
 	fb := &entity.FeedbackDOEntity{
-		UserID:   &user.ID,
-		Type:      entity.FeedbackTypeFeature,
-		Content:  "希望增加更多故事",
-		Source:   entity.FeedbackSourceApp,
+		UserID:  &user.ID,
+		Type:    entity.FeedbackTypeFeature,
+		Content: "希望增加更多故事",
+		Source:  entity.FeedbackSourceApp,
 	}
 	if err := repo.Create(context.Background(), fb); err != nil {
 		t.Fatalf("创建反馈失败: %v", err)

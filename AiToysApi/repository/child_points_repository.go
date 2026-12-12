@@ -76,7 +76,7 @@ func (r *ChildPointsRepository) GetOrCreate(ctx context.Context, childID int64) 
 	}
 
 	newPoints := &entity.ChildPointsDOEntity{
-		ChildID:    childID,
+		ChildID:     childID,
 		TotalPoints: 0,
 		UsedPoints:  0,
 	}

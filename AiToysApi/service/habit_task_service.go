@@ -238,15 +238,15 @@ func (s *HabitTaskService) ListTasks(ctx context.Context, req *HabitTaskListReq)
 
 // HabitTaskCreateReq 任务创建请求
 type HabitTaskCreateReq struct {
-	ChildID      int64            `json:"childId" binding:"required"`
-	TaskName     string           `json:"taskName" binding:"required"`
-	TaskDesc     *string          `json:"taskDesc"`
-	RemindTime   *string          `json:"remindTime"`
+	ChildID      int64             `json:"childId" binding:"required"`
+	TaskName     string            `json:"taskName" binding:"required"`
+	TaskDesc     *string           `json:"taskDesc"`
+	RemindTime   *string           `json:"remindTime"`
 	RepeatType   entity.RepeatType `json:"repeatType"`
-	RepeatDays   entity.IntArray  `json:"repeatDays"`
-	RewardPoints int              `json:"rewardPoints"`
-	SortOrder    int              `json:"sortOrder"`
-	OperatorID   int64            `json:"-"`
+	RepeatDays   entity.IntArray   `json:"repeatDays"`
+	RewardPoints int               `json:"rewardPoints"`
+	SortOrder    int               `json:"sortOrder"`
+	OperatorID   int64             `json:"-"`
 }
 
 // HabitTaskUpdateReq 任务更新请求

@@ -112,9 +112,9 @@ func (h *UserHandler) RefreshToken(c *gin.Context) {
 	}
 
 	Success(c, map[string]any{
-		"token":           access,
-		"refreshToken":    refresh,
-		"expiresIn":       int64(h.tokens.AccessTTL().Seconds()),
+		"token":            access,
+		"refreshToken":     refresh,
+		"expiresIn":        int64(h.tokens.AccessTTL().Seconds()),
 		"refreshExpiresIn": int64(h.tokens.RefreshTTL().Seconds()),
 	})
 }

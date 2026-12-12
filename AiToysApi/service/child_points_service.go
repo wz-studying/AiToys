@@ -212,12 +212,12 @@ func (s *ChildPointsService) Redeem(ctx context.Context, childID int64, cost int
 
 // PointsAddReq 增加积分请求
 type PointsAddReq struct {
-	ChildID    int64                       `json:"childId" binding:"required"`
-	Amount     int                         `json:"amount" binding:"required"`
+	ChildID    int64                        `json:"childId" binding:"required"`
+	Amount     int                          `json:"amount" binding:"required"`
 	Type       entity.PointsTransactionType `json:"type" binding:"required"`
-	RefID      *int64                      `json:"refId"`
-	Remark     *string                     `json:"remark"`
-	OperatorID int64                       `json:"-"`
+	RefID      *int64                       `json:"refId"`
+	Remark     *string                      `json:"remark"`
+	OperatorID int64                        `json:"-"`
 }
 
 // PointsUseReq 使用积分请求

@@ -18,7 +18,7 @@ type UserService struct {
 
 // 登录失败锁定策略。
 const (
-	maxLoginAttempts = 5
+	maxLoginAttempts  = 5
 	loginLockDuration = 15 * time.Minute
 )
 

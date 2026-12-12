@@ -149,14 +149,14 @@ func (s *EmotionService) GetUnviewedEmotionAlerts(ctx context.Context, childID i
 
 // EmotionRecordReq 情绪记录请求
 type EmotionRecordReq struct {
-	ChildID          int64          `json:"childId" binding:"required"`
-	DeviceID         int64          `json:"deviceId" binding:"required"`
-	LogTime          string         `json:"logTime"`
-	EmotionType      int            `json:"emotionType" binding:"required"`
-	EventText        *string        `json:"eventText"`
-	EventAudioURL    *string        `json:"eventAudioUrl"`
-	AudioDuration    *int           `json:"audioDuration"`
-	KeywordExtracted entity.JSONB   `json:"keywordExtracted"`
-	SentimentScore   *float64       `json:"sentimentScore"`
-	OperatorID       int64          `json:"-"`
+	ChildID          int64        `json:"childId" binding:"required"`
+	DeviceID         int64        `json:"deviceId" binding:"required"`
+	LogTime          string       `json:"logTime"`
+	EmotionType      int          `json:"emotionType" binding:"required"`
+	EventText        *string      `json:"eventText"`
+	EventAudioURL    *string      `json:"eventAudioUrl"`
+	AudioDuration    *int         `json:"audioDuration"`
+	KeywordExtracted entity.JSONB `json:"keywordExtracted"`
+	SentimentScore   *float64     `json:"sentimentScore"`
+	OperatorID       int64        `json:"-"`
 }

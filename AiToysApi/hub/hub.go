@@ -1,4 +1,3 @@
-
 package hub
 
 import (
@@ -62,7 +61,7 @@ const pollEventLimit = 256
 type wsSession struct {
 	UserID int64
 	conn   *websocket.Conn
-	send chan []byte
+	send   chan []byte
 }
 
 // sendBufferSize 单个会话的事件缓冲深度

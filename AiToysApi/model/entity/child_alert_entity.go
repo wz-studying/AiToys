@@ -6,13 +6,13 @@ import "time"
 type AlertType string
 
 const (
-	AlertTypePostureWarning    AlertType = "POSTURE_WARNING"    // 姿态预警
-	AlertTypeLongSession       AlertType = "LONG_SESSION"       // 长时间会话
-	AlertTypeHabitMissing     AlertType = "HABIT_MISSING"      // 习惯缺失
-	AlertTypeDeviceOffline    AlertType = "DEVICE_OFFLINE"     // 设备离线
-	AlertTypeAbnormalBehavior AlertType = "ABNORMAL_BEHAVIOR"  // 异常行为
-	AlertTypeEmotionalChange  AlertType = "EMOTIONAL_CHANGE"   // 情绪变化
-	AlertTypeHealthRemind     AlertType = "HEALTH_REMIND"      // 健康提醒
+	AlertTypePostureWarning   AlertType = "POSTURE_WARNING"   // 姿态预警
+	AlertTypeLongSession      AlertType = "LONG_SESSION"      // 长时间会话
+	AlertTypeHabitMissing     AlertType = "HABIT_MISSING"     // 习惯缺失
+	AlertTypeDeviceOffline    AlertType = "DEVICE_OFFLINE"    // 设备离线
+	AlertTypeAbnormalBehavior AlertType = "ABNORMAL_BEHAVIOR" // 异常行为
+	AlertTypeEmotionalChange  AlertType = "EMOTIONAL_CHANGE"  // 情绪变化
+	AlertTypeHealthRemind     AlertType = "HEALTH_REMIND"     // 健康提醒
 )
 
 func (t AlertType) GetByCode(code string) AlertType {
@@ -68,26 +68,26 @@ func (l AlertLevel) Desc() string {
 
 // ChildAlertDOEntity 儿童异常行为预警表
 type ChildAlertDOEntity struct {
-	ID           int64       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ID           int64      `json:"id" gorm:"primaryKey;autoIncrement"`
 	ChildID      int64      `json:"childId" gorm:"column:child_id;not null"`
 	DeviceID     int64      `json:"deviceId" gorm:"column:device_id;not null"`
-	AlertType   AlertType  `json:"alertType" gorm:"column:alert_type;size:30;not null"`
-	AlertLevel  AlertLevel `json:"alertLevel" gorm:"column:alert_level;default:1;not null"`
-	AlertTitle  string     `json:"alertTitle" gorm:"column:alert_title;size:100;not null"`
-	AlertContent string    `json:"alertContent" gorm:"column:alert_content;type:text;not null"`
-	AlertData   JSONB      `json:"alertData" gorm:"column:alert_data;type:jsonb"`
-	IsRead      bool       `json:"isRead" gorm:"column:is_read;default:false"`
-	ReadAt      *time.Time `json:"readAt" gorm:"column:read_at"`
-	IsHandled   bool       `json:"isHandled" gorm:"column:is_handled;default:false"`
-	HandledAt   *time.Time `json:"handledAt" gorm:"column:handled_at"`
-	HandledBy   *int64     `json:"handledBy" gorm:"column:handled_by"`
-	HandleRemark *string   `json:"handleRemark" gorm:"column:handle_remark;type:text"`
-	ExtData     JSONB      `json:"extData" gorm:"column:ext_data;type:jsonb"`
-	CreatedAt   time.Time  `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
-	CreatedBy   *int64     `json:"createdBy" gorm:"column:created_by"`
-	UpdatedAt   time.Time  `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
-	UpdatedBy   *int64     `json:"updatedBy" gorm:"column:updated_by"`
-	DeletedAt   *time.Time `json:"deletedAt" gorm:"column:deleted_at"`
+	AlertType    AlertType  `json:"alertType" gorm:"column:alert_type;size:30;not null"`
+	AlertLevel   AlertLevel `json:"alertLevel" gorm:"column:alert_level;default:1;not null"`
+	AlertTitle   string     `json:"alertTitle" gorm:"column:alert_title;size:100;not null"`
+	AlertContent string     `json:"alertContent" gorm:"column:alert_content;type:text;not null"`
+	AlertData    JSONB      `json:"alertData" gorm:"column:alert_data;type:jsonb"`
+	IsRead       bool       `json:"isRead" gorm:"column:is_read;default:false"`
+	ReadAt       *time.Time `json:"readAt" gorm:"column:read_at"`
+	IsHandled    bool       `json:"isHandled" gorm:"column:is_handled;default:false"`
+	HandledAt    *time.Time `json:"handledAt" gorm:"column:handled_at"`
+	HandledBy    *int64     `json:"handledBy" gorm:"column:handled_by"`
+	HandleRemark *string    `json:"handleRemark" gorm:"column:handle_remark;type:text"`
+	ExtData      JSONB      `json:"extData" gorm:"column:ext_data;type:jsonb"`
+	CreatedAt    time.Time  `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
+	CreatedBy    *int64     `json:"createdBy" gorm:"column:created_by"`
+	UpdatedAt    time.Time  `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
+	UpdatedBy    *int64     `json:"updatedBy" gorm:"column:updated_by"`
+	DeletedAt    *time.Time `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (ChildAlertDOEntity) TableName() string {

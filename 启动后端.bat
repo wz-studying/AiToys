@@ -31,6 +31,17 @@ if not exist "config\%APP_ENV%.yml" (
     exit /b 1
 )
 
+rem Load config\postgres.env into the process environment (DB, JWT_SECRET, ...)
+for /f "usebackq eol=# tokens=1,* delims==" %%A in ("config\postgres.env") do (
+    if not "%%~A"=="" set "%%~A=%%~B"
+)
+if "%JWT_SECRET%"=="" (
+    echo [错误] config\postgres.env 未配置 JWT_SECRET
+    echo [提示] 填入至少 32 位的随机字符串后重试
+    pause
+    exit /b 1
+)
+
 rem Stop any previous instance so the new build can bind the port
 taskkill /F /IM aitoysapi.exe >nul 2>nul
 

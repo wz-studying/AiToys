@@ -72,7 +72,7 @@ func (r *ChatSessionRepository) EndSession(ctx context.Context, id int64) error 
 		Model(&entity.ChatSessionDOEntity{}).
 		Where("id = ? AND deleted_at IS NULL", id).
 		Updates(map[string]interface{}{
-			"ended_at":  now,
+			"ended_at":   now,
 			"updated_at": now,
 		}).Error
 }
@@ -148,11 +148,11 @@ func (r *ChatSessionRepository) CountByChildID(ctx context.Context, childID int6
 
 // ChatSessionListQuery 会话列表查询条件
 type ChatSessionListQuery struct {
-	DeviceID *int64
-	ChildID  *int64
-	Title    string
-	Offset   int
-	Limit    int
-	OrderBy  string
+	DeviceID  *int64
+	ChildID   *int64
+	Title     string
+	Offset    int
+	Limit     int
+	OrderBy   string
 	OrderDesc bool
 }

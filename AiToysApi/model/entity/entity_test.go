@@ -256,6 +256,7 @@ func TestIntArrayRoundTrip(t *testing.T) {
 		}
 	}
 }
+
 // TestJSONBValue JSONB 应序列化为 JSON 字节。
 func TestJSONBValue(t *testing.T) {
 	b := JSONB{"key": "value", "num": float64(42)}

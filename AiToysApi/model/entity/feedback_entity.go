@@ -6,10 +6,10 @@ import "time"
 type FeedbackType string
 
 const (
-	FeedbackTypeBug         FeedbackType = "bug"         // 功能 BUG
-	FeedbackTypeFeature     FeedbackType = "feature"     // 新功能建议
-	FeedbackTypeExperience  FeedbackType = "experience"  // 体验反馈
-	FeedbackTypeOther       FeedbackType = "other"       // 其他
+	FeedbackTypeBug        FeedbackType = "bug"        // 功能 BUG
+	FeedbackTypeFeature    FeedbackType = "feature"    // 新功能建议
+	FeedbackTypeExperience FeedbackType = "experience" // 体验反馈
+	FeedbackTypeOther      FeedbackType = "other"      // 其他
 )
 
 func (t FeedbackType) IsValid() bool {
@@ -68,10 +68,10 @@ func (s FeedbackStatus) Desc() string {
 type FeedbackSource string
 
 const (
-	FeedbackSourceApp     FeedbackSource = "app"     // App 端
-	FeedbackSourceMiniApp FeedbackSource = "minip"   // 小程序
-	FeedbackSourceDevice  FeedbackSource = "device"  // 设备端
-	FeedbackSourceOther   FeedbackSource = "other"   // 其他
+	FeedbackSourceApp     FeedbackSource = "app"    // App 端
+	FeedbackSourceMiniApp FeedbackSource = "minip"  // 小程序
+	FeedbackSourceDevice  FeedbackSource = "device" // 设备端
+	FeedbackSourceOther   FeedbackSource = "other"  // 其他
 )
 
 func (s FeedbackSource) IsValid() bool {

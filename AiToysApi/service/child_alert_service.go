@@ -153,14 +153,14 @@ func (s *ChildAlertService) CountUnreadAlerts(ctx context.Context, childID int64
 
 // AlertCreateReq 预警创建请求
 type AlertCreateReq struct {
-	ChildID      int64            `json:"childId" binding:"required"`
-	DeviceID     int64            `json:"deviceId" binding:"required"`
-	AlertType    entity.AlertType `json:"alertType" binding:"required"`
+	ChildID      int64             `json:"childId" binding:"required"`
+	DeviceID     int64             `json:"deviceId" binding:"required"`
+	AlertType    entity.AlertType  `json:"alertType" binding:"required"`
 	AlertLevel   entity.AlertLevel `json:"alertLevel"`
-	AlertTitle   string           `json:"alertTitle" binding:"required"`
-	AlertContent string           `json:"alertContent" binding:"required"`
-	AlertData    entity.JSONB     `json:"alertData"`
-	OperatorID   int64            `json:"-"`
+	AlertTitle   string            `json:"alertTitle" binding:"required"`
+	AlertContent string            `json:"alertContent" binding:"required"`
+	AlertData    entity.JSONB      `json:"alertData"`
+	OperatorID   int64             `json:"-"`
 }
 
 // AlertUpdateReq 预警更新请求

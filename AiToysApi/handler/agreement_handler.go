@@ -61,7 +61,7 @@ func (h *AgreementHandler) Get(c *gin.Context) {
 		return
 	}
 	Success(c, gin.H{
-		"type":      string(t),
+		"type":       string(t),
 		"agreements": list,
 	})
 }

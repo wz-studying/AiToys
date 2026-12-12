@@ -71,10 +71,10 @@ func BenchmarkHubBroadcast(b *testing.B) {
 	defer h.Unregister(userID)
 
 	payload := map[string]interface{}{
-		"points":   100,
-		"total":    500,
-		"childId":  int64(100),
-		"message":  "积分变动",
+		"points":  100,
+		"total":   500,
+		"childId": int64(100),
+		"message": "积分变动",
 	}
 
 	b.ReportAllocs()

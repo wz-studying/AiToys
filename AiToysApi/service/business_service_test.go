@@ -1,4 +1,4 @@
-﻿package service_test
+package service_test
 
 import (
 	"context"
@@ -376,8 +376,8 @@ func TestRecordEmotionInvalidChildID(t *testing.T) {
 	svc, mock := newEmotionService(t)
 
 	_, err := svc.RecordEmotion(context.Background(), &service.EmotionRecordReq{
-		ChildID:    0,
-		DeviceID:   1,
+		ChildID:     0,
+		DeviceID:    1,
 		EmotionType: 1,
 	})
 	if err == nil {
@@ -394,8 +394,8 @@ func TestRecordEmotionInvalidDeviceID(t *testing.T) {
 	svc, mock := newEmotionService(t)
 
 	_, err := svc.RecordEmotion(context.Background(), &service.EmotionRecordReq{
-		ChildID:    100,
-		DeviceID:   0,
+		ChildID:     100,
+		DeviceID:    0,
 		EmotionType: 1,
 	})
 	if err == nil {
@@ -418,8 +418,8 @@ func TestRecordEmotionDuplicate(t *testing.T) {
 				"10:00:00", 1, "#4CAF50"}))
 
 	_, err := svc.RecordEmotion(context.Background(), &service.EmotionRecordReq{
-		ChildID:    100,
-		DeviceID:   1,
+		ChildID:     100,
+		DeviceID:    1,
 		EmotionType: 1,
 	})
 	if err == nil {
@@ -445,8 +445,8 @@ func TestRecordEmotionHappyNoAlert(t *testing.T) {
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
 
 	log, err := svc.RecordEmotion(context.Background(), &service.EmotionRecordReq{
-		ChildID:    100,
-		DeviceID:   1,
+		ChildID:     100,
+		DeviceID:    1,
 		EmotionType: int(entity.EmotionTypeHappy),
 	})
 	if err != nil {
@@ -478,8 +478,8 @@ func TestRecordEmotionAngryTriggersAlert(t *testing.T) {
 			[]driver.Value{int64(1), time.Now(), time.Now()}))
 
 	log, err := svc.RecordEmotion(context.Background(), &service.EmotionRecordReq{
-		ChildID:    100,
-		DeviceID:   1,
+		ChildID:     100,
+		DeviceID:    1,
 		EmotionType: int(entity.EmotionTypeAngry),
 	})
 	if err != nil {
