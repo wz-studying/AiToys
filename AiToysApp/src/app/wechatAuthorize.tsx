@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { authApi, storeToken, storeUser } from '@/api/authApi';
 import { useDeviceStore, alert, useBindingStore } from '@/store';
 import { LOGIN_PAGE } from '@/constants/messages';
+import { boxShadowOf } from '@/styles/shadow';
 
 const BG_COLOR = '#F2F4F7';
 const CARD_COLOR = '#FFFFFF';
@@ -226,10 +227,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 16px rgba(7,193,96,0.25)' },
       default: {
-        shadowColor: WECHAT_GREEN,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: WECHAT_GREEN, opacity: 0.25 }),
         elevation: 4,
       },
     }),
@@ -248,10 +246,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 12px rgba(0,0,0,0.06)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.06 }),
         elevation: 2,
       },
     }),
@@ -327,10 +322,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(7,193,96,0.3)' },
       default: {
-        shadowColor: WECHAT_GREEN,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: WECHAT_GREEN, opacity: 0.3 }),
         elevation: 4,
       },
     }),

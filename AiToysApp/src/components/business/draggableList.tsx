@@ -1,5 +1,6 @@
 ﻿
 import React, { useCallback, useState } from 'react';
+import { boxShadowOf } from '@/styles/shadow';
 import {
   View,
   StyleSheet,
@@ -170,10 +171,7 @@ function DraggableRow<T>({
           { translateY: startY.value + dragOffset.value },
           { scale: 1.03 },
         ] as ViewStyle['transform'],
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#000', opacity: 0.15 }),
         elevation: 8,
       };
     }
@@ -189,10 +187,7 @@ function DraggableRow<T>({
         { translateY: withSpring(dy, { damping: 18, stiffness: 200 }) },
         { scale: 1 },
       ] as ViewStyle['transform'],
-      shadowColor: 'transparent',
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0,
-      shadowRadius: 0,
+      boxShadow: boxShadowOf({ color: 'transparent', opacity: 0 }),
       elevation: 0,
     };
   });

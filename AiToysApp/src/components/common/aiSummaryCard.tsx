@@ -1,6 +1,7 @@
 ﻿
 import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
+import { boxShadowOf } from '@/styles/shadow';
 
 interface Props {
   paragraphs: string[];
@@ -74,10 +75,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 10px rgba(99, 102, 241, 0.08)' },
       default: {
-        shadowColor: '#6366F1',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#6366F1', opacity: 0.08 }),
         elevation: 2,
       },
     }),

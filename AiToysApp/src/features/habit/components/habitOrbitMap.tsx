@@ -4,6 +4,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Image, LayoutChangeEvent, Ani
 import Svg, { Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { spacing, radius, fontWeight } from '@/styles/designTokens';
 import { eventBus, HabitEvents } from '@/utils/eventBusUtils';
+import { boxShadowOf } from '@/styles/shadow';
 
 // ============ 布局常量 ============
 const MAX_TASKS = 5;      // 最多显示 5 颗星
@@ -254,10 +255,7 @@ function PlanetDot({ task, colorIndex, isActive, isHighlighted, onActivate, onPr
             planetStyles.glowLayer,
             {
               backgroundColor: isDone ? '#ffc838' : '#989cff',
-              shadowColor: glowColorIOS,
-              shadowOffset: { width: 0, height: 0 },
-              shadowOpacity: glowOpacityIOS,
-              shadowRadius: glowRadiusIOS,
+              boxShadow: boxShadowOf({ blur: glowRadiusIOS, color: glowColorIOS, opacity: glowOpacityIOS }),
               opacity: glowAnim,
               transform: [{ scale: scaleAnim }],
             },
@@ -277,8 +275,8 @@ function PlanetDot({ task, colorIndex, isActive, isHighlighted, onActivate, onPr
                 opacity: highlightAnim,
                 transform: [{ scale: highlightAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
               },
+              { pointerEvents: 'none' },
             ]}
-            pointerEvents="none"
           />
           {/* 外环：淡黄半透明，延迟 200ms 触发形成涟漪 */}
           <Animated.View
@@ -297,8 +295,8 @@ function PlanetDot({ task, colorIndex, isActive, isHighlighted, onActivate, onPr
                   },
                 ],
               },
+              { pointerEvents: 'none' },
             ]}
-            pointerEvents="none"
           />
         </>
       )}
@@ -318,8 +316,8 @@ function PlanetDot({ task, colorIndex, isActive, isHighlighted, onActivate, onPr
                 },
               ],
             },
+            { pointerEvents: 'none' },
           ]}
-          pointerEvents="none"
         >
           +1 ✨
         </Animated.Text>
@@ -455,18 +453,15 @@ function CenterAvatar({ completed, total }: { completed: number; total: number }
         style={[
           orbitStyles.centerGlowLayer,
           {
-            shadowColor: '#818CF8',
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: glowAnim,
-            shadowRadius: 16,
             opacity: glowAnim,
             transform: [{ scale: scaleAnim }],
+            boxShadow: boxShadowOf({ blur: 16, color: '#818CF8', opacity: 0.6 }),
           },
         ]}
       />
       {/* 外圈：淡淡径向辉光（仅 Native 端渲染，Web 端已通过 boxShadow 实现） */}
       {Platform.OS !== 'web' && (
-        <View style={orbitStyles.centerHaloRing} pointerEvents="none" />
+        <View style={[orbitStyles.centerHaloRing, { pointerEvents: 'none' }]} />
       )}
       {/* 上层：完全不透明的中心头像 */}
       <View style={orbitStyles.centerAvatar}>
@@ -474,8 +469,7 @@ function CenterAvatar({ completed, total }: { completed: number; total: number }
         <Svg
           width={CENTER_AVATAR_SIZE}
           height={CENTER_AVATAR_SIZE}
-          style={orbitStyles.centerAvatarGradient}
-          pointerEvents="none"
+          style={[orbitStyles.centerAvatarGradient, { pointerEvents: 'none' }]}
         >
           <Defs>
             <LinearGradient id="centerAvatarGrad" x1="0" y1="0" x2="1" y2="1">
@@ -601,8 +595,8 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
                         ],
                       }),
                     },
+                    { pointerEvents: 'none' },
                   ]}
-                  pointerEvents="none"
                 />
               ) : (
                 <View
@@ -617,8 +611,8 @@ export function HabitOrbitMap({ tasks, completed, total, onPress }: Props) {
                       left: `${star.x * 100}%`,
                       opacity: star.opacity,
                     },
+                    { pointerEvents: 'none' },
                   ]}
-                  pointerEvents="none"
                 />
               ),
             )}
@@ -702,9 +696,13 @@ const planetStyles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFD700',
     // 文字描边：在深色背景下更醒目
-    textShadowColor: 'rgba(0,0,0,0.35)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    ...(Platform.OS === 'web'
+      ? ({ textShadow: '0px 1px 3px rgba(0,0,0,0.35)' } as any)
+      : {
+          textShadowColor: 'rgba(0,0,0,0.35)',
+          textShadowOffset: { width: 0, height: 1 },
+          textShadowRadius: 3,
+        }),
     letterSpacing: 0.5,
   },
   // 底层光晕层（扩大超出范围，增强弥散效果）

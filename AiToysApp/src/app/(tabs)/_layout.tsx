@@ -109,7 +109,7 @@ export default function TabsLayout() {
           paddingBottom: insets.bottom,
           paddingTop: 6,
           elevation: 0,
-          shadowOpacity: 0,
+          boxShadow: 'none',
         },
         tabBarLabelStyle: {
           fontSize: 11,

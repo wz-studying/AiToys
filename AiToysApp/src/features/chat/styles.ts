@@ -3,6 +3,7 @@
  */
 
 import { StyleSheet, Platform } from 'react-native';
+import { boxShadowOf } from '@/styles/shadow';
 import {
   palette,
   radius,
@@ -443,10 +444,7 @@ export const detailStyles = StyleSheet.create({
     borderTopColor: palette.border.light,
     ...Platform.select({
       ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: -2, blur: 8, color: '#0F172A', opacity: 0.06 }),
       },
       default: {
         elevation: 8,

@@ -22,6 +22,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { palette, fontSize, fontWeight } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 interface FloatingItem {
   id: number;
@@ -131,7 +132,7 @@ export function FloatingScoreProvider({ children }: { children: React.ReactNode 
       {/* 全屏遮罩（拦截点击防误触） */}
       {items.length > 0 && (
         <TouchableWithoutFeedback>
-          <View style={styles.overlay} pointerEvents="box-only">
+          <View style={[styles.overlay, { pointerEvents: 'box-only' }]}>
             {items.map((item) => (
               <FloatingScoreItem
                 key={item.id}
@@ -168,10 +169,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     paddingVertical: 10,
     paddingHorizontal: 24,
-    shadowColor: '#B8860B',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#B8860B', opacity: 0.4 }),
     elevation: 8,
   },
   floatText: {

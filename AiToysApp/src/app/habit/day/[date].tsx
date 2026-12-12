@@ -9,12 +9,12 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useChildStore } from '@/store';
-import { useDayDetail } from '../hooks/useDayDetail';
-import { useEmotion } from '../hooks/useEmotion';
+import { useDayDetail } from '../../../features/habit/hooks/useDayDetail';
+import { useEmotion } from '../../../features/habit/hooks/useEmotion';
 import { SkeletonList } from '@/components/common/skeleton';
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
-import { EmotionCard } from '../components/emotionCard';
-import { habitStyles } from '../styles';
+import { EmotionCard } from '../../../features/habit/components/emotionCard';
+import { habitStyles } from '../../../features/habit/styles';
 import { palette } from '@/styles/designTokens';
 import { HABIT, EMPTY } from '@/constants/messages';
 

@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing, Platform, StatusBar } from 'react-native';
 import { useNetworkStatus, dismissOfflineBanner } from '@/hooks/useNetworkStatus';
 import { palette, spacing, fontSize, fontWeight, radius } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 export function NetworkBanner() {
   const { isOnline, dismissOffline } = useNetworkStatus();
@@ -79,10 +80,7 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web'
       ? { boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }
       : {
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.15,
-          shadowRadius: 4,
+          boxShadow: boxShadowOf({ y: 2, blur: 4, color: '#000', opacity: 0.15 }),
           elevation: 4,
         }),
   },

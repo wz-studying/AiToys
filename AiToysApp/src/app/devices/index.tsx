@@ -26,6 +26,7 @@ import { SkeletonList } from '@/components/common/skeleton';
 import { PAGE_TITLE, MSG, BTN } from '@/constants/messages';
 import { Button, PageHeader } from '@/components/ui';
 import type { ChildListItem } from '@/api/childApi';
+import { boxShadowOf } from '@/styles/shadow';
 
 const DEVICE_TYPE_EMOJI: Record<string, string> = {
   plush_toy: '🧸',
@@ -496,10 +497,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#0F172A', opacity: 0.05 }),
         elevation: 2,
       },
     }),
@@ -695,10 +693,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(0, 122, 255, 0.3)' },
       default: {
-        shadowColor: '#007AFF',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#007AFF', opacity: 0.3 }),
         elevation: 4,
       },
     }),

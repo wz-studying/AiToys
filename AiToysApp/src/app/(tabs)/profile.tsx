@@ -27,9 +27,9 @@ import {
 } from '@/styles/designTokens';
 import { useTheme } from '@/hooks/useTheme';
 // 聊天历史入口
-import { useSessionStats } from '@/app/chat/hooks/useSessionStats';
-import { useSessionList } from '@/app/chat/hooks/useSessionList';
-import { useMessages } from '@/app/chat/hooks/useMessages';
+import { useSessionStats } from '@/features/chat/hooks/useSessionStats';
+import { useSessionList } from '@/features/chat/hooks/useSessionList';
+import { useMessages } from '@/features/chat/hooks/useMessages';
 import { useActivityLogStore } from '@/store/useActivityLogStore';
 
 // ============== 类型 ==============

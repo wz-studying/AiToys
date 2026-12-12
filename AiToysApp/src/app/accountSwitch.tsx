@@ -517,9 +517,9 @@ const playSwitchAnimation = useCallback(
       {/* 任务规范 #5：切换动画 — 全屏遮罩从右向左滑入 */}
       {switching ? (
         <Animated.View
-          pointerEvents="none"
           style={[
             styles.switchOverlay,
+            { pointerEvents: 'none' },
             {
               transform: [
                 {

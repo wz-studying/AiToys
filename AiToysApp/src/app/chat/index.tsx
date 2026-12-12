@@ -20,14 +20,15 @@ import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
 import { useTheme } from '@/hooks/useTheme';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
-import { listStyles, sectionHeaderStyles } from './styles';
-import { useSessionList } from './hooks/useSessionList';
-import { useSessionStats } from './hooks/useSessionStats';
-import { SessionCard } from './components/sessionCard';
+import { listStyles, sectionHeaderStyles } from '../../features/chat/styles';
+import { useSessionList } from '../../features/chat/hooks/useSessionList';
+import { useSessionStats } from '../../features/chat/hooks/useSessionStats';
+import { SessionCard } from '../../features/chat/components/sessionCard';
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
 import { SkeletonList, SkeletonCard } from '@/components/common/skeleton';
-import { chatApi, type ChatSession } from './api';
-import { formatYmd } from './utils';
+import { chatApi, type ChatSession } from '../../features/chat/api';
+import { formatYmd } from '../../features/chat/utils';
+import { boxShadowOf } from '@/styles/shadow';
 
 // ===== 日期筛选 preset =====
 type Preset = 'today' | 'yesterday' | 'lastWeek' | 'all';
@@ -715,10 +716,7 @@ const renameStyles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: '#000', opacity: 0.2 }),
         elevation: 8,
       },
     }),

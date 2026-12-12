@@ -25,6 +25,7 @@ import {
   type UpdateChildRequest,
 } from '@/api/childApi';
 import { useChildStore, alert as dialog } from '@/store';
+import { boxShadowOf } from '@/styles/shadow';
 
 // ⚠️ 项目里没有 expo-image-picker。Web 端用隐藏的 <input type="file">
 // RN 端走 prompt 输入 URL（最简策略，不依赖额外原生模块）
@@ -669,10 +670,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
+        boxShadow: boxShadowOf({ y: 3, blur: 10, color: '#0F172A', opacity: 0.05 }),
         elevation: 2,
       },
     }),
@@ -759,10 +757,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
+        boxShadow: boxShadowOf({ y: 3, blur: 10, color: '#0F172A', opacity: 0.05 }),
         elevation: 2,
       },
     }),

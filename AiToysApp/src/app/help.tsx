@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { PageHeader } from '@/components/ui';
 import { toast } from '@/store/useToastStore';
+import { boxShadowOf } from '@/styles/shadow';
 
 const BG_COLOR = '#F5F7FA';
 const CARD_COLOR = '#FFFFFF';
@@ -429,10 +430,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
+    boxShadow: boxShadowOf({ y: 1, blur: 4, color: '#000', opacity: 0.04 }),
     elevation: 1,
   },
   faqItem: {
@@ -499,10 +497,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.largeCard,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
+    boxShadow: boxShadowOf({ y: 2, blur: 6, color: '#000', opacity: 0.08 }),
     elevation: 2,
   },
   contactPhoneBtn: {

@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { palette, radius, spacing, fontSize } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 interface Props {
   /** 控制显示 */
@@ -219,10 +220,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '80%',
     maxWidth: 320,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
+    boxShadow: boxShadowOf({ y: 8, blur: 24, color: '#000', opacity: 0.15 }),
     elevation: 10,
   },
   sparkleRow: {

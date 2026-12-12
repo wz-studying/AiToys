@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { boxShadowOf } from '@/styles/shadow';
 
 // ============ 内容定义 (内联 from pages/Agreement/content) ============
 
@@ -258,10 +259,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 12,
+        boxShadow: boxShadowOf({ y: 4, blur: 12, color: '#0F172A', opacity: 0.06 }),
         elevation: 2,
       },
     }),

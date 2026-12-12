@@ -1,6 +1,6 @@
 ﻿
 import { useEffect, useMemo, useState } from 'react';
-import { useMonthCalendar } from '@/app/habit/hooks/useMonthCalendar';
+import { useMonthCalendar } from '@/features/habit/hooks/useMonthCalendar';
 import { useHabitStore } from '@/store/useHabitStore';
 import { usePointsStore } from '@/store/usePointsStore';
 import { useChildStore } from '@/store/useChildStore';

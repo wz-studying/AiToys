@@ -15,16 +15,16 @@ import { useChildStore } from '@/store';
 import { Button, PageHeader } from '@/components/ui';
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
 import { SkeletonList } from '@/components/common/skeleton';
-import { commonStyles } from './styles';
-import { usePointsOverview } from './hooks/usePointsOverview';
-import { usePointsTrend } from './hooks/usePointsTrend';
-import { usePointsTransactions } from './hooks/usePointsTransactions';
-import { OverviewCard } from './components/overviewCard';
-import { TrendChart } from './components/trendChart';
-import { FilterBar } from './components/filterBar';
-import { RecordItem } from './components/recordItem';
+import { commonStyles } from '../../features/points/styles';
+import { usePointsOverview } from '../../features/points/hooks/usePointsOverview';
+import { usePointsTrend } from '../../features/points/hooks/usePointsTrend';
+import { usePointsTransactions } from '../../features/points/hooks/usePointsTransactions';
+import { OverviewCard } from '../../features/points/components/overviewCard';
+import { TrendChart } from '../../features/points/components/trendChart';
+import { FilterBar } from '../../features/points/components/filterBar';
+import { RecordItem } from '../../features/points/components/recordItem';
 import { PAGE_TITLE } from '@/constants/messages';
-import type { PointsRecord } from './api';
+import type { PointsRecord } from '../../features/points/api';
 
 // ===== 顶部小标题 =====
 function SectionHeader({ title }: { title: string }) {

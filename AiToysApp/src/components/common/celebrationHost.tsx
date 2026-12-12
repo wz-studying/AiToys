@@ -123,7 +123,7 @@ function ConfettiPiece({ index, startX, color }: ConfettiPieceProps) {
     },
   ];
 
-  return <Animated.View style={pieceStyle as any} pointerEvents="none" />;
+  return <Animated.View style={[pieceStyle as any, { pointerEvents: 'none' }]} />;
 }
 
 // ============== 习惯打卡庆祝内容 ==============
@@ -422,7 +422,7 @@ export function CelebrationHost() {
                 />
               )}
 
-              <View style={styles.confettiLayer} pointerEvents="none">
+              <View style={[styles.confettiLayer, { pointerEvents: 'none' }]}>
                 {confettiPieces}
               </View>
             </Animated.View>

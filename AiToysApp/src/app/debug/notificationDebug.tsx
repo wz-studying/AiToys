@@ -28,6 +28,7 @@ import {
 import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
 import { useSettingStore } from '@/store/useSettingStore';
 import { toast } from '@/store/useToastStore';
+import { boxShadowOf } from '@/styles/shadow';
 
 const BG_COLOR = '#FFEEF6';
 
@@ -325,10 +326,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
     elevation: 2,
   },
   logoEmoji: { fontSize: 56, marginBottom: spacing.xs },

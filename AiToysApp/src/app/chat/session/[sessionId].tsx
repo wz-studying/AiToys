@@ -22,11 +22,12 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
-import { detailStyles } from '../styles';
-import { useMessages } from '../hooks/useMessages';
-import { MessageList } from '../components/messageList';
-import { chatApi } from '../api';
-import { subscribeAudioStop } from '../hooks/useAudioPlayer';
+import { detailStyles } from '../../../features/chat/styles';
+import { useMessages } from '../../../features/chat/hooks/useMessages';
+import { MessageList } from '../../../features/chat/components/messageList';
+import { chatApi } from '../../../features/chat/api';
+import { subscribeAudioStop } from '../../../features/chat/hooks/useAudioPlayer';
+import { boxShadowOf } from '@/styles/shadow';
 
 export default function SessionDetailScreen() {
   const router = useRouter();
@@ -377,10 +378,7 @@ const renameStyles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.2,
-        shadowRadius: 16,
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: '#000', opacity: 0.2 }),
         elevation: 8,
       },
     }),

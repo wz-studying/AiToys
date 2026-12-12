@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store';
 import { toastSuccess, toastError } from '@/utils/toastUtils';
+import { boxShadowOf } from '@/styles/shadow';
 import {
   tokenApi,
   RECHARGE_PACKAGES,
@@ -378,10 +379,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
     marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
     elevation: 2,
   },
   balanceLabel: {

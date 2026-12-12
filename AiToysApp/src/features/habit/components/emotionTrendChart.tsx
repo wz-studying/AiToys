@@ -1,8 +1,9 @@
 ﻿
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
-import { EMOTION_META, type EmotionType } from '../components/emotionMeta';
+import { EMOTION_META, type EmotionType } from './emotionMeta';
 import { palette, spacing, radius } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 const EMOTION_SCORE: Record<EmotionType, number> = {
   happy: 5,
@@ -301,10 +302,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 8px rgba(0,0,0,0.06)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 6,
+        boxShadow: boxShadowOf({ y: 2, blur: 6, color: '#000', opacity: 0.06 }),
         elevation: 2,
       },
     }),

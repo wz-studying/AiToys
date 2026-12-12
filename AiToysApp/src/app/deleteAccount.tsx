@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { authApi } from '@/api/authApi';
 import { useAuthStore } from '@/store';
 import { toast } from '@/store/useToastStore';
+import { boxShadowOf } from '@/styles/shadow';
 
 type Step = 'confirm1' | 'confirm2' | 'confirm3' | 'done';
 
@@ -352,10 +353,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    boxShadow: boxShadowOf({ y: 4, blur: 12, color: '#000', opacity: 0.08 }),
     elevation: 4,
   },
   emoji: {

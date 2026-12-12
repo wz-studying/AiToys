@@ -13,6 +13,7 @@ import {
 import { useRouter } from 'expo-router';
 import { useBindingStore } from '@/store/useBindingStore';
 import { palette, spacing, fontSize, radius } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 export function BindingBanner() {
   const router = useRouter();
@@ -61,8 +62,8 @@ export function BindingBanner() {
 
   return (
     <Animated.View
-      pointerEvents={skippedBinding && !dismissedRef.current ? 'auto' : 'none'}
       style={[
+        { pointerEvents: skippedBinding && !dismissedRef.current ? 'auto' : 'none' },
         styles.container,
         {
           paddingTop: topInset + spacing.xxs,
@@ -112,10 +113,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.card,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
+    boxShadow: boxShadowOf({ y: 2, blur: 4, color: '#000', opacity: 0.12 }),
     elevation: 4,
   },
   icon: {

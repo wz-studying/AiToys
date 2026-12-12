@@ -93,8 +93,8 @@ export function SyncBanner() {
 
   return (
     <Animated.View
-      pointerEvents={visible ? 'auto' : 'none'}
       style={[
+        { pointerEvents: visible ? 'auto' : 'none' },
         styles.container,
         {
           backgroundColor: config.bg,

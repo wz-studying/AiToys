@@ -33,7 +33,8 @@ import { PageLoading } from '@/components/common/pageLoading';
 import { PAGE_TITLE, MSG } from '@/constants/messages';
 import { calculateAge } from '@/api/childApi';
 import { PageHeader } from '@/components/ui';
-import { EmotionTrendChart } from '@/app/habit/components/emotionTrendChart';
+import { EmotionTrendChart } from '@/features/habit/components/emotionTrendChart';
+import { boxShadowOf } from '@/styles/shadow';
 
 export default function WeeklyReportPage() {
   const router = useRouter();
@@ -745,10 +746,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
+        boxShadow: boxShadowOf({ y: 3, blur: 10, color: '#0F172A', opacity: 0.05 }),
         elevation: 2,
       },
     }),
@@ -805,10 +803,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -844,10 +839,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -971,10 +963,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(0, 122, 255, 0.3)' },
       default: {
-        shadowColor: '#007AFF',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#007AFF', opacity: 0.3 }),
         elevation: 3,
       },
     }),

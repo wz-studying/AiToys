@@ -3,6 +3,7 @@
  */
 
 import { StyleSheet, Platform } from 'react-native';
+import { boxShadowOf } from '@/styles/shadow';
 import {
   palette,
   radius,
@@ -61,10 +62,7 @@ export const commonStyles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 8px 24px rgba(255, 138, 101, 0.30)' },
       default: {
-        shadowColor: palette.brand,
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.30,
-        shadowRadius: 16,
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: palette.brand, opacity: 0.30 }),
         elevation: 8,
       },
     }),

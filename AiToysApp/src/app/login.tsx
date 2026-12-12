@@ -19,6 +19,7 @@ import { useAuthStore, alert } from '@/store';
 import { MSG, BTN, PAGE_TITLE, LOGIN_PAGE } from '@/constants/messages';
 import { Button, Card } from '@/components/ui';
 import { palette, spacing } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 const REMEMBER_KEY = 'login.rememberedAccount';
 
@@ -305,10 +306,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 6px 20px rgba(0,122,255,0.18)' },
       default: {
-        shadowColor: '#007AFF',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.2,
-        shadowRadius: 12,
+        boxShadow: boxShadowOf({ y: 6, blur: 12, color: '#007AFF', opacity: 0.2 }),
         elevation: 6,
       },
     }),

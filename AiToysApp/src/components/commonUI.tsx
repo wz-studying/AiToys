@@ -12,6 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { palette, radius, spacing } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 // 兼容旧字段名映射
 const colors = {
@@ -361,10 +362,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardBg,
     borderRadius: radius.small,
     padding: spacing.lg,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: colors.shadow, opacity: 0.06 }),
     elevation: 2,
   },
   skeletonHeader: {
@@ -408,10 +406,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.lg,
     borderRadius: radius.pill,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: colors.shadow, opacity: 0.06 }),
     elevation: 2,
   },
   emptyStateBtnText: {
@@ -448,10 +443,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.lg,
     borderRadius: radius.pill,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: colors.shadow, opacity: 0.06 }),
     elevation: 2,
   },
   networkErrorBtnText: {

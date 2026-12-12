@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useChildStore, useHabitStore, usePointsStore, alert } from '@/store';
-import { HabitCard } from '@/components/business';
+import { HabitCard } from './habitCard';
 import { useFloatingPoints } from '@/components/floatingScoreProvider';
 import { notifyHabitCompleted } from '@/services/notification/notifiers';
 import { isTaskDueToday } from '@/api/habitTypes';

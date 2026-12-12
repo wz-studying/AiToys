@@ -17,6 +17,7 @@ import { useChildStore } from '@/store';
 import { useFavoriteQuoteStore, type MarkedQuote } from '@/store/useFavoriteQuoteStore';
 import { toast } from '@/store/useToastStore';
 import { palette, spacing, radius } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 const BG = '#FFF8F0';
 
@@ -279,10 +280,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(255, 138, 101, 0.3)' },
       default: {
-        shadowColor: '#FF8A65',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#FF8A65', opacity: 0.3 }),
         elevation: 4,
       },
     }),
@@ -323,10 +321,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 16px rgba(255, 138, 101, 0.15)' },
       default: {
-        shadowColor: '#FF8A65',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#FF8A65', opacity: 0.15 }),
         elevation: 3,
       },
     }),
@@ -390,10 +385,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
         elevation: 1,
       },
     }),

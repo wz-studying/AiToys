@@ -15,6 +15,7 @@ import {
   Pressable,
 } from 'react-native';
 import { useDialogStore } from '@/store';
+import { boxShadowOf } from '@/styles/shadow';
 
 const { width: screenWidth } = Dimensions.get('window');
 const alertWidth = Math.min(screenWidth - 80, 300);
@@ -102,10 +103,7 @@ const styles = StyleSheet.create({
         boxShadow: '0 10px 40px rgba(0,0,0,0.25)',
       },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.25,
-        shadowRadius: 20,
+        boxShadow: boxShadowOf({ y: 10, blur: 20, color: '#000', opacity: 0.25 }),
       },
     }),
   },

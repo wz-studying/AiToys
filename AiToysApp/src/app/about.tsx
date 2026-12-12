@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { ExternalLink } from '@/components/externalLink';
 import { PageHeader } from '@/components/ui';
+import { boxShadowOf } from '@/styles/shadow';
 
 const BG_COLOR = '#F5F7FA';
 const CARD_COLOR = '#FFFFFF';
@@ -206,10 +207,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
-    shadowColor: palette.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
+    boxShadow: boxShadowOf({ y: 4, blur: 12, color: palette.primary, opacity: 0.15 }),
     elevation: 4,
   },
   logoEmoji: {
@@ -246,10 +244,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
+    boxShadow: boxShadowOf({ y: 1, blur: 4, color: '#000', opacity: 0.04 }),
     elevation: 1,
   },
 

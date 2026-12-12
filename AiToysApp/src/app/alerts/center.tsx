@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore, useAlertStore } from '@/store';
-import { useWeeklyReportStore } from '@/app/reports/weeklyStore/store';
+import { useWeeklyReportStore } from '@/features/reports/weeklyStore/store';
 import type { AlertListItem, AlertLevel } from '@/api/alertApi';
 import {
   getAlertTypeLabel,

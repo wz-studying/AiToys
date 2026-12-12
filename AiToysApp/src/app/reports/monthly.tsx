@@ -26,6 +26,7 @@ import {
   type MonthlyReport,
 } from '@/api/monthlyReportApi';
 import { EMOTION_KEY_MAP, type EmotionKey } from '@/api/weeklyStatsApi';
+import { boxShadowOf } from '@/styles/shadow';
 
 export default function MonthlyReportPage() {
   const router = useRouter();
@@ -554,10 +555,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -603,10 +601,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -627,10 +622,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
         elevation: 1,
       },
     }),

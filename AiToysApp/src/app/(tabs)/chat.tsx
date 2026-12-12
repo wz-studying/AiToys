@@ -12,10 +12,10 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useChildStore } from '@/store';
-import { useSessionList } from '@/app/chat/hooks/useSessionList';
+import { useSessionList } from '@/features/chat/hooks/useSessionList';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
-import { useEmotion } from '@/app/habit/hooks/useEmotion';
-import { EMOTION_META, type EmotionType } from '@/app/habit/components/emotionMeta';
+import { useEmotion } from '@/features/habit/hooks/useEmotion';
+import { EMOTION_META, type EmotionType } from '@/features/habit/components/emotionMeta';
 import { palette, spacing, radius, fontSize, fontWeight, shadow } from '@/styles/designTokens';
 import { useTheme } from '@/hooks/useTheme';
 

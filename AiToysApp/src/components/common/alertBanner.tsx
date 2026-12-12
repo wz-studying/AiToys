@@ -16,6 +16,7 @@ import {
   getAlertLevelColor,
 } from '@/api/alertApi';
 import type { AlertListItem, AlertLevel } from '@/api/alertApi';
+import { boxShadowOf } from '@/styles/shadow';
 
 export type AlertBannerVariant = 'full' | 'inline';
 
@@ -124,10 +125,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 4,
+        boxShadow: boxShadowOf({ y: 2, blur: 4, color: '#0F172A', opacity: 0.06 }),
         elevation: 2,
       },
     }),

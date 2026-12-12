@@ -12,6 +12,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
+import { boxShadowOf } from '@/styles/shadow';
 
 type PaddingSize = 'small' | 'medium' | 'large';
 
@@ -64,10 +65,7 @@ export function Card({
 
 const styles = StyleSheet.create({
   elevated: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.08 }),
     elevation: 3,
   },
 });

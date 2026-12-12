@@ -27,18 +27,19 @@ import {
 import { useChildStore, useDeviceStore, useHabitStore } from '@/store';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
 import { useActivityLogStore } from '@/store/useActivityLogStore';
-import { ProgressRing } from '@/app/habit/components/progressRing';
-import { useTodayCheckin } from '@/app/habit/hooks/useTodayCheckin';
-import { useEmotion } from '@/app/habit/hooks/useEmotion';
-import { EMOTION_META, type EmotionType } from '@/app/habit/components/emotionMeta';
-import { useSessionList } from '@/app/chat/hooks/useSessionList';
-import { useMessages } from '@/app/chat/hooks/useMessages';
+import { ProgressRing } from '@/features/habit/components/progressRing';
+import { useTodayCheckin } from '@/features/habit/hooks/useTodayCheckin';
+import { useEmotion } from '@/features/habit/hooks/useEmotion';
+import { EMOTION_META, type EmotionType } from '@/features/habit/components/emotionMeta';
+import { useSessionList } from '@/features/chat/hooks/useSessionList';
+import { useMessages } from '@/features/chat/hooks/useMessages';
 import { SkeletonList } from '@/components/common/skeleton';
-import { HabitOrbitMap } from '@/app/habit/components/habitOrbitMap';
+import { HabitOrbitMap } from '@/features/habit/components/habitOrbitMap';
 import { BatteryBanner } from '@/components/common/batteryBanner';
 import { toast } from '@/store/useToastStore';
 import { eventBus, HabitEvents } from '@/utils/eventBusUtils';
 import { getGreeting, getLifeDays, formatTimeSince, getDeviceCopy } from '@/utils/homeUtils';
+import { boxShadowOf } from '@/styles/shadow';
 
 
 function ProactiveHint({ childId }: { childId: number | null }) {
@@ -933,12 +934,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
     borderWidth: 2.5,
-    borderColor: '#fbbf24',      // 金色描边，与星球主题呼应
-    shadowColor: '#fbbf24',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.40,
-    shadowRadius: 12,
-  },
+    borderColor: '#fbbf24',      // 金色描边，与星球主题呼应,
+    boxShadow: boxShadowOf({ blur: 12, color: '#fbbf24', opacity: 0.40 }),
+ },
   avatarEmoji: {
     fontSize: 26,
   },
@@ -1267,10 +1265,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     borderWidth: 1.5,
     borderColor: 'rgba(251, 146, 60, 0.35)',   // 淡蓝 → 暖橙描边，与星球呼应
-    shadowColor: '#fbbf24',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.30,
-    shadowRadius: 14,
+    boxShadow: boxShadowOf({ blur: 14, color: '#fbbf24', opacity: 0.30 }),
     elevation: 8,
   },
   aiGreetingIcon: {

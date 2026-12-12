@@ -18,6 +18,7 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '@/hooks/useTheme';
 import { Card } from '@/components/common/card';
 import { useSettingStore } from '@/store/useSettingStore';
+import { boxShadowOf } from '@/styles/shadow';
 
 // 录音状态
 type RecordingPhase =
@@ -479,7 +480,7 @@ const darkStyles = StyleSheet.create({
   recordCard: { alignItems: 'center', paddingVertical: 20, backgroundColor: '#1E1E1E' },
   durationText: { fontSize: 36, fontWeight: '300', color: '#F1F1F1', marginVertical: 20, fontVariant: ['tabular-nums'] },
   pulseRing: { position: 'absolute', width: 100, height: 100, borderRadius: 50, backgroundColor: '#EF5350', opacity: 0.3 },
-  recordButton: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center', shadowColor: '#2563EB', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 6 },
+  recordButton: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center', boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#2563EB', opacity: 0.3 }), elevation: 6 },
   recordButtonActive: { backgroundColor: '#EF5350' },
   recordHint: { fontSize: 12, color: '#A1A1A1', marginTop: 12 },
   manageActions: { flexDirection: 'row', gap: 12, marginTop: 12, width: '100%' },
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
     width: 80, height: 80, borderRadius: 40, backgroundColor: theme.colors.primary,
     alignItems: 'center', justifyContent: 'center',
     ...Platform.select({
-      ios: { shadowColor: theme.colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 },
+      ios: { boxShadow: boxShadowOf({ y: 4, blur: 8, color: theme.colors.primary, opacity: 0.3 }) },
       android: { elevation: 6 },
     }),
   },

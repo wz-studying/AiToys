@@ -59,7 +59,7 @@ export function ProgressRing({
         );
       })}
       {children ? (
-        <View style={styles.content} pointerEvents="none">
+        <View style={[styles.content, { pointerEvents: 'none' }]}>
           {children}
         </View>
       ) : null}

@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { useAuthStore, alert } from '@/store';
 import { toastSuccess } from '@/utils/toastUtils';
 import { toastInfo } from '@/utils/toastUtils';
+import { boxShadowOf } from '@/styles/shadow';
 
 const BG_COLOR = '#FFEEF6';
 const CARD_COLOR = '#FFFFFF';
@@ -261,10 +262,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
     elevation: 2,
   },
 

@@ -5,6 +5,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import type { TaskListItem, CheckInStatus } from '@/api/habitTypes';
+import { boxShadowOf } from '@/styles/shadow';
 
 interface HabitCardProps {
   task: TaskListItem;
@@ -123,10 +124,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    boxShadow: boxShadowOf({ y: 1, blur: 4, color: '#000', opacity: 0.05 }),
     elevation: 2,
   },
   containerPaused: {

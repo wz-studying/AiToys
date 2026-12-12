@@ -12,12 +12,12 @@ import { useRouter } from 'expo-router';
 import { useChildStore, useHabitStore } from '@/store';
 import { CustomModal } from '@/components/common/modal';
 import { ProgressRing } from '@/components/common/progressRing';
-import { useMonthCalendar } from './hooks/useMonthCalendar';
+import { useMonthCalendar } from '../../features/habit/hooks/useMonthCalendar';
 import {
   MonthCalendarView,
   CalendarHeader,
-} from './components/monthCalendar';
-import { habitStyles } from './styles';
+} from '../../features/habit/components/monthCalendar';
+import { habitStyles } from '../../features/habit/styles';
 import { palette, spacing, radius, fontSize, fontWeight } from '@/styles/designTokens';
 import { HABIT } from '@/constants/messages';
 

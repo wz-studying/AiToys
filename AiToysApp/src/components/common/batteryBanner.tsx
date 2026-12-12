@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing, Platform } from 'react-native';
 import { useDeviceStore } from '@/store/useDeviceStore';
+import { boxShadowOf } from '@/styles/shadow';
 
 export function BatteryBanner() {
   const getPrimaryDevice = useDeviceStore((s) => s.getPrimaryDevice);
@@ -91,11 +92,8 @@ const styles = StyleSheet.create({
     gap: 4,
     minHeight: 26,
     // iOS 原生阴影：自然浮起感（不影响原生性能）
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
     // Android 投影
+    boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.08 }),
     elevation: 2,
   },
   icon: {

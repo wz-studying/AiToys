@@ -21,6 +21,7 @@ import {
   type DeviceDetail,
 } from '@/api/deviceApi';
 import { useAuthStore, useChildStore, alert } from '@/store';
+import { boxShadowOf } from '@/styles/shadow';
 
 type Tab = 'scan' | 'manual';
 
@@ -838,10 +839,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(0, 122, 255, 0.25)' },
       default: {
-        shadowColor: '#007AFF',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 6,
+        boxShadow: boxShadowOf({ y: 4, blur: 6, color: '#007AFF', opacity: 0.25 }),
         elevation: 3,
       },
     }),

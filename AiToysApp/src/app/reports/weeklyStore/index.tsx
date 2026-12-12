@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { PageHeader } from '@/components/ui';
-import { useWeeklyReportStore } from './store';
-import { useWeeklyReportData } from './hooks/useWeeklyReportData';
+import { useWeeklyReportStore } from '../../../features/reports/weeklyStore/store';
+import { useWeeklyReportData } from '../../../features/reports/weeklyStore/hooks/useWeeklyReportData';
 import { useChildStore } from '@/store';
 import {
   weekKeyOf,
@@ -23,10 +23,11 @@ import {
   prevWeekStartKey,
   WEEKDAY_LABELS,
   weekEndKeyOf,
-} from './utils/date';
-import type { WeeklyReport, WeekMedal, EmotionDist } from './types';
-import { EmotionTrendChart } from '@/app/habit/components/emotionTrendChart';
+} from '../../../features/reports/weeklyStore/utils/date';
+import type { WeeklyReport, WeekMedal, EmotionDist } from '../../../features/reports/weeklyStore/types';
+import { EmotionTrendChart } from '@/features/habit/components/emotionTrendChart';
 import { palette, spacing, radius, fontSize, fontWeight } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 const VERDICT_COLORS = {
   improve: { main: '#16A34A', bg: '#DCFCE7', sub: '#15803D' },
@@ -539,10 +540,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -599,10 +597,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -639,10 +634,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -688,10 +680,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
       default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
         elevation: 1,
       },
     }),

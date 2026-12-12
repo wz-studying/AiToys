@@ -1,1 +1,1 @@
-﻿export { default } from '@/app/reports/weeklyStore';
+export { default } from '@/app/reports/weeklyStore';

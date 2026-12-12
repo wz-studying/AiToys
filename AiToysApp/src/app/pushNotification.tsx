@@ -31,6 +31,7 @@ import {
 import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
 import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { boxShadowOf } from '@/styles/shadow';
 
 const BG_COLOR = '#FFEEF6';
 const CARD_COLOR = '#FFFFFF';
@@ -410,10 +411,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
     elevation: 2,
   },
   cardDisabled: { opacity: 0.6 },
@@ -485,10 +483,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: spacing.md,
     marginTop: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
     elevation: 2,
   },
   testCardTitle: {

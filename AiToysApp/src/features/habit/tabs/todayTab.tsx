@@ -35,10 +35,10 @@ import { ProgressRing } from '../components/progressRing';
 import { PressableScale } from '@/components/common/pressableScale';
 import { EMOTION_META, type EmotionType } from '../components/emotionMeta';
 // 积分相关 hook（从原 Points Tab 移入）
-import { usePointsOverview } from '@/app/points/hooks/usePointsOverview';
-import { usePointsTrend } from '@/app/points/hooks/usePointsTrend';
-import { TrendChart } from '@/app/points/components/trendChart';
-import { formatPoints } from '@/app/points/utils';
+import { usePointsOverview } from '@/features/points/hooks/usePointsOverview';
+import { usePointsTrend } from '@/features/points/hooks/usePointsTrend';
+import { TrendChart } from '@/features/points/components/trendChart';
+import { formatPoints } from '@/features/points/utils';
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 

@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
 import { PressableScale } from '@/components/common/pressableScale';
+import { boxShadowOf } from '@/styles/shadow';
 
 export default function BrandWelcome() {
   const router = useRouter();
@@ -154,10 +155,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 8px 24px rgba(255,133,162,0.25)' },
       default: {
-        shadowColor: palette.primary,
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.25,
-        shadowRadius: 16,
+        boxShadow: boxShadowOf({ y: 6, blur: 16, color: palette.primary, opacity: 0.25 }),
         elevation: 8,
       },
     }),
@@ -193,10 +191,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(15,23,42,0.08)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#0F172A', opacity: 0.08 }),
         elevation: 3,
       },
     }),
@@ -222,10 +217,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(255,133,162,0.35)' },
       default: {
-        shadowColor: palette.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: palette.primary, opacity: 0.35 }),
         elevation: 4,
       },
     }),
@@ -246,10 +238,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(7,193,96,0.3)' },
       default: {
-        shadowColor: '#07C160',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#07C160', opacity: 0.3 }),
         elevation: 4,
       },
     }),

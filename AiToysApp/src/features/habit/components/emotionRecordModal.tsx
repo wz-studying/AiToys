@@ -76,8 +76,7 @@ export const EmotionRecordModal = React.memo(function EmotionRecordModal({
       <Pressable style={habitStyles.modalBackdrop} onPress={onClose}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={{ width: '100%' }}
-          pointerEvents="box-none"
+          style={{  width: '100%' , pointerEvents: 'box-none' }}
         >
           <Pressable
             style={habitStyles.modalSheet}

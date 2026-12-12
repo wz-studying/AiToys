@@ -10,11 +10,11 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { PageHeader } from '@/components/ui';
 import { useChildStore } from '@/store';
-import { habitStyles } from './styles';
+import { habitStyles } from '../../features/habit/styles';
 import { HABIT } from '@/constants/messages';
-import { TodayTab } from './tabs/todayTab';
-import { CalendarTab } from './tabs/calendarTab';
-import { EmotionTab } from './tabs/emotionTab';
+import { TodayTab } from '../../features/habit/tabs/todayTab';
+import { CalendarTab } from '../../features/habit/tabs/calendarTab';
+import { EmotionTab } from '../../features/habit/tabs/emotionTab';
 import { palette } from '@/styles/designTokens';
 
 type TabKey = 'today' | 'calendar' | 'emotion';

@@ -17,6 +17,7 @@ import { useDeviceStore } from '@/store/useDeviceStore';
 import { useBindingStore } from '@/store/useBindingStore';
 import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { PressableScale } from '@/components/common/pressableScale';
+import { boxShadowOf } from '@/styles/shadow';
 
 export default function BindGuide() {
   const router = useRouter();
@@ -155,10 +156,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 8px 24px rgba(255,133,162,0.15)' },
       default: {
-        shadowColor: palette.primary,
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.15,
-        shadowRadius: 16,
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: palette.primary, opacity: 0.15 }),
         elevation: 6,
       },
     }),
@@ -211,10 +209,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 4px 12px rgba(255,133,162,0.35)' },
       default: {
-        shadowColor: palette.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
-        shadowRadius: 8,
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: palette.primary, opacity: 0.35 }),
         elevation: 4,
       },
     }),

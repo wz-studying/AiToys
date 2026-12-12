@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { useAuthStore, alert } from '@/store';
 import { MSG, BTN, PAGE_TITLE, REGISTER_PAGE } from '@/constants/messages';
 import { Button, Card, PageHeader } from '@/components/ui';
+import { boxShadowOf } from '@/styles/shadow';
 
 type FieldKey = 'username' | 'email' | 'password' | 'confirmPassword' | 'nickname' | 'phone';
 
@@ -572,10 +573,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 6px 16px rgba(255, 149, 0, 0.2)' },
       default: {
-        shadowColor: '#FF9500',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 10,
+        boxShadow: boxShadowOf({ y: 4, blur: 10, color: '#FF9500', opacity: 0.2 }),
         elevation: 4,
       },
     }),
@@ -599,10 +597,7 @@ const styles = StyleSheet.create({
     ...Platform.select({
       web: { boxShadow: '0 10px 30px rgba(15, 23, 42, 0.06)' },
       default: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.06,
-        shadowRadius: 20,
+        boxShadow: boxShadowOf({ y: 8, blur: 20, color: '#0F172A', opacity: 0.06 }),
         elevation: 3,
       },
     }),
