@@ -17,7 +17,7 @@ type ChildDailyStatsDOEntity struct {
 	OnlineDuration  int         `json:"onlineDuration" gorm:"column:online_duration;default:0"`
 	CreatedAt       time.Time   `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedAt       time.Time   `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
-	DeletedAt       *time.Time  `json:"deletedAt" gorm:"column:deleted_at;index"`
+	DeletedAt       *time.Time  `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (ChildDailyStatsDOEntity) TableName() string {

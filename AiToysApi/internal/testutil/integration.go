@@ -2,6 +2,7 @@
 package testutil
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
 	"net"
@@ -9,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -21,8 +23,16 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-// 集成测试用 PostgreSQL 的默认端口（避开开发库的 5432）。
-const integrationPort = 55432
+// integrationPort 集成测试用 PostgreSQL 端口，避开开发库的 5432。
+// 端口被残留实例占用时可换一个：set AITOYS_TEST_PG_PORT=55433
+func integrationPort() int {
+	if raw := os.Getenv("AITOYS_TEST_PG_PORT"); raw != "" {
+		if port, err := strconv.Atoi(raw); err == nil && port > 0 {
+			return port
+		}
+	}
+	return 55432
+}
 
 const (
 	integrationUser = "postgres"
@@ -65,7 +75,7 @@ func prepareIntegrationDB() (string, error) {
 	}
 
 	dsn := fmt.Sprintf("host=127.0.0.1 port=%d user=%s password=%s dbname=%s sslmode=disable connect_timeout=10",
-		integrationPort, integrationUser, integrationPass, integrationDB)
+		integrationPort(), integrationUser, integrationPass, integrationDB)
 
 	if err := loadSchema(dsn); err != nil {
 		return "", err
@@ -151,22 +161,28 @@ func ensureDataDir(binDir, dataDir string) error {
 
 // startPostgres 启动（或复用）临时实例。
 func startPostgres(binDir, dataDir string) error {
-	// 端口已被监听 —— 说明实例已在运行，直接复用
-	if portListening(integrationPort) {
-		return nil
+	port := integrationPort()
+
+	if portListening(port) {
+		if dbReachable(port) {
+			return nil
+		}
+		return fmt.Errorf(
+			"端口 %d 被残留进程占用但数据库不可连；请结束占用进程或设置 AITOYS_TEST_PG_PORT 换端口", port)
 	}
 
-	// 先尝试停掉可能残留的同目录实例
-	_ = exec.Command(filepath.Join(binDir, "pg_ctl"), "-D", dataDir, "stop").Run()
+	// 先尝试停掉可能残留的同目录实例（限时，避免挂起）
+	runWithTimeout(20*time.Second, filepath.Join(binDir, "pg_ctl"), "-D", dataDir, "stop")
 
 	logFile := filepath.Join(os.TempDir(), "aitoys-pg-integration.log")
-	cmd := exec.Command(filepath.Join(binDir, "pg_ctl"),
+	// pg_ctl 在共享内存冲突时可能挂起，必须限时
+	out, err := runWithTimeout(60*time.Second,
+		filepath.Join(binDir, "pg_ctl"),
 		"-D", dataDir,
 		"-l", logFile,
-		"-o", fmt.Sprintf("-p %d -c listen_addresses=127.0.0.1", integrationPort),
+		"-o", fmt.Sprintf("-p %d -c listen_addresses=127.0.0.1", port),
 		"start",
 	)
-	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("启动 PostgreSQL 失败: %w\n%s\n日志: %s", err, out, readLogTail(logFile))
 	}
@@ -174,12 +190,49 @@ func startPostgres(binDir, dataDir string) error {
 	// 等待端口就绪
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
-		if portListening(integrationPort) {
+		if portListening(port) {
 			return nil
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
 	return fmt.Errorf("PostgreSQL 启动超时，日志: %s", readLogTail(logFile))
+}
+
+func dbReachable(port int) bool {
+	dsn := fmt.Sprintf("host=127.0.0.1 port=%d user=%s password=%s dbname=postgres sslmode=disable connect_timeout=3",
+		port, integrationUser, integrationPass)
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return false
+	}
+	defer db.Close()
+	return db.Ping() == nil
+}
+
+// runWithTimeout 执行命令并限时，超时杀掉整个进程树。
+func runWithTimeout(timeout time.Duration, name string, args ...string) ([]byte, error) {
+	cmd := exec.Command(name, args...)
+	var buf bytes.Buffer
+	cmd.Stdout = &buf
+	cmd.Stderr = &buf
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+
+	select {
+	case err := <-done:
+		return buf.Bytes(), err
+	case <-time.After(timeout):
+		_ = cmd.Process.Kill()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+		}
+		return buf.Bytes(), fmt.Errorf("命令超时（%s）: %s", timeout, name)
+	}
 }
 
 // portListening 检查指定端口是否已被监听。
@@ -231,7 +284,7 @@ func loadSchema(dsn string) error {
 // adminDB 连接 postgres 维护库，用于建库/删库。
 func adminDB() (*sql.DB, error) {
 	adminDSN := fmt.Sprintf("host=127.0.0.1 port=%d user=%s password=%s dbname=postgres sslmode=disable connect_timeout=10",
-		integrationPort, integrationUser, integrationPass)
+		integrationPort(), integrationUser, integrationPass)
 	admin, err := sql.Open("pgx", adminDSN)
 	if err != nil {
 		return nil, fmt.Errorf("连接 postgres 库失败: %w", err)

@@ -84,7 +84,7 @@ type EmotionLogDOEntity struct {
 	CreatedAt          time.Time   `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedAt          time.Time   `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedBy          *int64      `json:"updatedBy" gorm:"column:updated_by"`
-	DeletedAt          *time.Time  `json:"deletedAt" gorm:"column:deleted_at;index"`
+	DeletedAt          *time.Time  `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (EmotionLogDOEntity) TableName() string {
@@ -107,7 +107,7 @@ type EmotionAnalysisDOEntity struct {
 	CreatedAt        time.Time  `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedAt        time.Time  `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedBy        *int64     `json:"updatedBy" gorm:"column:updated_by"`
-	DeletedAt        *time.Time `json:"deletedAt" gorm:"column:deleted_at;index"`
+	DeletedAt        *time.Time `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (EmotionAnalysisDOEntity) TableName() string {

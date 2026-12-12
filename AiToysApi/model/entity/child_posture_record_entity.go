@@ -72,7 +72,7 @@ type ChildPostureRecordDOEntity struct {
 	CreatedBy       *int64               `json:"createdBy" gorm:"column:created_by"`
 	UpdatedAt       time.Time            `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedBy       *int64               `json:"updatedBy" gorm:"column:updated_by"`
-	DeletedAt       *time.Time           `json:"deletedAt" gorm:"column:deleted_at;index"`
+	DeletedAt       *time.Time           `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (ChildPostureRecordDOEntity) TableName() string {

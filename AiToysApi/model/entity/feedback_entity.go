@@ -100,7 +100,7 @@ type FeedbackDOEntity struct {
 	Remark     *string        `json:"remark" gorm:"column:remark;type:text"`
 	CreatedAt  time.Time      `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedAt  time.Time      `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
-	DeletedAt  *time.Time     `json:"deletedAt" gorm:"column:deleted_at;index"`
+	DeletedAt  *time.Time     `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (FeedbackDOEntity) TableName() string {

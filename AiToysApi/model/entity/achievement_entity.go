@@ -73,7 +73,7 @@ type AchievementDOEntity struct {
 	CreatedAt       time.Time         `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedAt       time.Time         `json:"updatedAt" gorm:"column:updated_at;not null;default:CURRENT_TIMESTAMP"`
 	UpdatedBy       *int64            `json:"updatedBy" gorm:"column:updated_by"`
-	DeletedAt       *time.Time        `json:"deletedAt" gorm:"column:deleted_at;index"`
+	DeletedAt       *time.Time        `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (AchievementDOEntity) TableName() string {
@@ -91,7 +91,7 @@ type UserAchievementDOEntity struct {
 	ViewedAt       *time.Time `json:"viewedAt" gorm:"column:viewed_at"`
 	ExtData        JSONB      `json:"extData" gorm:"column:ext_data;type:jsonb"`
 	CreatedAt      time.Time  `json:"createdAt" gorm:"column:created_at;not null;default:CURRENT_TIMESTAMP"`
-	DeletedAt      *time.Time `json:"deletedAt" gorm:"column:deleted_at;index"`
+	DeletedAt      *time.Time `json:"deletedAt" gorm:"column:deleted_at"`
 }
 
 func (UserAchievementDOEntity) TableName() string {

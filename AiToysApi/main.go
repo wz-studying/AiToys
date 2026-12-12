@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"aitoys/aitoysapi/internal/jwt"
+	"aitoys/aitoysapi/jobs"
 	"aitoys/aitoysapi/manage/database/postgres"
 	"aitoys/aitoysapi/middleware"
 	"aitoys/aitoysapi/repository"
@@ -92,6 +93,11 @@ func rateLimitBurst() int {
 	return v
 }
 
+const (
+	statsAggregateInterval = time.Hour
+	retentionCleanInterval = time.Hour
+)
+
 // httpServerTimeouts HTTP 服务超时配置，防止慢连接耗尽资源。
 const (
 	httpReadTimeout     = 15 * time.Second
@@ -168,17 +174,27 @@ func main() {
 
 	tokenMgr := jwt.NewTokenManagerWithRefresh(secret, jwtTTL(), jwtRefreshTTL())
 
-	// 绑定吊销器（黑名单）：登出 / 刷新后旧令牌立即失效
+	jobCtx, stopJobs := context.WithCancel(context.Background())
+	defer stopJobs()
+
 	revoker := jwt.NewRevoker()
 	tokenMgr.SetRevoker(revoker)
 
 	go func() {
 		ticker := time.NewTicker(10 * time.Minute)
 		defer ticker.Stop()
-		for range ticker.C {
-			revoker.Cleanup()
+		for {
+			select {
+			case <-jobCtx.Done():
+				return
+			case <-ticker.C:
+				revoker.Cleanup()
+			}
 		}
 	}()
+
+	go jobs.NewDailyStatsAggregator(db, statsAggregateInterval).Run(jobCtx)
+	go jobs.NewDataRetentionCleaner(db, retentionCleanInterval).Run(jobCtx)
 
 	deps := &router.Dependencies{
 		User:        userSvc,

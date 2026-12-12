@@ -61,7 +61,6 @@ CREATE TABLE users (
 CREATE UNIQUE INDEX idx_users_username_unique ON users (username) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX idx_users_email_unique ON users (email) WHERE email IS NOT NULL AND email != '' AND deleted_at IS NULL;
 CREATE INDEX idx_users_status ON users (status);
-CREATE INDEX idx_users_deleted_at ON users (deleted_at);
 CREATE INDEX idx_users_last_login_at ON users (last_login_at);
 CREATE INDEX idx_users_login ON users (username, status) WHERE deleted_at IS NULL;
 
@@ -118,7 +117,6 @@ CREATE INDEX idx_child_user_id ON child_info (user_id);
 CREATE INDEX idx_child_user_status ON child_info (user_id, status);
 CREATE INDEX idx_child_user_status_active ON child_info (user_id, status, deleted_at);
 CREATE INDEX idx_child_status ON child_info (status);
-CREATE INDEX idx_child_deleted_at ON child_info (deleted_at);
 
 COMMENT ON TABLE child_info IS '儿童信息表';
 COMMENT ON COLUMN child_info.id IS '主键ID';
@@ -190,7 +188,6 @@ CREATE INDEX idx_devices_user_status ON devices (user_id, status) WHERE deleted_
 CREATE INDEX idx_devices_user_online ON devices (user_id, is_online) WHERE deleted_at IS NULL;
 CREATE INDEX idx_devices_config_version ON devices (config_version) WHERE deleted_at IS NULL;
 CREATE INDEX idx_devices_status ON devices (status);
-CREATE INDEX idx_devices_deleted_at ON devices (deleted_at);
 
 COMMENT ON TABLE devices IS 'AI毛绒玩具硬件设备表';
 COMMENT ON COLUMN devices.id IS '主键ID';
@@ -250,7 +247,6 @@ CREATE TABLE chat_session (
 CREATE INDEX idx_session_device_child ON chat_session (device_id, child_id);
 CREATE INDEX idx_session_child_created ON chat_session (child_id, created_at);
 CREATE INDEX idx_session_created_at ON chat_session (created_at);
-CREATE INDEX idx_session_deleted_at ON chat_session (deleted_at);
 
 COMMENT ON TABLE chat_session IS 'AI对话会话表';
 COMMENT ON COLUMN chat_session.id IS '主键ID';
@@ -295,9 +291,7 @@ CREATE TABLE chat_message (
 );
 
 CREATE INDEX idx_message_session_time ON chat_message (session_id, created_at);
-CREATE INDEX idx_message_session_desc ON chat_message (session_id, created_at DESC);
 CREATE INDEX idx_message_role ON chat_message (role);
-CREATE INDEX idx_message_deleted_at ON chat_message (deleted_at);
 
 COMMENT ON TABLE chat_message IS '对话消息明细表';
 COMMENT ON COLUMN chat_message.id IS '主键ID';
@@ -348,7 +342,6 @@ CREATE TABLE habit_task (
 CREATE INDEX idx_habit_task_child ON habit_task (child_id, status);
 CREATE INDEX idx_habit_task_child_status_time ON habit_task (child_id, status, remind_time);
 CREATE INDEX idx_habit_task_status ON habit_task (status);
-CREATE INDEX idx_habit_task_deleted_at ON habit_task (deleted_at);
 CREATE INDEX idx_habit_task_repeat_days ON habit_task USING GIN (repeat_days);
 
 COMMENT ON TABLE habit_task IS '儿童自律打卡任务模板';
@@ -399,7 +392,6 @@ CREATE UNIQUE INDEX uk_habit_record_task_date ON habit_record (task_id, complete
 CREATE INDEX idx_habit_record_task_date ON habit_record (task_id, complete_date);
 CREATE INDEX idx_habit_record_finish ON habit_record (is_finish, complete_date);
 CREATE INDEX idx_habit_record_today ON habit_record (complete_date, is_finish) WHERE deleted_at IS NULL;
-CREATE INDEX idx_habit_record_deleted_at ON habit_record (deleted_at);
 
 COMMENT ON TABLE habit_record IS '每日打卡完成记录';
 COMMENT ON COLUMN habit_record.id IS '主键ID';
@@ -441,7 +433,6 @@ CREATE TABLE child_points (
     CONSTRAINT chk_child_points_used CHECK (used_points >= 0)
 );
 
-CREATE INDEX idx_child_points_deleted_at ON child_points (deleted_at);
 
 COMMENT ON TABLE child_points IS '儿童积分总账表';
 COMMENT ON COLUMN child_points.id IS '主键ID';
@@ -589,7 +580,6 @@ CREATE INDEX idx_posture_child_date_behavior ON child_posture_record (child_id, 
 CREATE INDEX idx_posture_behavior_type ON child_posture_record (behavior_type);
 CREATE INDEX idx_posture_status ON child_posture_record (status);
 CREATE INDEX idx_posture_start_time ON child_posture_record (start_time);
-CREATE INDEX idx_posture_deleted_at ON child_posture_record (deleted_at);
 
 COMMENT ON TABLE child_posture_record IS '儿童视觉不良姿态行为记录表';
 COMMENT ON COLUMN child_posture_record.id IS '主键ID';
@@ -641,7 +631,6 @@ CREATE TABLE device_config_version (
 
 CREATE UNIQUE INDEX idx_config_version_unique ON device_config_version (version, config_name) WHERE deleted_at IS NULL;
 CREATE INDEX idx_config_active ON device_config_version (is_active);
-CREATE INDEX idx_config_deleted_at ON device_config_version (deleted_at);
 
 COMMENT ON TABLE device_config_version IS '设备配置版本管理表，支持灰度发布';
 COMMENT ON COLUMN device_config_version.id IS '主键ID';
@@ -709,7 +698,6 @@ CREATE INDEX idx_alert_handled_status ON child_alert (is_handled, created_at);
 CREATE INDEX idx_alert_created_at ON child_alert (created_at);
 CREATE INDEX idx_alert_unread_unhandled ON child_alert (child_id, is_read, is_handled)
     WHERE deleted_at IS NULL AND NOT is_read AND NOT is_handled;
-CREATE INDEX idx_alert_deleted_at ON child_alert (deleted_at);
 
 COMMENT ON TABLE child_alert IS '儿童异常行为预警表';
 COMMENT ON COLUMN child_alert.id IS '主键ID';
@@ -773,7 +761,6 @@ CREATE TABLE data_retention_policy (
 CREATE UNIQUE INDEX idx_retention_policy_table_unique ON data_retention_policy (table_name) WHERE deleted_at IS NULL;
 CREATE INDEX idx_retention_policy_status ON data_retention_policy (status);
 CREATE INDEX idx_retention_policy_clean ON data_retention_policy (auto_clean_enabled, last_clean_at);
-CREATE INDEX idx_retention_policy_deleted_at ON data_retention_policy (deleted_at);
 
 COMMENT ON TABLE data_retention_policy IS '数据清理策略表';
 COMMENT ON COLUMN data_retention_policy.id IS '主键ID';

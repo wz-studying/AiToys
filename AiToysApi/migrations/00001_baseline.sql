@@ -23,7 +23,6 @@ CREATE TABLE IF NOT EXISTS "users" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_users_deleted_at" ON "users" ("deleted_at");
 
 -- child_info
 CREATE TABLE IF NOT EXISTS "child_info" (
@@ -45,7 +44,6 @@ CREATE TABLE IF NOT EXISTS "child_info" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_child_info_deleted_at" ON "child_info" ("deleted_at");
 
 -- devices
 CREATE TABLE IF NOT EXISTS "devices" (
@@ -81,7 +79,6 @@ CREATE TABLE IF NOT EXISTS "devices" (
     "deleted_at" timestamptz
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "idx_devices_sn_unique" ON "devices" ("device_sn");
-CREATE INDEX IF NOT EXISTS "idx_devices_deleted_at" ON "devices" ("deleted_at");
 
 -- chat_session
 CREATE TABLE IF NOT EXISTS "chat_session" (
@@ -99,7 +96,6 @@ CREATE TABLE IF NOT EXISTS "chat_session" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_chat_session_deleted_at" ON "chat_session" ("deleted_at");
 
 -- chat_message
 CREATE TABLE IF NOT EXISTS "chat_message" (
@@ -116,7 +112,6 @@ CREATE TABLE IF NOT EXISTS "chat_message" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_chat_message_deleted_at" ON "chat_message" ("deleted_at");
 
 -- habit_task
 CREATE TABLE IF NOT EXISTS "habit_task" (
@@ -141,7 +136,6 @@ CREATE TABLE IF NOT EXISTS "habit_task" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_habit_task_deleted_at" ON "habit_task" ("deleted_at");
 
 -- habit_record
 CREATE TABLE IF NOT EXISTS "habit_record" (
@@ -161,7 +155,6 @@ CREATE TABLE IF NOT EXISTS "habit_record" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_habit_record_deleted_at" ON "habit_record" ("deleted_at");
 
 -- child_points
 CREATE TABLE IF NOT EXISTS "child_points" (
@@ -177,7 +170,6 @@ CREATE TABLE IF NOT EXISTS "child_points" (
     "deleted_at" timestamptz
 );
 CREATE UNIQUE INDEX IF NOT EXISTS "uk_child_points_child_id" ON "child_points" ("child_id");
-CREATE INDEX IF NOT EXISTS "idx_child_points_deleted_at" ON "child_points" ("deleted_at");
 
 -- points_transaction
 CREATE TABLE IF NOT EXISTS "points_transaction" (
@@ -194,7 +186,6 @@ CREATE TABLE IF NOT EXISTS "points_transaction" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_points_transaction_deleted_at" ON "points_transaction" ("deleted_at");
 
 -- device_bind_history
 CREATE TABLE IF NOT EXISTS "device_bind_history" (
@@ -213,7 +204,6 @@ CREATE TABLE IF NOT EXISTS "device_bind_history" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_device_bind_history_deleted_at" ON "device_bind_history" ("deleted_at");
 
 -- child_posture_record
 CREATE TABLE IF NOT EXISTS "child_posture_record" (
@@ -235,7 +225,6 @@ CREATE TABLE IF NOT EXISTS "child_posture_record" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_child_posture_record_deleted_at" ON "child_posture_record" ("deleted_at");
 
 -- device_config_version
 CREATE TABLE IF NOT EXISTS "device_config_version" (
@@ -254,7 +243,6 @@ CREATE TABLE IF NOT EXISTS "device_config_version" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_device_config_version_deleted_at" ON "device_config_version" ("deleted_at");
 
 -- child_alert
 CREATE TABLE IF NOT EXISTS "child_alert" (
@@ -279,7 +267,6 @@ CREATE TABLE IF NOT EXISTS "child_alert" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_child_alert_deleted_at" ON "child_alert" ("deleted_at");
 
 -- data_retention_policy
 CREATE TABLE IF NOT EXISTS "data_retention_policy" (
@@ -303,7 +290,6 @@ CREATE TABLE IF NOT EXISTS "data_retention_policy" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_data_retention_policy_deleted_at" ON "data_retention_policy" ("deleted_at");
 
 -- child_daily_stats
 CREATE TABLE IF NOT EXISTS "child_daily_stats" (
@@ -322,7 +308,9 @@ CREATE TABLE IF NOT EXISTS "child_daily_stats" (
     "updated_at" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_child_daily_stats_deleted_at" ON "child_daily_stats" ("deleted_at");
+-- 汇总函数按 (child_id, stat_date) 幂等更新，需要唯一索引支撑
+CREATE UNIQUE INDEX IF NOT EXISTS "uk_child_daily_stats_child_date" ON "child_daily_stats" ("child_id", "stat_date");
+CREATE INDEX IF NOT EXISTS "idx_child_daily_stats_date" ON "child_daily_stats" ("stat_date") WHERE "deleted_at" IS NULL;
 
 -- achievement
 CREATE TABLE IF NOT EXISTS "achievement" (
@@ -342,7 +330,6 @@ CREATE TABLE IF NOT EXISTS "achievement" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_achievement_deleted_at" ON "achievement" ("deleted_at");
 
 -- user_achievement
 CREATE TABLE IF NOT EXISTS "user_achievement" (
@@ -357,7 +344,6 @@ CREATE TABLE IF NOT EXISTS "user_achievement" (
     "created_at" timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_user_achievement_deleted_at" ON "user_achievement" ("deleted_at");
 
 -- agreements
 CREATE TABLE IF NOT EXISTS "agreements" (
@@ -395,7 +381,6 @@ CREATE TABLE IF NOT EXISTS "emotion_log" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_emotion_log_deleted_at" ON "emotion_log" ("deleted_at");
 
 -- emotion_analysis
 CREATE TABLE IF NOT EXISTS "emotion_analysis" (
@@ -415,7 +400,6 @@ CREATE TABLE IF NOT EXISTS "emotion_analysis" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_emotion_analysis_deleted_at" ON "emotion_analysis" ("deleted_at");
 
 -- feedback
 CREATE TABLE IF NOT EXISTS "feedback" (
@@ -436,7 +420,6 @@ CREATE TABLE IF NOT EXISTS "feedback" (
     "deleted_at" timestamptz
 );
 CREATE INDEX IF NOT EXISTS "idx_feedback_user_id" ON "feedback" ("user_id");
-CREATE INDEX IF NOT EXISTS "idx_feedback_deleted_at" ON "feedback" ("deleted_at");
 
 -- encouragement_phrase
 CREATE TABLE IF NOT EXISTS "encouragement_phrase" (
@@ -454,7 +437,7 @@ CREATE TABLE IF NOT EXISTS "encouragement_phrase" (
     "updated_by" bigint,
     "deleted_at" timestamptz
 );
-CREATE INDEX IF NOT EXISTS "idx_encouragement_phrase_deleted_at" ON "encouragement_phrase" ("deleted_at");
+
 
 
 -- +goose Down
