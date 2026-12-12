@@ -243,13 +243,27 @@ func (c *ConfigManager) getPostgresEnvPath() string {
 // GetDSN 获取数据库连接字符串
 func (c *ConfigManager) GetDSN() string {
 	c.mu.RLock()
+	dbName := ""
+	if c.DBConfig != nil {
+		dbName = c.DBConfig.DBName
+	}
+	c.mu.RUnlock()
+
+	if dbName == "" {
+		return ""
+	}
+	return c.GetDSNWithDB(dbName)
+}
+
+func (c *ConfigManager) GetDSNWithDB(dbName string) string {
+	c.mu.RLock()
 	defer c.mu.RUnlock()
 
 	return fmt.Sprintf(
 		"host=%s port=%d dbname=%s user=%s password=%s sslmode=disable",
 		c.DBConfig.Host,
 		c.DBConfig.Port,
-		c.DBConfig.DBName,
+		dbName,
 		c.DBConfig.User,
 		c.DBConfig.Password,
 	)
@@ -263,9 +277,7 @@ func (c *ConfigManager) PoolConfig() (poolSize, maxOverflow int) {
 		return 0, 0
 	}
 	return c.DBConfig.PoolSize, c.DBConfig.MaxOverflow
-}
-
-// IsProduction 判断当前是否生产环境（按配置 app.env）。
+} // IsProduction 判断当前是否生产环境（按配置 app.env）。
 func (c *ConfigManager) IsProduction() bool {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

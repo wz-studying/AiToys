@@ -309,7 +309,6 @@ export const habitApi = {
     const list: TaskListItem[] = Array.isArray(taskList)
       ? taskList
       : (taskList as any)?.list || [];
-    // 打卡状态只在当天可信，历史日无记录按未完成展示
     const records = await Promise.all(
       list.map((t) =>
         apiClient

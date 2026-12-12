@@ -171,7 +171,6 @@ func startPostgres(binDir, dataDir string) error {
 			"端口 %d 被残留进程占用但数据库不可连；请结束占用进程或设置 AITOYS_TEST_PG_PORT 换端口", port)
 	}
 
-	// 先尝试停掉可能残留的同目录实例（限时，避免挂起）
 	runWithTimeout(20*time.Second, filepath.Join(binDir, "pg_ctl"), "-D", dataDir, "stop")
 
 	logFile := filepath.Join(os.TempDir(), "aitoys-pg-integration.log")

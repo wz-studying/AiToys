@@ -422,7 +422,6 @@ export class SyncClient {
 
   private async pollOnce() {
     try {
-      // 优先走长轮询拉取服务端事件，事件通道不可用时再拉设备状态
       const pulled = await this.pollEvents();
       if (pulled) return;
 
