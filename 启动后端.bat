@@ -34,6 +34,15 @@ if not exist "config\%APP_ENV%.yml" (
 rem Stop any previous instance so the new build can bind the port
 taskkill /F /IM aitoysapi.exe >nul 2>nul
 
+rem Format
+echo [格式化] go fmt ./...
+go fmt ./...
+if errorlevel 1 (
+    echo [错误] 格式化失败
+    pause
+    exit /b 1
+)
+
 rem Package: build the backend executable into the project directory
 set "BIN=%~dp0AiToysApi\aitoysapi.exe"
 echo [打包] 正在构建后端...

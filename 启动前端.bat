@@ -31,6 +31,28 @@ for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8081" ^| findstr "LISTENING
     taskkill /F /PID %%p >nul 2>nul
 )
 
+rem Format（项目未配置格式化器时跳过）
+if exist "node_modules\.bin\prettier.cmd" (
+    echo [格式化] prettier --write
+    call pnpm exec prettier --write "src/**/*.{ts,tsx,js,jsx,json}"
+    if errorlevel 1 (
+        echo [错误] 格式化失败
+        pause
+        exit /b 1
+    )
+) else (
+    echo [格式化] 跳过：未安装 prettier
+)
+
+rem Type check（编译前检查）
+echo [检查] tsc --noEmit
+call pnpm exec tsc --noEmit
+if errorlevel 1 (
+    echo [错误] 类型检查失败
+    pause
+    exit /b 1
+)
+
 echo [启动] 前端开发服务器：http://localhost:8081
 pnpm start
 pause
