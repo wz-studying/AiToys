@@ -13,12 +13,12 @@ import (
 
 // ConfigManager 配置管理器（单例）
 type ConfigManager struct {
-	mu          sync.RWMutex
-	configPath  string
-	AppConfig   *AppConfig
-	DBConfig    *DBConfig
-	RedisConfig *RedisConfig
-	JWTConfig   *JWTConfig
+	mu           sync.RWMutex
+	configPath   string
+	AppConfig    *AppConfig
+	DBConfig     *DBConfig
+	RedisConfig  *RedisConfig
+	JWTConfig    *JWTConfig
 	ServerConfig *ServerConfig
 	LimitsConfig *LimitsConfig
 }
