@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"time"
 
 	"aitoys/aitoysapi/internal/cache"
+	"aitoys/aitoysapi/manage/cache/redis"
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
 	"aitoys/aitoysapi/service"
@@ -19,7 +21,11 @@ const (
 	weeklyStatsCacheMax = 10000
 )
 
+// 进程内缓存仅在 Redis 不可用时兜底
 var weeklyStatsCache = cache.NewTTL(weeklyStatsCacheMax)
+
+// 统计缓存的读超时
+const weeklyStatsRedisTimeout = 500 * time.Millisecond
 
 // WeeklyStatsHandler 周报统计HTTP处理器
 type WeeklyStatsHandler struct {
@@ -87,7 +93,7 @@ func (h *WeeklyStatsHandler) GetWeeklyStats(c *gin.Context) {
 	}
 
 	cacheKey := fmt.Sprintf("weekly:%d:%s", childID, weekStartStr)
-	if cached, ok := weeklyStatsCache.Get(cacheKey); ok {
+	if cached, ok := loadWeeklyStats(c.Request.Context(), cacheKey); ok {
 		Success(c, cached)
 		return
 	}
@@ -169,8 +175,38 @@ func (h *WeeklyStatsHandler) GetWeeklyStats(c *gin.Context) {
 		EmotionDistribution: emotionDist,
 	}
 
-	weeklyStatsCache.Set(cacheKey, resp, weeklyStatsTTL)
+	storeWeeklyStats(c.Request.Context(), cacheKey, resp)
 	Success(c, resp)
+}
+
+// loadWeeklyStats 优先读 Redis，不可用时退回进程内缓存。
+func loadWeeklyStats(ctx context.Context, key string) (WeeklyStatsResp, bool) {
+	if client, err := redis.GetManager().Client(); err == nil {
+		rctx, cancel := context.WithTimeout(ctx, weeklyStatsRedisTimeout)
+		defer cancel()
+		var resp WeeklyStatsResp
+		if err := client.Get(rctx, key).Scan(&resp); err == nil {
+			return resp, true
+		}
+	}
+	if cached, ok := weeklyStatsCache.Get(key); ok {
+		if resp, ok := cached.(WeeklyStatsResp); ok {
+			return resp, true
+		}
+	}
+	return WeeklyStatsResp{}, false
+}
+
+// storeWeeklyStats 写 Redis，不可用时退回进程内缓存。
+func storeWeeklyStats(ctx context.Context, key string, resp WeeklyStatsResp) {
+	if client, err := redis.GetManager().Client(); err == nil {
+		rctx, cancel := context.WithTimeout(ctx, weeklyStatsRedisTimeout)
+		defer cancel()
+		if err := client.Set(rctx, key, resp, weeklyStatsTTL).Err(); err == nil {
+			return
+		}
+	}
+	weeklyStatsCache.Set(key, resp, weeklyStatsTTL)
 }
 
 // filterTasksForDay 过滤指定日期应完成的任务数

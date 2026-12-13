@@ -1,6 +1,7 @@
 package hub
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"sync"
@@ -38,6 +39,8 @@ type Hub struct {
 	sessions map[int64]*wsSession // userId → session
 	// polls 长轮询事件日志：WS 不可用时客户端按 last 序号拉取。
 	polls map[int64]*pollState
+	// bus 跨实例事件总线；为 nil 时退化为单实例内存模式。
+	bus *RedisBus
 }
 
 // storedEvent 长轮询事件条目。
@@ -146,6 +149,7 @@ func (h *Hub) Broadcast(userID int64, eventType EventType, payload map[string]in
 		h.mu.RUnlock()
 		// 用户不在线，仍写入轮询日志供降级客户端拉取
 		h.recordPollEvent(userID, eventType, payload)
+		h.publishCrossInstance(userID, eventType, payload)
 		return
 	}
 
@@ -159,6 +163,50 @@ func (h *Hub) Broadcast(userID int64, eventType EventType, payload map[string]in
 	h.mu.RUnlock()
 
 	h.recordPollEvent(userID, eventType, payload)
+	h.publishCrossInstance(userID, eventType, payload)
+}
+
+// SetBus 注入跨实例事件总线，nil 表示单实例。
+func (h *Hub) SetBus(bus *RedisBus) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.bus = bus
+}
+
+// GetBus 返回跨实例事件总线，可能为 nil。
+func (h *Hub) GetBus() *RedisBus {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.bus
+}
+
+// publishCrossInstance 将事件转发到其他实例，失败只记录日志。
+func (h *Hub) publishCrossInstance(userID int64, eventType EventType, payload map[string]interface{}) {
+	bus := h.GetBus()
+	if bus == nil {
+		return
+	}
+	if err := bus.Publish(userID, eventType, payload); err != nil {
+		log.Printf("[hub] publish cross-instance failed: %v", err)
+	}
+}
+
+func (h *Hub) DeliverLocal(userID int64, eventType EventType, payload map[string]interface{}) {
+	event := wsEvent{Type: eventType, Payload: payload}
+	raw, err := json.Marshal(event)
+	if err != nil {
+		return
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	sess, ok := h.sessions[userID]
+	if !ok {
+		return
+	}
+	select {
+	case sess.send <- raw:
+	default:
+	}
 }
 
 // recordPollEvent 追加事件到轮询日志并唤醒等待者。
@@ -188,6 +236,15 @@ func (h *Hub) recordPollEvent(userID int64, eventType EventType, payload map[str
 // PollEvents 返回 last 之后的事件；无事件时等待至多 wait 或新事件到达。
 // 返回事件列表与当前最新序号。
 func (h *Hub) PollEvents(userID, last int64, wait time.Duration) ([]storedEvent, int64) {
+	// 多实例部署时从共享日志拉取，保证跨实例一致
+	if bus := h.GetBus(); bus != nil {
+		events, seq, err := bus.Poll(context.Background(), userID, last, wait)
+		if err == nil {
+			return events, seq
+		}
+		log.Printf("[hub] redis poll failed, fallback to memory: %v", err)
+	}
+
 	h.mu.Lock()
 	state, ok := h.polls[userID]
 	if !ok {

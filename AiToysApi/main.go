@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"aitoys/aitoysapi/hub"
 	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/jobs"
 	"aitoys/aitoysapi/manage/cache/redis"
@@ -121,11 +122,26 @@ func main() {
 	}
 	r := gin.Default()
 
+	// Redis 是必需依赖：连接失败（重试 3 次）即终止启动
+	redisMgr := redis.GetManager()
+	redisCfg := config.GetConfigManager().RedisConfig
+	redisMgr.SetConfig(redis.Config{
+		Addr:     redisCfg.Addr(),
+		Password: redisCfg.Password,
+		DB:       redisCfg.DB,
+		PoolSize: redisCfg.PoolSize,
+	})
+	if err := redisMgr.Init(); err != nil {
+		log.Fatalf("Redis 初始化失败: %v", err)
+	}
+	defer redisMgr.Close()
+	redisClient := redisMgr.MustClient()
+
 	// 中间件：请求 ID、panic 恢复、跨域、限流、操作人身份
 	r.Use(middleware.RequestID())
 	r.Use(middleware.Recovery())
 	r.Use(middleware.CORS())
-	r.Use(middleware.NewRateLimiter(rateLimitRPS(), rateLimitBurst()).Middleware())
+	r.Use(middleware.NewRedisRateLimiter(redisClient, rateLimitRPS(), rateLimitBurst()).Middleware())
 
 	// 初始化数据库
 	pgMgr := postgres.GetPostgresManager()
@@ -147,20 +163,6 @@ func main() {
 	}
 
 	db := pgMgr.GetDB()
-
-	// Redis 是必需依赖：连接失败（重试 3 次）即终止启动
-	redisMgr := redis.GetManager()
-	redisCfg := config.GetConfigManager().RedisConfig
-	redisMgr.SetConfig(redis.Config{
-		Addr:     redisCfg.Addr(),
-		Password: redisCfg.Password,
-		DB:       redisCfg.DB,
-		PoolSize: redisCfg.PoolSize,
-	})
-	if err := redisMgr.Init(); err != nil {
-		log.Fatalf("Redis 初始化失败: %v", err)
-	}
-	defer redisMgr.Close()
 
 	// 初始化所有仓储
 	userRepo := repository.NewUserRepository(db)
@@ -204,9 +206,14 @@ func main() {
 	jobCtx, stopJobs := context.WithCancel(context.Background())
 	defer stopJobs()
 
-	revokerRepo := repository.NewTokenRevocationRepository(db)
-	revoker := jwt.NewSharedRevoker(revokerRepo)
+	revoker := jwt.NewSharedRevoker(jwt.NewRedisRevokeStore(redisClient))
 	tokenMgr.SetRevoker(revoker)
+
+	hubBus := hub.NewRedisBus(redisClient)
+	hub.GetHub().SetBus(hubBus)
+	go hubBus.Subscribe(jobCtx, func(userID int64, eventType hub.EventType, payload map[string]interface{}) {
+		hub.GetHub().DeliverLocal(userID, eventType, payload)
+	})
 
 	go func() {
 		ticker := time.NewTicker(10 * time.Minute)
