@@ -19,16 +19,15 @@ import { PageHeader } from '@/components/common';
 import { boxShadowOf } from '@/styles/shadow';
 import { type SemanticColors } from '@/styles/semanticTokens';
 import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
+import {
+  COMPANY_NAME,
+  PRIVACY_URL,
+  SUPPORT_EMAIL,
+  SUPPORT_PHONE,
+  TERMS_URL,
+  WEBSITE_URL,
+} from '@/config/appConfig';
 
-// 协议地址（与 (tabs)/profile 中的 PRIVACY_URL/TERMS_URL 保持一致）
-const PRIVACY_URL = 'https://example.com/privacy';
-const TERMS_URL = 'https://example.com/terms';
-
-// 联系信息（生产环境替换为真实数据）
-const COMPANY_NAME = 'AiToys 智能陪伴团队';
-const SUPPORT_EMAIL = 'support@aitoys.example.com';
-const SUPPORT_PHONE = '400-888-1234';
-const WEBSITE_URL = 'https://www.aitoys.example.com';
 const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export default function AboutPage() {
@@ -52,7 +51,7 @@ export default function AboutPage() {
   }, []);
 
   const handleWebsite = useCallback(() => {
-    Linking.openURL(WEBSITE_URL).catch(() => {});
+    if (WEBSITE_URL) Linking.openURL(WEBSITE_URL).catch(() => {});
   }, []);
 
   return (
@@ -81,36 +80,29 @@ export default function AboutPage() {
         {/* ===== 团队 / 版权 ===== */}
         <View style={styles.card}>
           <InfoRow label="开发团队" value={COMPANY_NAME} />
-          <View style={styles.divider} />
-          <InfoRow
-            label="官方网站"
-            value="www.aitoys.example.com"
-            onPress={handleWebsite}
-          />
+          {WEBSITE_URL ? (
+            <>
+              <View style={styles.divider} />
+              <InfoRow label="官方网站" value={WEBSITE_URL} onPress={handleWebsite} />
+            </>
+          ) : null}
         </View>
 
         {/* ===== 联系方式 ===== */}
         <View style={styles.card}>
-          <ContactRow
-            icon="📧"
-            label="邮箱"
-            value={SUPPORT_EMAIL}
-            onPress={handleEmail}
-          />
-          <View style={styles.divider} />
-          <ContactRow
-            icon="📞"
-            label="客服电话"
-            value={SUPPORT_PHONE}
-            onPress={handlePhone}
-          />
-          <View style={styles.divider} />
-          <ContactRow
-            icon="🌐"
-            label="官网"
-            value="www.aitoys.example.com"
-            onPress={handleWebsite}
-          />
+          {SUPPORT_EMAIL ? (
+            <ContactRow icon="📧" label="邮箱" value={SUPPORT_EMAIL} onPress={handleEmail} />
+          ) : null}
+          {SUPPORT_EMAIL && SUPPORT_PHONE ? <View style={styles.divider} /> : null}
+          {SUPPORT_PHONE ? (
+            <ContactRow icon="📞" label="客服电话" value={SUPPORT_PHONE} onPress={handlePhone} />
+          ) : null}
+          {WEBSITE_URL ? (
+            <>
+              <View style={styles.divider} />
+              <ContactRow icon="🌐" label="官网" value={WEBSITE_URL} onPress={handleWebsite} />
+            </>
+          ) : null}
         </View>
 
         {/* ===== 公司简介 ===== */}
@@ -127,13 +119,17 @@ export default function AboutPage() {
 
         {/* ===== 协议入口 ===== */}
         <View style={styles.footerAgreement}>
-          <ExternalLink href={TERMS_URL as any} style={styles.footerLink}>
-            <Text style={styles.footerLinkText}>用户协议</Text>
-          </ExternalLink>
-          <View style={styles.footerDivider} />
-          <ExternalLink href={PRIVACY_URL as any} style={styles.footerLink}>
-            <Text style={styles.footerLinkText}>隐私协议</Text>
-          </ExternalLink>
+          {TERMS_URL ? (
+            <ExternalLink href={TERMS_URL as any} style={styles.footerLink}>
+              <Text style={styles.footerLinkText}>用户协议</Text>
+            </ExternalLink>
+          ) : null}
+          {TERMS_URL && PRIVACY_URL ? <View style={styles.footerDivider} /> : null}
+          {PRIVACY_URL ? (
+            <ExternalLink href={PRIVACY_URL as any} style={styles.footerLink}>
+              <Text style={styles.footerLinkText}>隐私协议</Text>
+            </ExternalLink>
+          ) : null}
         </View>
 
         {/* ===== 版权 ===== */}

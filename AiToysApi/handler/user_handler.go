@@ -278,10 +278,10 @@ func (h *UserHandler) ListUsers(c *gin.Context) {
 	}
 
 	if req.Limit <= 0 {
-		req.Limit = 20
+		req.Limit = defaultPageSize()
 	}
-	if req.Limit > 200 {
-		req.Limit = 200
+	if req.Limit > listMaxPageSize() {
+		req.Limit = listMaxPageSize()
 	}
 
 	resp, err := h.userSvc.ListUsers(c.Request.Context(), &req)

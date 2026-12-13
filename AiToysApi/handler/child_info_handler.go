@@ -247,10 +247,10 @@ func (h *ChildInfoHandler) ListChildren(c *gin.Context) {
 	}
 
 	if req.Limit <= 0 {
-		req.Limit = 20
+		req.Limit = defaultPageSize()
 	}
-	if req.Limit > 200 {
-		req.Limit = 200
+	if req.Limit > listMaxPageSize() {
+		req.Limit = listMaxPageSize()
 	}
 	// 列表只能查本人的儿童，忽略客户端传入的 userId
 	operatorID := GetOperatorID(c)

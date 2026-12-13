@@ -158,7 +158,7 @@ func (pm *PostgresManager) connect() error {
 	// 配置连接池：最大连接数 = pool_size + max_overflow
 	sqlDB.SetMaxIdleConns(poolSize)
 	sqlDB.SetMaxOpenConns(poolSize + maxOverflow)
-	sqlDB.SetConnMaxLifetime(time.Hour)
+	sqlDB.SetConnMaxLifetime(time.Duration(config.GetConfigManager().DBConfig.ConnMaxLifetimeSeconds) * time.Second)
 
 	pm.db = db
 	log.Println("数据库连接成功")

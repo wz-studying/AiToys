@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"aitoys/aitoysapi/manage/config"
 	"aitoys/aitoysapi/middleware"
 	"aitoys/aitoysapi/service"
 
@@ -49,11 +50,17 @@ func GetOperatorID(c *gin.Context) int64 {
 	return 0
 }
 
-// 分页默认值与上限，所有列表接口共用。
-const (
-	defaultPageSize = 20
-	maxPageSize     = 100
-)
+func defaultPageSize() int {
+	return config.GetConfigManager().LimitsConfig.DefaultPageSize
+}
+
+func maxPageSize() int {
+	return config.GetConfigManager().LimitsConfig.MaxPageSize
+}
+
+func listMaxPageSize() int {
+	return config.GetConfigManager().LimitsConfig.ListMaxPageSize
+}
 
 func parseLimit(c *gin.Context, def int) int {
 	limit := def
@@ -62,8 +69,8 @@ func parseLimit(c *gin.Context, def int) int {
 			limit = v
 		}
 	}
-	if limit > maxPageSize {
-		limit = maxPageSize
+	if max := maxPageSize(); limit > max {
+		limit = max
 	}
 	return limit
 }
@@ -80,7 +87,7 @@ func parseOffset(c *gin.Context) int {
 
 // parsePage 读取 page/pageSize 查询参数，返回规范化后的页码与页大小。
 func parsePage(c *gin.Context) (page, pageSize int) {
-	page, pageSize = 1, defaultPageSize
+	page, pageSize = 1, defaultPageSize()
 	if raw := c.Query("page"); raw != "" {
 		if v, err := strconv.Atoi(raw); err == nil && v > 0 {
 			page = v
@@ -91,8 +98,8 @@ func parsePage(c *gin.Context) (page, pageSize int) {
 			pageSize = v
 		}
 	}
-	if pageSize > maxPageSize {
-		pageSize = maxPageSize
+	if pageSize > maxPageSize() {
+		pageSize = maxPageSize()
 	}
 	return page, pageSize
 }

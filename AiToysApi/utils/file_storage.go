@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"aitoys/aitoysapi/manage/config"
 )
 
 // AllowedVoiceSampleExt 允许的语音样本文件扩展名（小写，不含点）
@@ -22,8 +24,10 @@ var AllowedVoiceSampleExt = map[string]string{
 	"flac": "audio/flac",
 }
 
-// VoiceSampleMaxBytes 单个语音样本最大字节数（10 MiB）
-const VoiceSampleMaxBytes int64 = 10 * 1024 * 1024
+// VoiceSampleMaxBytes 单个语音样本最大字节数，由配置提供。
+func VoiceSampleMaxBytes() int64 {
+	return config.GetConfigManager().LimitsConfig.VoiceSampleMaxBytes
+}
 
 // VoiceSampleStorageDir 语音样本存储根目录（相对可执行文件）
 const VoiceSampleStorageDir = "storage/voice-samples"
@@ -48,7 +52,7 @@ func SaveVoiceSample(fileReader io.Reader, originalFilename string, size int64) 
 	if size <= 0 {
 		return nil, errors.New("voice sample file is empty")
 	}
-	if size > VoiceSampleMaxBytes {
+	if size > VoiceSampleMaxBytes() {
 		return nil, ErrVoiceSampleTooLarge
 	}
 

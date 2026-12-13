@@ -3,10 +3,14 @@ package service
 import (
 	"fmt"
 	"strings"
+
+	"aitoys/aitoysapi/manage/config"
 )
 
-// 历史对话最多带多少轮给策略。
-const chatHistoryLimit = 10
+// 历史对话最多带多少轮给策略，由配置提供。
+func chatHistoryLimit() int {
+	return config.GetConfigManager().LimitsConfig.ChatHistoryLimit
+}
 
 // replyStrategy 生成一句 AI 回复。
 // 现在由规则实现，接入大模型时替换这个接口的实现即可。

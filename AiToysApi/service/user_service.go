@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"aitoys/aitoysapi/manage/config"
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
 
@@ -16,11 +17,14 @@ type UserService struct {
 	userRepo *repository.UserRepository
 }
 
-// 登录失败锁定策略。
-const (
-	maxLoginAttempts  = 5
-	loginLockDuration = 15 * time.Minute
-)
+// 登录失败锁定策略由 limits 配置提供。
+func maxLoginAttempts() int {
+	return config.GetConfigManager().LimitsConfig.MaxLoginAttempts
+}
+
+func loginLockDuration() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.LoginLockMinutes) * time.Minute
+}
 
 // NewUserService 创建用户Service实例
 func NewUserService(userRepo *repository.UserRepository) *UserService {
@@ -100,8 +104,8 @@ func (s *UserService) Login(ctx context.Context, username, password string) (*en
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
 		_ = s.userRepo.IncrementLoginAttempts(ctx, user.ID)
-		if user.LoginAttempts+1 >= maxLoginAttempts {
-			_ = s.userRepo.SetLockUntil(ctx, user.ID, time.Now().Add(loginLockDuration))
+		if user.LoginAttempts+1 >= maxLoginAttempts() {
+			_ = s.userRepo.SetLockUntil(ctx, user.ID, time.Now().Add(loginLockDuration()))
 		}
 		return nil, errors.New("用户名或密码错误")
 	}

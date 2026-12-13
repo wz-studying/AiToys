@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	"aitoys/aitoysapi/internal/cache"
 	"aitoys/aitoysapi/manage/cache/redis"
+	"aitoys/aitoysapi/manage/config"
 	"aitoys/aitoysapi/model/entity"
 	"aitoys/aitoysapi/repository"
 	"aitoys/aitoysapi/service"
@@ -15,17 +17,30 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 周报统计缓存，读多写少且允许短暂陈旧
-const (
-	weeklyStatsTTL      = 5 * time.Minute
-	weeklyStatsCacheMax = 10000
+func weeklyStatsTTL() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.WeeklyStatsTTLSeconds) * time.Second
+}
+
+func weeklyStatsCacheMax() int {
+	return config.GetConfigManager().LimitsConfig.WeeklyStatsCacheMax
+}
+
+var (
+	weeklyStatsCache     *cache.TTL
+	weeklyStatsCacheOnce sync.Once
 )
 
-// 进程内缓存仅在 Redis 不可用时兜底
-var weeklyStatsCache = cache.NewTTL(weeklyStatsCacheMax)
+func getWeeklyStatsCache() *cache.TTL {
+	weeklyStatsCacheOnce.Do(func() {
+		weeklyStatsCache = cache.NewTTL(weeklyStatsCacheMax())
+	})
+	return weeklyStatsCache
+}
 
 // 统计缓存的读超时
-const weeklyStatsRedisTimeout = 500 * time.Millisecond
+func weeklyStatsRedisTimeout() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.WeeklyStatsRedisTimeoutMs) * time.Millisecond
+}
 
 // WeeklyStatsHandler 周报统计HTTP处理器
 type WeeklyStatsHandler struct {
@@ -182,14 +197,14 @@ func (h *WeeklyStatsHandler) GetWeeklyStats(c *gin.Context) {
 // loadWeeklyStats 优先读 Redis，不可用时退回进程内缓存。
 func loadWeeklyStats(ctx context.Context, key string) (WeeklyStatsResp, bool) {
 	if client, err := redis.GetManager().Client(); err == nil {
-		rctx, cancel := context.WithTimeout(ctx, weeklyStatsRedisTimeout)
+		rctx, cancel := context.WithTimeout(ctx, weeklyStatsRedisTimeout())
 		defer cancel()
 		var resp WeeklyStatsResp
 		if err := client.Get(rctx, key).Scan(&resp); err == nil {
 			return resp, true
 		}
 	}
-	if cached, ok := weeklyStatsCache.Get(key); ok {
+	if cached, ok := getWeeklyStatsCache().Get(key); ok {
 		if resp, ok := cached.(WeeklyStatsResp); ok {
 			return resp, true
 		}
@@ -200,13 +215,13 @@ func loadWeeklyStats(ctx context.Context, key string) (WeeklyStatsResp, bool) {
 // storeWeeklyStats 写 Redis，不可用时退回进程内缓存。
 func storeWeeklyStats(ctx context.Context, key string, resp WeeklyStatsResp) {
 	if client, err := redis.GetManager().Client(); err == nil {
-		rctx, cancel := context.WithTimeout(ctx, weeklyStatsRedisTimeout)
+		rctx, cancel := context.WithTimeout(ctx, weeklyStatsRedisTimeout())
 		defer cancel()
-		if err := client.Set(rctx, key, resp, weeklyStatsTTL).Err(); err == nil {
+		if err := client.Set(rctx, key, resp, weeklyStatsTTL()).Err(); err == nil {
 			return
 		}
 	}
-	weeklyStatsCache.Set(key, resp, weeklyStatsTTL)
+	getWeeklyStatsCache().Set(key, resp, weeklyStatsTTL())
 }
 
 // filterTasksForDay 过滤指定日期应完成的任务数

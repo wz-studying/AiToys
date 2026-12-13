@@ -102,7 +102,7 @@ func (s *ChatAIService) buildContext(ctx context.Context, childID, sessionID int
 		}
 	}
 
-	history, err := s.messageRepo.GetRecentMessages(ctx, sessionID, chatHistoryLimit)
+	history, err := s.messageRepo.GetRecentMessages(ctx, sessionID, chatHistoryLimit())
 	if err == nil {
 		for _, m := range history {
 			aiCtx.History = append(aiCtx.History, HistoryTurn{Role: string(m.Role), Content: m.Content})

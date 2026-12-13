@@ -1,6 +1,5 @@
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
-const API_TIMEOUT = 30000; // 30秒超时
+import { API_BASE_URL, API_TIMEOUT } from '@/config/appConfig';
 
 // 请求配置接口
 interface RequestConfig {

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"aitoys/aitoysapi/manage/config"
+
 	"github.com/redis/go-redis/v9"
 )
 
@@ -18,9 +20,16 @@ const (
 	pollKeyPrefix = "ws:poll:"
 	// pollSeqKeyPrefix 每用户序号计数器。
 	pollSeqKeyPrefix = "ws:pollseq:"
-	// pollTTL 轮询日志保留时长，与离线拉取窗口一致。
-	pollTTL = time.Hour
 )
+
+func pollTTL() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.PollTTLSeconds) * time.Second
+}
+
+// pollRetry 长轮询空转间隔，由配置提供。
+func pollRetry() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.PollRetryMs) * time.Millisecond
+}
 
 // crossInstanceEvent 跨实例事件报文。
 type crossInstanceEvent struct {
@@ -82,7 +91,7 @@ func (b *RedisBus) appendPollEvent(ctx context.Context, userID int64, eventType 
 	if err != nil {
 		return err
 	}
-	b.client.Expire(ctx, seqKey, pollTTL)
+	b.client.Expire(ctx, seqKey, pollTTL())
 
 	entry, err := json.Marshal(storedEvent{Seq: seq, Type: eventType, Payload: payload})
 	if err != nil {
@@ -91,8 +100,8 @@ func (b *RedisBus) appendPollEvent(ctx context.Context, userID int64, eventType 
 	pollKey := pollKeyPrefix + strconv.FormatInt(userID, 10)
 	pipe := b.client.TxPipeline()
 	pipe.ZAdd(ctx, pollKey, redis.Z{Score: float64(seq), Member: entry})
-	pipe.ZRemRangeByScore(ctx, pollKey, "-inf", fmt.Sprintf("(%d", seq-pollEventLimit))
-	pipe.Expire(ctx, pollKey, pollTTL)
+	pipe.ZRemRangeByScore(ctx, pollKey, "-inf", fmt.Sprintf("(%d", seq-int64(pollEventLimit())))
+	pipe.Expire(ctx, pollKey, pollTTL())
 	_, err = pipe.Exec(ctx)
 	return err
 }
@@ -128,7 +137,7 @@ func (b *RedisBus) Poll(ctx context.Context, userID, last int64, wait time.Durat
 		select {
 		case <-ctx.Done():
 			return nil, last, ctx.Err()
-		case <-time.After(100 * time.Millisecond):
+		case <-time.After(pollRetry()):
 		}
 	}
 }

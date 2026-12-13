@@ -44,19 +44,20 @@ func TestPollEventsWakesOnBroadcast(t *testing.T) {
 // TestPollEventsTrimsHistory 超出上限的旧事件应被丢弃。
 func TestPollEventsTrimsHistory(t *testing.T) {
 	h := &Hub{sessions: map[int64]*wsSession{}, polls: map[int64]*pollState{}}
-	for i := 0; i < pollEventLimit+10; i++ {
+	limit := pollEventLimit()
+	for i := 0; i < limit+10; i++ {
 		h.Broadcast(3, EventDeviceStatus, nil)
 	}
 
 	h.mu.RLock()
 	size := len(h.polls[3].events)
 	h.mu.RUnlock()
-	if size != pollEventLimit {
-		t.Fatalf("事件日志应裁剪到 %d, 实际 %d", pollEventLimit, size)
+	if size != limit {
+		t.Fatalf("事件日志应裁剪到 %d, 实际 %d", limit, size)
 	}
 
 	events, _ := h.PollEvents(3, 0, time.Millisecond)
-	if len(events) != pollEventLimit || events[0].Seq != 11 {
-		t.Fatalf("应保留最新 %d 条, 首条序号 11: %d 条, 首条 %d", pollEventLimit, len(events), events[0].Seq)
+	if len(events) != limit || events[0].Seq != 11 {
+		t.Fatalf("应保留最新 %d 条, 首条序号 11: %d 条, 首条 %d", limit, len(events), events[0].Seq)
 	}
 }

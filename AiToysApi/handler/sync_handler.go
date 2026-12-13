@@ -12,21 +12,28 @@ import (
 
 	"aitoys/aitoysapi/hub"
 	"aitoys/aitoysapi/internal/jwt"
+	"aitoys/aitoysapi/manage/config"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 )
 
-const (
-	// 读超时（客户端没发任何消息的容忍时间）
-	wsReadTimeout = 60 * time.Second
-	// 写超时（发消息的硬性超时）
-	wsWriteTimeout = 10 * time.Second
-	// 单条消息最大字节
-	wsMaxMsgSize = 4096
-	// 长轮询最长挂起时间
-	wsPollWait = 25 * time.Second
-)
+// WebSocket 时间与大小参数由 limits 配置提供。
+func wsReadTimeout() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.WSReadTimeoutSeconds) * time.Second
+}
+
+func wsWriteTimeout() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.WSWriteTimeoutSeconds) * time.Second
+}
+
+func wsMaxMsgSize() int64 {
+	return int64(config.GetConfigManager().LimitsConfig.WSMaxMsgSize)
+}
+
+func wsPollWait() time.Duration {
+	return time.Duration(config.GetConfigManager().LimitsConfig.WSPollWaitSeconds) * time.Second
+}
 
 // allowedOrigins 从环境变量读取 WS 允许的来源（逗号分隔）。
 // 未配置时只允许同源（无 Origin 头，如原生客户端）。
@@ -147,8 +154,8 @@ func (s *wsSession) readPump() {
 		}
 	}()
 
-	s.conn.SetReadLimit(wsMaxMsgSize)
-	s.conn.SetReadDeadline(time.Now().Add(wsReadTimeout))
+	s.conn.SetReadLimit(wsMaxMsgSize())
+	s.conn.SetReadDeadline(time.Now().Add(wsReadTimeout()))
 
 	for {
 		_, raw, err := s.conn.ReadMessage()
@@ -160,7 +167,7 @@ func (s *wsSession) readPump() {
 		}
 
 		// 收到任何消息即刷新读超时
-		s.conn.SetReadDeadline(time.Now().Add(wsReadTimeout))
+		s.conn.SetReadDeadline(time.Now().Add(wsReadTimeout()))
 
 		var msg incomingMsg
 		if err := json.Unmarshal(raw, &msg); err != nil {
@@ -194,10 +201,10 @@ func (s *wsSession) writePump() {
 		}
 	}()
 
-	ticker := time.NewTicker(30 * time.Second)
+	ticker := time.NewTicker(time.Duration(config.GetConfigManager().LimitsConfig.WSHeartbeatSeconds) * time.Second)
 	defer ticker.Stop()
 
-	attachTicker := time.NewTicker(50 * time.Millisecond)
+	attachTicker := time.NewTicker(time.Duration(config.GetConfigManager().LimitsConfig.PollRetryMs) * time.Millisecond)
 	defer attachTicker.Stop()
 
 	// Hub send channel（收到 subscribe 后会写入 session）
@@ -209,7 +216,7 @@ func (s *wsSession) writePump() {
 			return
 
 		case <-ticker.C:
-			s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+			s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout()))
 			if err := s.conn.WriteMessage(websocket.PingMessage, nil); err != nil {
 				log.Printf("[sync] heartbeat write failed: %v", err)
 				return
@@ -230,7 +237,7 @@ func (s *wsSession) writePump() {
 			if !ok {
 				return
 			}
-			s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+			s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout()))
 			if err := s.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
 				log.Printf("[sync] business msg write failed: %v", err)
 				return
@@ -241,7 +248,7 @@ func (s *wsSession) writePump() {
 
 // writePong 立即回复 pong（text 帧，携带 JSON body）
 func (s *wsSession) writePong() {
-	s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+	s.conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout()))
 	if err := s.conn.WriteJSON(map[string]string{"type": "pong"}); err != nil {
 		log.Printf("[sync] pong write failed: %v", err)
 	}
@@ -266,7 +273,7 @@ func (h *SyncHandler) ServeWsHTTP(c *gin.Context) {
 		return
 	}
 
-	events, seq := hub.GetHub().PollEvents(userID, last, wsPollWait)
+	events, seq := hub.GetHub().PollEvents(userID, last, wsPollWait())
 	c.JSON(http.StatusOK, gin.H{
 		"code": 0,
 		"data": gin.H{

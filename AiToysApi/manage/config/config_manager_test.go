@@ -31,6 +31,41 @@ func newTestManager(configPath string) *ConfigManager {
 	return &ConfigManager{configPath: configPath}
 }
 
+// testServerLimitsYAML 完整的 server/limits 段，供加载成功用例复用。
+const testServerLimitsYAML = `server:
+  read_timeout_seconds: 15
+  write_timeout_seconds: 30
+  idle_timeout_seconds: 60
+  shutdown_timeout_seconds: 10
+  stats_aggregate_interval_seconds: 3600
+  retention_clean_interval_seconds: 3600
+  revocation_clean_interval_seconds: 600
+  rate_limit_rps: 100
+  rate_limit_burst: 200
+  rate_limit_redis_timeout_ms: 200
+  cors_max_age_seconds: 43200
+limits:
+  default_page_size: 20
+  max_page_size: 100
+  list_max_page_size: 200
+  ws_read_timeout_seconds: 60
+  ws_write_timeout_seconds: 10
+  ws_max_msg_size: 4096
+  ws_poll_wait_seconds: 25
+  ws_heartbeat_seconds: 30
+  poll_event_limit: 256
+  send_buffer_size: 64
+  poll_ttl_seconds: 3600
+  poll_retry_ms: 100
+  weekly_stats_ttl_seconds: 300
+  weekly_stats_cache_max: 10000
+  weekly_stats_redis_timeout_ms: 500
+  max_login_attempts: 5
+  login_lock_minutes: 15
+  chat_history_limit: 10
+  voice_sample_max_bytes: 10485760
+`
+
 // TestParseEnvFileBasic 基础 KEY=VALUE 解析。
 func TestParseEnvFileBasic(t *testing.T) {
 	env := parseEnvFile("POSTGRES_HOST=localhost\nPOSTGRES_PORT=5432\n")
@@ -133,7 +168,7 @@ func TestLoadMissingEnvFile(t *testing.T) {
 // TestLoadMissingRequiredFields env 缺少必填项时应报错并指出缺失的占位符。
 func TestLoadMissingRequiredFields(t *testing.T) {
 	dir := t.TempDir()
-	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: \"${POSTGRES_HOST}\"\n  port: 5432\n  name: aitoys\n  pool_size: 10\nredis:\n  host: localhost\n  port: 6379\njwt:\n  secret: \"${JWT_SECRET}\"\n")
+	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: \"${POSTGRES_HOST}\"\n  port: 5432\n  name: aitoys\n  pool_size: 10\n  conn_max_lifetime_seconds: 3600\nredis:\n  host: localhost\n  port: 6379\njwt:\n  secret: \"${JWT_SECRET}\"\n")
 	writeEnvFile(t, dir, "POSTGRES_HOST=localhost\n")
 	t.Setenv("JWT_SECRET", "")
 	t.Setenv("POSTGRES_HOST", "")
@@ -151,7 +186,7 @@ func TestLoadMissingRequiredFields(t *testing.T) {
 // TestLoadSuccess 完整配置应加载成功并生成 DSN。
 func TestLoadSuccess(t *testing.T) {
 	dir := t.TempDir()
-	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: \"${POSTGRES_HOST}\"\n  port: 5432\n  name: \"${POSTGRES_DB}\"\n  user: \"${POSTGRES_USER}\"\n  password: \"${POSTGRES_PASSWORD}\"\n  pool_size: 10\n  max_overflow: 20\nredis:\n  host: \"${REDIS_HOST}\"\n  port: 6379\n  password: \"${REDIS_PASSWORD}\"\njwt:\n  secret: \"${JWT_SECRET}\"\n  access_ttl_seconds: 3600\n")
+	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: \"${POSTGRES_HOST}\"\n  port: 5432\n  name: \"${POSTGRES_DB}\"\n  user: \"${POSTGRES_USER}\"\n  password: \"${POSTGRES_PASSWORD}\"\n  pool_size: 10\n  max_overflow: 20\n  conn_max_lifetime_seconds: 3600\nredis:\n  host: \"${REDIS_HOST}\"\n  port: 6379\n  password: \"${REDIS_PASSWORD}\"\njwt:\n  secret: \"${JWT_SECRET}\"\n  access_ttl_seconds: 3600\n"+testServerLimitsYAML)
 	writeEnvFile(t, dir, "POSTGRES_HOST=envhost\nPOSTGRES_PORT=5433\nPOSTGRES_DB=envdb\nPOSTGRES_USER=envuser\nPOSTGRES_PASSWORD=envpass\nREDIS_HOST=redis-host\nREDIS_PASSWORD=redis-pass\nJWT_SECRET="+strings.Repeat("k", 32)+"\n")
 
 	m := newTestManager(yamlPath)

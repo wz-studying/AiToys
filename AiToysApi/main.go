@@ -44,50 +44,24 @@ func jwtRefreshTTL() time.Duration {
 	return time.Duration(cfg.RefreshTTLSeconds) * time.Second
 }
 
-// 限流阈值（可通过环境变量覆盖）。
-const (
-	defaultRateLimitRPS   = 100
-	defaultRateLimitBurst = 200
-)
-
-// rateLimitRPS 从环境变量读取每秒允许请求数。
+// rateLimitRPS 读取每秒允许请求数。
 func rateLimitRPS() float64 {
-	raw := os.Getenv("RATE_LIMIT_RPS")
-	if raw == "" {
-		return defaultRateLimitRPS
-	}
-	v, err := strconv.ParseFloat(raw, 64)
-	if err != nil || v <= 0 {
-		return defaultRateLimitRPS
-	}
-	return v
+	return config.GetConfigManager().ServerConfig.RateLimitRPS
 }
 
-// rateLimitBurst 从环境变量读取突发请求数。
+// rateLimitBurst 读取突发请求数。
 func rateLimitBurst() int {
-	raw := os.Getenv("RATE_LIMIT_BURST")
-	if raw == "" {
-		return defaultRateLimitBurst
-	}
-	v, err := strconv.Atoi(raw)
-	if err != nil || v <= 0 {
-		return defaultRateLimitBurst
-	}
-	return v
+	return config.GetConfigManager().ServerConfig.RateLimitBurst
 }
 
-const (
-	statsAggregateInterval = time.Hour
-	retentionCleanInterval = time.Hour
-)
-
-// httpServerTimeouts HTTP 服务超时配置，防止慢连接耗尽资源。
-const (
-	httpReadTimeout     = 15 * time.Second
-	httpWriteTimeout    = 30 * time.Second
-	httpIdleTimeout     = 60 * time.Second
-	httpShutdownTimeout = 10 * time.Second
-)
+// httpServerTimeouts 由配置换算为 HTTP 超时。
+func httpServerTimeouts() (read, write, idle, shutdown time.Duration) {
+	s := config.GetConfigManager().ServerConfig
+	return time.Duration(s.ReadTimeoutSeconds) * time.Second,
+		time.Duration(s.WriteTimeoutSeconds) * time.Second,
+		time.Duration(s.IdleTimeoutSeconds) * time.Second,
+		time.Duration(s.ShutdownTimeoutSeconds) * time.Second
+}
 
 func main() {
 	if err := config.GetConfigManager().Load(); err != nil {
@@ -195,7 +169,8 @@ func main() {
 	})
 
 	go func() {
-		ticker := time.NewTicker(10 * time.Minute)
+		interval := time.Duration(config.GetConfigManager().ServerConfig.RevocationCleanIntervalSeconds) * time.Second
+		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
 			select {
@@ -207,8 +182,9 @@ func main() {
 		}
 	}()
 
-	go jobs.NewDailyStatsAggregator(db, statsAggregateInterval).Run(jobCtx)
-	go jobs.NewDataRetentionCleaner(db, retentionCleanInterval).Run(jobCtx)
+	serverCfg := config.GetConfigManager().ServerConfig
+	go jobs.NewDailyStatsAggregator(db, time.Duration(serverCfg.StatsAggregateIntervalSeconds)*time.Second).Run(jobCtx)
+	go jobs.NewDataRetentionCleaner(db, time.Duration(serverCfg.RetentionCleanIntervalSeconds)*time.Second).Run(jobCtx)
 
 	deps := &router.Dependencies{
 		User:        userSvc,
@@ -234,17 +210,15 @@ func main() {
 	// 健康检查
 	router.RegisterHealth(r)
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	port := strconv.Itoa(config.GetConfigManager().AppConfig.Port)
 
+	readTimeout, writeTimeout, idleTimeout, shutdownTimeout := httpServerTimeouts()
 	srv := &http.Server{
 		Addr:         ":" + port,
 		Handler:      r,
-		ReadTimeout:  httpReadTimeout,
-		WriteTimeout: httpWriteTimeout,
-		IdleTimeout:  httpIdleTimeout,
+		ReadTimeout:  readTimeout,
+		WriteTimeout: writeTimeout,
+		IdleTimeout:  idleTimeout,
 	}
 
 	go func() {
@@ -259,7 +233,7 @@ func main() {
 	<-quit
 	log.Println("正在关闭服务...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), httpShutdownTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Printf("服务关闭失败: %v", err)

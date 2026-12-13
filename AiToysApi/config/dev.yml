@@ -1,6 +1,7 @@
 ﻿app:
   name: "AiToys API"
   env: "dev"
+  port: 8080
   debug: true
 
 # 敏感值走 config/.env 的 ${VAR} 占位符；此处只保留结构与默认值。
@@ -12,6 +13,7 @@ database:
   password: "${POSTGRES_PASSWORD}"
   pool_size: 10
   max_overflow: 20
+  conn_max_lifetime_seconds: 3600  # 连接最长存活时间
 
 redis:
   host: "${REDIS_HOST}"
@@ -24,3 +26,39 @@ jwt:
   secret: "${JWT_SECRET}"
   access_ttl_seconds: 86400     # 24 小时
   refresh_ttl_seconds: 2592000  # 30 天
+
+# HTTP 服务、后台任务、限流的时间参数
+server:
+  read_timeout_seconds: 15
+  write_timeout_seconds: 30
+  idle_timeout_seconds: 60
+  shutdown_timeout_seconds: 10
+  stats_aggregate_interval_seconds: 3600
+  retention_clean_interval_seconds: 3600
+  revocation_clean_interval_seconds: 600
+  rate_limit_rps: 100
+  rate_limit_burst: 200
+  rate_limit_redis_timeout_ms: 200
+  cors_max_age_seconds: 43200
+
+# 业务上限与默认值
+limits:
+  default_page_size: 20
+  max_page_size: 100
+  list_max_page_size: 200
+  ws_read_timeout_seconds: 60
+  ws_write_timeout_seconds: 10
+  ws_max_msg_size: 4096
+  ws_poll_wait_seconds: 25
+  ws_heartbeat_seconds: 30
+  poll_event_limit: 256
+  send_buffer_size: 64
+  poll_ttl_seconds: 3600
+  poll_retry_ms: 100
+  weekly_stats_ttl_seconds: 300
+  weekly_stats_cache_max: 10000
+  weekly_stats_redis_timeout_ms: 500
+  max_login_attempts: 5
+  login_lock_minutes: 15
+  chat_history_limit: 10
+  voice_sample_max_bytes: 10485760  # 10 MB

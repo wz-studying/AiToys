@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"aitoys/aitoysapi/manage/config"
 )
 
 func withTempStorageDir(t *testing.T) string {
@@ -24,6 +26,15 @@ func withTempStorageDir(t *testing.T) string {
 	})
 
 	return filepath.Join(dir, VoiceSampleStorageDir)
+}
+
+// withVoiceSampleLimit 临时设置上传上限，测试结束后还原。
+func withVoiceSampleLimit(t *testing.T, limit int64) {
+	t.Helper()
+	cm := config.GetConfigManager()
+	origin := cm.LimitsConfig
+	cm.LimitsConfig = &config.LimitsConfig{VoiceSampleMaxBytes: limit}
+	t.Cleanup(func() { cm.LimitsConfig = origin })
 }
 
 // TestSaveVoiceSampleSuccess 保存合法 wav 文件应成功并返回可访问 URL。
@@ -116,8 +127,9 @@ func TestSaveVoiceSampleEmptyFile(t *testing.T) {
 // TestSaveVoiceSampleTooLarge 超过大小上限应报错。
 func TestSaveVoiceSampleTooLarge(t *testing.T) {
 	withTempStorageDir(t)
+	withVoiceSampleLimit(t, 1024)
 
-	_, err := SaveVoiceSample(bytes.NewReader([]byte("x")), "a.wav", VoiceSampleMaxBytes+1)
+	_, err := SaveVoiceSample(bytes.NewReader([]byte("x")), "a.wav", 1025)
 	if err != ErrVoiceSampleTooLarge {
 		t.Fatalf("应返回 ErrVoiceSampleTooLarge, 实际 %v", err)
 	}

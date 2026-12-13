@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"aitoys/aitoysapi/manage/config"
+
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
@@ -12,6 +14,7 @@ import (
 // CORS 跨域配置。
 // CORS_ALLOWED_ORIGINS 逗号分隔白名单；未设置时仅允许本地开发地址，绝不放行任意来源。
 func CORS() gin.HandlerFunc {
+	maxAge := time.Duration(config.GetConfigManager().ServerConfig.CorsMaxAgeSeconds) * time.Second
 	cfg := cors.Config{
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
 		AllowHeaders: []string{
@@ -26,7 +29,7 @@ func CORS() gin.HandlerFunc {
 			"X-Request-Id",
 		},
 		AllowCredentials: true,
-		MaxAge:           12 * time.Hour,
+		MaxAge:           maxAge,
 	}
 
 	if origins := parseOrigins(os.Getenv("CORS_ALLOWED_ORIGINS")); len(origins) > 0 {

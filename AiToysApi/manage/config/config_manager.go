@@ -19,6 +19,8 @@ type ConfigManager struct {
 	DBConfig    *DBConfig
 	RedisConfig *RedisConfig
 	JWTConfig   *JWTConfig
+	ServerConfig *ServerConfig
+	LimitsConfig *LimitsConfig
 }
 
 // AppConfig 应用配置
@@ -30,13 +32,14 @@ type AppConfig struct {
 
 // DBConfig 数据库配置
 type DBConfig struct {
-	Host        string
-	Port        int
-	DBName      string
-	User        string
-	Password    string
-	PoolSize    int
-	MaxOverflow int
+	Host                   string
+	Port                   int
+	DBName                 string
+	User                   string
+	Password               string
+	PoolSize               int
+	MaxOverflow            int
+	ConnMaxLifetimeSeconds int
 }
 
 // RedisConfig Redis 配置
@@ -60,6 +63,57 @@ type JWTConfig struct {
 	Secret            string
 	AccessTTLSeconds  int
 	RefreshTTLSeconds int
+}
+
+// ServerConfig HTTP 与后台任务的时间参数（秒）。
+type ServerConfig struct {
+	// HTTP 服务
+	ReadTimeoutSeconds     int `yaml:"read_timeout_seconds"`
+	WriteTimeoutSeconds    int `yaml:"write_timeout_seconds"`
+	IdleTimeoutSeconds     int `yaml:"idle_timeout_seconds"`
+	ShutdownTimeoutSeconds int `yaml:"shutdown_timeout_seconds"`
+	// 后台任务
+	StatsAggregateIntervalSeconds  int `yaml:"stats_aggregate_interval_seconds"`
+	RetentionCleanIntervalSeconds  int `yaml:"retention_clean_interval_seconds"`
+	RevocationCleanIntervalSeconds int `yaml:"revocation_clean_interval_seconds"`
+	// 限流
+	RateLimitRPS   float64 `yaml:"rate_limit_rps"`
+	RateLimitBurst int     `yaml:"rate_limit_burst"`
+	// Redis 限流单次查询超时（毫秒）
+	RateLimitRedisTimeoutMs int `yaml:"rate_limit_redis_timeout_ms"`
+	// CORS 预检缓存（秒）
+	CorsMaxAgeSeconds int `yaml:"cors_max_age_seconds"`
+}
+
+// LimitsConfig 业务上限与默认值（分页、WebSocket、缓存、登录锁定等）。
+type LimitsConfig struct {
+	// 分页
+	DefaultPageSize int `yaml:"default_page_size"`
+	MaxPageSize     int `yaml:"max_page_size"`
+	// 列表请求体的默认与上限（上限大于 MaxPageSize）
+	ListMaxPageSize int `yaml:"list_max_page_size"`
+	// WebSocket
+	WSReadTimeoutSeconds  int `yaml:"ws_read_timeout_seconds"`
+	WSWriteTimeoutSeconds int `yaml:"ws_write_timeout_seconds"`
+	WSMaxMsgSize          int `yaml:"ws_max_msg_size"`
+	WSPollWaitSeconds     int `yaml:"ws_poll_wait_seconds"`
+	WSHeartbeatSeconds    int `yaml:"ws_heartbeat_seconds"`
+	// Hub
+	PollEventLimit int `yaml:"poll_event_limit"`
+	SendBufferSize int `yaml:"send_buffer_size"`
+	PollTTLSeconds int `yaml:"poll_ttl_seconds"`
+	PollRetryMs    int `yaml:"poll_retry_ms"`
+	// 周报缓存
+	WeeklyStatsTTLSeconds     int `yaml:"weekly_stats_ttl_seconds"`
+	WeeklyStatsCacheMax       int `yaml:"weekly_stats_cache_max"`
+	WeeklyStatsRedisTimeoutMs int `yaml:"weekly_stats_redis_timeout_ms"`
+	// 登录锁定
+	MaxLoginAttempts int `yaml:"max_login_attempts"`
+	LoginLockMinutes int `yaml:"login_lock_minutes"`
+	// AI 对话上下文条数
+	ChatHistoryLimit int `yaml:"chat_history_limit"`
+	// 语音文件上传上限（字节）
+	VoiceSampleMaxBytes int64 `yaml:"voice_sample_max_bytes"`
 }
 
 var (
@@ -116,6 +170,9 @@ func (c *ConfigManager) Load() error {
 	if c.DBConfig.PoolSize <= 0 {
 		return fmt.Errorf("数据库配置缺少 pool_size（config/%s.yml）", os.Getenv("APP_ENV"))
 	}
+	if c.DBConfig.ConnMaxLifetimeSeconds <= 0 {
+		return fmt.Errorf("数据库配置缺少 conn_max_lifetime_seconds（config/%s.yml）", os.Getenv("APP_ENV"))
+	}
 
 	// Redis 是必需组件，地址缺失直接报错
 	if c.RedisConfig == nil || c.RedisConfig.Host == "" || c.RedisConfig.Port == 0 {
@@ -127,6 +184,87 @@ func (c *ConfigManager) Load() error {
 		return fmt.Errorf("JWT_SECRET 未配置或长度不足 %d 位（config/.env）", MinJWTSecretLen)
 	}
 
+	// 服务与业务上限必须完整配置，缺项直接报错
+	if err := c.validateServer(); err != nil {
+		return err
+	}
+	if err := c.validateLimits(); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// validateServer 校验 server 段必填项。
+func (c *ConfigManager) validateServer() error {
+	s := c.ServerConfig
+	if s == nil {
+		return fmt.Errorf("server 配置缺失（config/%s.yml）", os.Getenv("APP_ENV"))
+	}
+	missing := make([]string, 0)
+	check := func(name string, v int) {
+		if v <= 0 {
+			missing = append(missing, name)
+		}
+	}
+	check("read_timeout_seconds", s.ReadTimeoutSeconds)
+	check("write_timeout_seconds", s.WriteTimeoutSeconds)
+	check("idle_timeout_seconds", s.IdleTimeoutSeconds)
+	check("shutdown_timeout_seconds", s.ShutdownTimeoutSeconds)
+	check("stats_aggregate_interval_seconds", s.StatsAggregateIntervalSeconds)
+	check("retention_clean_interval_seconds", s.RetentionCleanIntervalSeconds)
+	check("revocation_clean_interval_seconds", s.RevocationCleanIntervalSeconds)
+	check("rate_limit_burst", s.RateLimitBurst)
+	check("rate_limit_redis_timeout_ms", s.RateLimitRedisTimeoutMs)
+	check("cors_max_age_seconds", s.CorsMaxAgeSeconds)
+	if s.RateLimitRPS <= 0 {
+		missing = append(missing, "rate_limit_rps")
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("server 配置缺少或非法: %s（config/%s.yml）", strings.Join(missing, ", "), os.Getenv("APP_ENV"))
+	}
+	return nil
+}
+
+// validateLimits 校验 limits 段必填项。
+func (c *ConfigManager) validateLimits() error {
+	l := c.LimitsConfig
+	if l == nil {
+		return fmt.Errorf("limits 配置缺失（config/%s.yml）", os.Getenv("APP_ENV"))
+	}
+	missing := make([]string, 0)
+	check := func(name string, v int) {
+		if v <= 0 {
+			missing = append(missing, name)
+		}
+	}
+	check("default_page_size", l.DefaultPageSize)
+	check("max_page_size", l.MaxPageSize)
+	check("list_max_page_size", l.ListMaxPageSize)
+	check("ws_read_timeout_seconds", l.WSReadTimeoutSeconds)
+	check("ws_write_timeout_seconds", l.WSWriteTimeoutSeconds)
+	check("ws_max_msg_size", l.WSMaxMsgSize)
+	check("ws_poll_wait_seconds", l.WSPollWaitSeconds)
+	check("ws_heartbeat_seconds", l.WSHeartbeatSeconds)
+	check("poll_event_limit", l.PollEventLimit)
+	check("send_buffer_size", l.SendBufferSize)
+	check("poll_ttl_seconds", l.PollTTLSeconds)
+	check("poll_retry_ms", l.PollRetryMs)
+	check("weekly_stats_ttl_seconds", l.WeeklyStatsTTLSeconds)
+	check("weekly_stats_cache_max", l.WeeklyStatsCacheMax)
+	check("weekly_stats_redis_timeout_ms", l.WeeklyStatsRedisTimeoutMs)
+	check("max_login_attempts", l.MaxLoginAttempts)
+	check("login_lock_minutes", l.LoginLockMinutes)
+	check("chat_history_limit", l.ChatHistoryLimit)
+	if l.VoiceSampleMaxBytes <= 0 {
+		missing = append(missing, "voice_sample_max_bytes")
+	}
+	if l.MaxPageSize < l.DefaultPageSize {
+		missing = append(missing, "max_page_size(须 >= default_page_size)")
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("limits 配置缺少或非法: %s（config/%s.yml）", strings.Join(missing, ", "), os.Getenv("APP_ENV"))
+	}
 	return nil
 }
 
@@ -149,13 +287,14 @@ func (c *ConfigManager) loadYAML(path string) error {
 	var config struct {
 		App      *AppConfig `yaml:"app"`
 		Database *struct {
-			Host        string `yaml:"host"`
-			Port        int    `yaml:"port"`
-			Name        string `yaml:"name"`
-			User        string `yaml:"user"`
-			Password    string `yaml:"password"`
-			PoolSize    int    `yaml:"pool_size"`
-			MaxOverflow int    `yaml:"max_overflow"`
+			Host                   string `yaml:"host"`
+			Port                   int    `yaml:"port"`
+			Name                   string `yaml:"name"`
+			User                   string `yaml:"user"`
+			Password               string `yaml:"password"`
+			PoolSize               int    `yaml:"pool_size"`
+			MaxOverflow            int    `yaml:"max_overflow"`
+			ConnMaxLifetimeSeconds int    `yaml:"conn_max_lifetime_seconds"`
 		} `yaml:"database"`
 		Redis *struct {
 			Host     string `yaml:"host"`
@@ -169,6 +308,8 @@ func (c *ConfigManager) loadYAML(path string) error {
 			AccessTTLSeconds  int    `yaml:"access_ttl_seconds"`
 			RefreshTTLSeconds int    `yaml:"refresh_ttl_seconds"`
 		} `yaml:"jwt"`
+		Server *ServerConfig `yaml:"server"`
+		Limits *LimitsConfig `yaml:"limits"`
 	}
 
 	if err := yaml.Unmarshal(data, &config); err != nil {
@@ -181,13 +322,14 @@ func (c *ConfigManager) loadYAML(path string) error {
 
 	if config.Database != nil {
 		c.DBConfig = &DBConfig{
-			Host:        config.Database.Host,
-			Port:        config.Database.Port,
-			DBName:      config.Database.Name,
-			User:        config.Database.User,
-			Password:    config.Database.Password,
-			PoolSize:    config.Database.PoolSize,
-			MaxOverflow: config.Database.MaxOverflow,
+			Host:                   config.Database.Host,
+			Port:                   config.Database.Port,
+			DBName:                 config.Database.Name,
+			User:                   config.Database.User,
+			Password:               config.Database.Password,
+			PoolSize:               config.Database.PoolSize,
+			MaxOverflow:            config.Database.MaxOverflow,
+			ConnMaxLifetimeSeconds: config.Database.ConnMaxLifetimeSeconds,
 		}
 	}
 
@@ -208,6 +350,9 @@ func (c *ConfigManager) loadYAML(path string) error {
 			RefreshTTLSeconds: config.JWT.RefreshTTLSeconds,
 		}
 	}
+
+	c.ServerConfig = config.Server
+	c.LimitsConfig = config.Limits
 
 	return nil
 }

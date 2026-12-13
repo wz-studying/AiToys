@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"aitoys/aitoysapi/manage/config"
+
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
 )
@@ -39,8 +41,10 @@ redis.call('PEXPIRE', key, math.ceil(burst / rate * 1000) + 1000)
 return allowed
 `)
 
-// redisLimiterTimeout 单次限流查询超时。
-const redisLimiterTimeout = 200 * time.Millisecond
+// redisLimiterTimeout 单次限流查询超时，由配置提供。
+func redisLimiterTimeout() time.Duration {
+	return time.Duration(config.GetConfigManager().ServerConfig.RateLimitRedisTimeoutMs) * time.Millisecond
+}
 
 // RedisRateLimiter 基于 Redis 的分布式令牌桶，多实例共享额度。
 type RedisRateLimiter struct {
@@ -62,7 +66,7 @@ func NewRedisRateLimiter(client *redis.Client, rps float64, burst int) *RedisRat
 
 // Allow 判断客户端是否允许通过。
 func (rl *RedisRateLimiter) Allow(clientKey string) bool {
-	ctx, cancel := context.WithTimeout(context.Background(), redisLimiterTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), redisLimiterTimeout())
 	defer cancel()
 
 	res, err := tokenBucketScript.Run(ctx, rl.client,

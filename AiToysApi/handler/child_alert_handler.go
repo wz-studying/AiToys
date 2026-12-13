@@ -179,10 +179,10 @@ func (h *ChildAlertHandler) ListAlerts(c *gin.Context) {
 	}
 
 	if req.Limit <= 0 {
-		req.Limit = 20
+		req.Limit = defaultPageSize()
 	}
-	if req.Limit > 200 {
-		req.Limit = 200
+	if req.Limit > listMaxPageSize() {
+		req.Limit = listMaxPageSize()
 	}
 
 	if levelStr := c.Query("alertLevel"); levelStr != "" {

@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"aitoys/aitoysapi/manage/config"
+
 	"github.com/gorilla/websocket"
 )
 
@@ -57,8 +59,10 @@ type pollState struct {
 	waiters []chan struct{}
 }
 
-// pollEventLimit 每用户保留的最大事件条数。
-const pollEventLimit = 256
+// pollEventLimit 每用户保留的最大事件条数，由配置提供。
+func pollEventLimit() int {
+	return config.GetConfigManager().LimitsConfig.PollEventLimit
+}
 
 // wsSession 单个用户 WS 会话
 type wsSession struct {
@@ -67,8 +71,10 @@ type wsSession struct {
 	send   chan []byte
 }
 
-// sendBufferSize 单个会话的事件缓冲深度
-const sendBufferSize = 64
+// sendBufferSize 单个会话的事件缓冲深度，由配置提供。
+func sendBufferSize() int {
+	return config.GetConfigManager().LimitsConfig.SendBufferSize
+}
 
 // 全局单例
 var globalHub *Hub
@@ -99,7 +105,7 @@ func (h *Hub) Register(userID int64, conn *websocket.Conn) {
 	sess := &wsSession{
 		UserID: userID,
 		conn:   conn,
-		send:   make(chan []byte, sendBufferSize),
+		send:   make(chan []byte, sendBufferSize()),
 	}
 	h.sessions[userID] = sess
 	log.Printf("[hub] user %d connected, total: %d", userID, len(h.sessions))
@@ -224,8 +230,8 @@ func (h *Hub) recordPollEvent(userID int64, eventType EventType, payload map[str
 	}
 	state.seq++
 	state.events = append(state.events, storedEvent{Seq: state.seq, Type: eventType, Payload: payload})
-	if len(state.events) > pollEventLimit {
-		state.events = state.events[len(state.events)-pollEventLimit:]
+	if len(state.events) > pollEventLimit() {
+		state.events = state.events[len(state.events)-pollEventLimit():]
 	}
 	for _, w := range state.waiters {
 		close(w)
