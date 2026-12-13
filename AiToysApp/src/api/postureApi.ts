@@ -4,7 +4,7 @@
 
 import { apiClient } from './clientApi';
 import type {
-  ApiPageResponse,
+  ApiListResponse,
   PostureData,
   PostureAlert,
   PostureReport,
@@ -26,7 +26,7 @@ export const postureApi = {
 
   /** 获取坐姿历史记录 */
   getHistory: (query: PostureHistoryQuery) =>
-    apiClient.get<ApiPageResponse<PostureData>>('/posture/history', query as unknown as Record<string, string | number>),
+    apiClient.get<ApiListResponse<PostureData>>('/posture/history', query as unknown as Record<string, string | number>),
 
   /** 获取坐姿报告 */
   getReport: (childId: string, date: string) =>
@@ -38,7 +38,7 @@ export const postureApi = {
 
   /** 获取坐姿提醒列表 */
   getAlerts: (childId: string, page = 1, pageSize = 20) =>
-    apiClient.get<ApiPageResponse<PostureAlert>>(
+    apiClient.get<ApiListResponse<PostureAlert>>(
       `/posture/alerts/${childId}`,
       { page, pageSize }
     ),

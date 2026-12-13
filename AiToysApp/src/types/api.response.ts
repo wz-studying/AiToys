@@ -8,27 +8,12 @@ export interface ApiResponse<T = unknown> {
   data: T;
 }
 
+// 列表接口的载荷：apiClient 已拆掉外层 data，业务代码直接拿 list/total/page/pageSize。
 export interface ApiListResponse<T = unknown> {
-  code: number;
-  message: string;
-  data: {
-    list: T[];
-    total: number;
-    page: number;
-    pageSize: number;
-  };
-}
-
-export interface ApiPageResponse<T = unknown> {
-  code: number;
-  message: string;
-  data: {
-    items: T[];
-    total: number;
-    page: number;
-    pageSize: number;
-    hasMore: boolean;
-  };
+  list: T[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface ApiError {

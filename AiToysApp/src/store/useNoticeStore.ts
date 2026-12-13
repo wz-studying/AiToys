@@ -47,8 +47,8 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
     try {
       const data = await noticeApi.getNotices(query);
       set({
-        notices: data?.items || data?.list || [],
-        hasMore: data?.hasMore || false,
+        notices: data?.list || [],
+        hasMore: data.list.length >= (query.pageSize ?? 20),
         isLoading: false,
       });
     } catch (error) {
@@ -70,8 +70,8 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
     try {
       const data = await noticeApi.getNotices(query);
       set({
-        notices: [...notices, ...data.items],
-        hasMore: data.hasMore,
+        notices: [...notices, ...data.list],
+        hasMore: data.list.length >= (query.pageSize ?? 20),
         isLoading: false,
       });
     } catch (error) {

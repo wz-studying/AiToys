@@ -4,7 +4,7 @@
 
 import { apiClient } from './clientApi';
 import type {
-  ApiPageResponse,
+  ApiListResponse,
   Notice,
   NoticeQuery,
   MarkReadRequest,
@@ -16,7 +16,7 @@ import type {
 export const noticeApi = {
   /** 获取通知列表 */
   getNotices: (query: NoticeQuery) =>
-    apiClient.get<ApiPageResponse<Notice>>('/notices', query as Record<string, string | number>),
+    apiClient.get<ApiListResponse<Notice>>('/notices', query as Record<string, string | number>),
 
   /** 获取通知详情 */
   getNotice: (noticeId: string) =>

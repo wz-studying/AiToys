@@ -63,8 +63,8 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
     try {
       const res = await pointsApi.getTransactions(childId);
       set({
-        transactions: res.items || [],
-        hasMore: res.hasMore || false,
+        transactions: res.list || [],
+        hasMore: res.page * res.pageSize < res.total,
         isLoading: false
       });
     } catch (error: any) {

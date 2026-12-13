@@ -5,7 +5,7 @@
 import { apiClient } from './clientApi';
 import { pointsType } from '@/styles/decorTokens';
 import type {
-  ApiPageResponse,
+  ApiListResponse,
 } from '@/types';
 
 // 积分类型配置，颜色取自 decorTokens.pointsType
@@ -72,7 +72,7 @@ export const pointsApi = {
 
   /** 获取积分流水 */
   getTransactions: (childId: number, page = 1, pageSize = 20) =>
-    apiClient.get<ApiPageResponse<PointsTransaction>>(
+    apiClient.get<ApiListResponse<PointsTransaction>>(
       `/children/${childId}/points/transactions`,
       { page, pageSize }
     ),
@@ -80,11 +80,11 @@ export const pointsApi = {
   /** 获取本周积分（按周聚合） */
   getWeeklyPoints: async (childId: number, weekStart: string): Promise<number> => {
     try {
-      const res = await apiClient.get<ApiPageResponse<PointsTransaction>>(
+      const res = await apiClient.get<ApiListResponse<PointsTransaction>>(
         `/children/${childId}/points/transactions`,
         { page: 1, pageSize: 100 }
       );
-      const transactions = res.items || [];
+      const transactions = res.list || [];
 
       // 解析本周时间范围
       const startDate = new Date(weekStart);
@@ -108,11 +108,11 @@ export const pointsApi = {
   /** 获取今日积分 */
   getTodayPoints: async (childId: number): Promise<number> => {
     try {
-      const res = await apiClient.get<ApiPageResponse<PointsTransaction>>(
+      const res = await apiClient.get<ApiListResponse<PointsTransaction>>(
         `/children/${childId}/points/transactions`,
         { page: 1, pageSize: 50 }
       );
-      const transactions = res.items || [];
+      const transactions = res.list || [];
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);

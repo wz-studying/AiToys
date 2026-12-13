@@ -4,7 +4,7 @@
  */
 
 import { apiClient } from './clientApi';
-import type { ApiPageResponse } from '@/types';
+import type { ApiListResponse } from '@/types';
 
 export interface PointsOverview {
   childId: number;
@@ -38,7 +38,7 @@ const pointsService = {
     size: number = 20,
     type?: string
   ) =>
-    apiClient.get<ApiPageResponse<PointsTransaction>>(
+    apiClient.get<ApiListResponse<PointsTransaction>>(
       `/children/${childId}/points/transactions`,
       { page, pageSize: size, type } as any
     ),

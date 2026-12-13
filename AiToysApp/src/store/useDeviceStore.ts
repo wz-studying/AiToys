@@ -152,7 +152,7 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
     try {
       const res = await deviceApi.getDevice(deviceId);
       set({ isLoading: false });
-      return res.data;
+      return res;
     } catch (error: any) {
       set({
         error: error.message || '获取设备详情失败',

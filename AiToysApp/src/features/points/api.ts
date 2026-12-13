@@ -167,13 +167,13 @@ export const pointsApi = {
       size,
       params.type,
     );
-    const list: any[] = res?.items || [];
+    const list: any[] = res?.list || [];
     const total: number = res?.total ?? list.length;
     const pageSize: number = res?.pageSize ?? size;
     return {
       list: list.map(toRecord),
       total,
-      hasMore: res?.hasMore ?? page * pageSize < total,
+      hasMore: page * pageSize < total,
     };
   },
 
