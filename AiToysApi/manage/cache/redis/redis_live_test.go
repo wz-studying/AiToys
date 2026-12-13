@@ -1,6 +1,7 @@
 package redis
 
 import (
+	"context"
 	"os"
 	"testing"
 )
@@ -24,7 +25,7 @@ func TestInitAndPing(t *testing.T) {
 	}
 	defer m.Close()
 
-	if err := m.Ping(t.Context()); err != nil {
+	if err := m.Ping(context.Background()); err != nil {
 		t.Fatalf("Ping 失败: %v", err)
 	}
 }

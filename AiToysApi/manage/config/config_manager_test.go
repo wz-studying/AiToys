@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-// writeEnvFile 在指定目录写入 postgres.env 并返回路径。
+// writeEnvFile 在指定目录写入 .env 并返回路径。
 func writeEnvFile(t *testing.T, dir, content string) string {
 	t.Helper()
-	path := filepath.Join(dir, "postgres.env")
+	path := filepath.Join(dir, ".env")
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatalf("写入 env 文件失败: %v", err)
 	}
@@ -130,30 +130,29 @@ func TestLoadMissingEnvFile(t *testing.T) {
 	}
 }
 
-// TestLoadMissingRequiredFields env 缺少必填项时应报错并列出缺失项。
+// TestLoadMissingRequiredFields env 缺少必填项时应报错并指出缺失的占位符。
 func TestLoadMissingRequiredFields(t *testing.T) {
 	dir := t.TempDir()
-	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\n")
+	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: \"${POSTGRES_HOST}\"\n  port: 5432\n  name: aitoys\n  pool_size: 10\nredis:\n  host: localhost\n  port: 6379\njwt:\n  secret: \"${JWT_SECRET}\"\n")
 	writeEnvFile(t, dir, "POSTGRES_HOST=localhost\n")
+	t.Setenv("JWT_SECRET", "")
+	t.Setenv("POSTGRES_HOST", "")
 
 	m := newTestManager(yamlPath)
 	err := m.Load()
 	if err == nil {
-		t.Fatal("缺少必填项时应返回错误")
+		t.Fatal("缺少 JWT 密钥时应返回错误")
 	}
-	msg := err.Error()
-	for _, missing := range []string{"POSTGRES_PORT", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"} {
-		if !strings.Contains(msg, missing) {
-			t.Fatalf("错误信息应包含缺失项 %s, 实际: %s", missing, msg)
-		}
+	if !strings.Contains(err.Error(), "JWT_SECRET") {
+		t.Fatalf("错误信息应包含缺失项 JWT_SECRET, 实际: %s", err)
 	}
 }
 
 // TestLoadSuccess 完整配置应加载成功并生成 DSN。
 func TestLoadSuccess(t *testing.T) {
 	dir := t.TempDir()
-	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: yamlhost\n  port: 5432\n  name: yamldb\n  pool_size: 10\n  max_overflow: 20\nredis:\n  host: localhost\n  port: 6379\n")
-	writeEnvFile(t, dir, "POSTGRES_HOST=envhost\nPOSTGRES_PORT=5433\nPOSTGRES_DB=envdb\nPOSTGRES_USER=envuser\nPOSTGRES_PASSWORD=envpass\n")
+	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: \"${POSTGRES_HOST}\"\n  port: 5432\n  name: \"${POSTGRES_DB}\"\n  user: \"${POSTGRES_USER}\"\n  password: \"${POSTGRES_PASSWORD}\"\n  pool_size: 10\n  max_overflow: 20\nredis:\n  host: \"${REDIS_HOST}\"\n  port: 6379\n  password: \"${REDIS_PASSWORD}\"\njwt:\n  secret: \"${JWT_SECRET}\"\n  access_ttl_seconds: 3600\n")
+	writeEnvFile(t, dir, "POSTGRES_HOST=envhost\nPOSTGRES_PORT=5433\nPOSTGRES_DB=envdb\nPOSTGRES_USER=envuser\nPOSTGRES_PASSWORD=envpass\nREDIS_HOST=redis-host\nREDIS_PASSWORD=redis-pass\nJWT_SECRET="+strings.Repeat("k", 32)+"\n")
 
 	m := newTestManager(yamlPath)
 	if err := m.Load(); err != nil {
@@ -167,16 +166,19 @@ func TestLoadSuccess(t *testing.T) {
 		t.Fatalf("端口不正确: %d", m.AppConfig.Port)
 	}
 
-	// env 优先级高于 YAML
+	// 占位符由 .env 展开
 	if m.DBConfig.Host != "envhost" {
-		t.Fatalf("env 应覆盖 YAML: %s", m.DBConfig.Host)
+		t.Fatalf("POSTGRES_HOST 未展开: %s", m.DBConfig.Host)
 	}
-	if m.DBConfig.Port != 5433 {
-		t.Fatalf("env 应覆盖 YAML: %d", m.DBConfig.Port)
+	if m.RedisConfig.Host != "redis-host" || m.RedisConfig.Password != "redis-pass" {
+		t.Fatalf("Redis 占位符未展开: %+v", m.RedisConfig)
+	}
+	if m.JWTConfig == nil || m.JWTConfig.AccessTTLSeconds != 3600 {
+		t.Fatalf("JWT 配置不正确: %+v", m.JWTConfig)
 	}
 
 	dsn := m.GetDSN()
-	for _, want := range []string{"host=envhost", "port=5433", "dbname=envdb", "user=envuser", "password=envpass"} {
+	for _, want := range []string{"host=envhost", "port=5432", "dbname=envdb", "user=envuser", "password=envpass"} {
 		if !strings.Contains(dsn, want) {
 			t.Fatalf("DSN 应包含 %q, 实际: %s", want, dsn)
 		}
@@ -202,7 +204,7 @@ func TestLoadMissingPoolSize(t *testing.T) {
 // TestLoadMissingRedis Redis 配置缺失时应报错。
 func TestLoadMissingRedis(t *testing.T) {
 	dir := t.TempDir()
-	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\ndatabase:\n  host: h\n  port: 5432\n  name: d\n  pool_size: 10\n")
+	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\ndatabase:\n  host: h\n  port: 5432\n  name: d\n  pool_size: 10\njwt:\n  secret: \""+strings.Repeat("k", 32)+"\"\n")
 	writeEnvFile(t, dir, "POSTGRES_HOST=h\nPOSTGRES_PORT=5432\nPOSTGRES_DB=d\nPOSTGRES_USER=u\nPOSTGRES_PASSWORD=p\n")
 
 	m := newTestManager(yamlPath)
@@ -268,39 +270,42 @@ func TestGetConfigPathDefaultEnv(t *testing.T) {
 	}
 }
 
-// TestGetPostgresEnvPathFromEnvFile ENV_FILE 环境变量应优先生效。
-func TestGetPostgresEnvPathFromEnvFile(t *testing.T) {
-	t.Setenv("ENV_FILE", "/custom/env/postgres.env")
+// TestGetDotEnvPathFromEnvFile ENV_FILE 环境变量应优先生效。
+func TestGetDotEnvPathFromEnvFile(t *testing.T) {
+	t.Setenv("ENV_FILE", "/custom/env/.env")
 	m := &ConfigManager{configPath: "/x/dev.yml"}
-	if got := m.getPostgresEnvPath(); got != "/custom/env/postgres.env" {
+	if got := m.getDotEnvPath(); got != "/custom/env/.env" {
 		t.Fatalf("ENV_FILE 未生效: %s", got)
 	}
 }
 
-// TestGetPostgresEnvPathDefault 默认与 YAML 同目录。
-func TestGetPostgresEnvPathDefault(t *testing.T) {
+// TestGetDotEnvPathDefault 默认与 YAML 同目录，按 APP_ENV 选择文件。
+func TestGetDotEnvPathDefault(t *testing.T) {
 	t.Setenv("ENV_FILE", "")
+	t.Setenv("APP_ENV", "")
 	m := &ConfigManager{configPath: filepath.Join("config", "dev.yml")}
-	expected := filepath.Join("config", "postgres.env")
-	if got := m.getPostgresEnvPath(); got != expected {
-		t.Fatalf("默认路径不正确: 期望 %s, 实际 %s", expected, got)
+	if got := m.getDotEnvPath(); got != filepath.Join("config", ".env") {
+		t.Fatalf("默认路径不正确: %s", got)
+	}
+
+	t.Setenv("APP_ENV", "prod")
+	if got := m.getDotEnvPath(); got != filepath.Join("config", ".env.production") {
+		t.Fatalf("生产路径不正确: %s", got)
 	}
 }
 
-// TestParseInt 校验整数解析（忽略非数字字符）。
-func TestParseInt(t *testing.T) {
-	cases := []struct {
-		input    string
-		expected int
-	}{
-		{"5432", 5432},
-		{"", 0},
-		{"abc", 0},
-		{"12a34", 1234},
+// TestExpandEnvValue 占位符展开：环境变量优先，其次默认值，最后空串。
+func TestExpandEnvValue(t *testing.T) {
+	t.Setenv("FOO_ENV", "hello")
+	cases := map[string]string{
+		"${FOO_ENV}":          "hello",
+		"${MISSING_ENV:-def}": "def",
+		"${MISSING_ENV}":      "",
+		"plain":               "plain",
 	}
-	for _, c := range cases {
-		if got := parseInt(c.input); got != c.expected {
-			t.Fatalf("parseInt(%q) 不匹配: 期望 %d, 实际 %d", c.input, c.expected, got)
+	for input, want := range cases {
+		if got := expandEnvValue(input); got != want {
+			t.Fatalf("expandEnvValue(%q) = %q, 期望 %q", input, got, want)
 		}
 	}
 }

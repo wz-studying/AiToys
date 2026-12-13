@@ -65,12 +65,12 @@ AiToys 是一个给家庭使用的儿童成长应用，主要能力包括：
 2. 复制配置模板并填写真实值：
 
    ```
-   copy config\postgres.env.example config\postgres.env
+   copy config\.env.example config\.env
    ```
 
-   `postgres.env` 保存敏感配置，不提交 Git。`JWT_SECRET` 至少 32 位随机字符，缺失时服务拒绝启动。
+   `config\.env` 保存敏感配置，不提交 Git。`JWT_SECRET` 至少 32 位随机字符，缺失时服务拒绝启动。
 
-3. 确保 PostgreSQL 已启动，并且 `postgres.env` 中的库存在。
+3. 确保 PostgreSQL 与 Redis 已启动，并且 `config\.env` 中的库存在。
 
 4. 执行数据库迁移：
 
@@ -84,7 +84,7 @@ AiToys 是一个给家庭使用的儿童成长应用，主要能力包括：
    启动后端.bat
    ```
 
-   脚本会加载 `config\postgres.env`、执行 `go fmt`、编译 `aitoysapi.exe` 并运行。
+   脚本会加载 `config\.env`、执行 `go fmt`、编译 `aitoysapi.exe` 并运行。
    服务默认监听 `http://localhost:8080`，健康检查 `http://localhost:8080/health`。
    `APP_ENV` 选择配置文件：`dev`（默认）读取 `config\dev.yml`，`prod` 读取 `config\prod.yml`。
 
@@ -183,11 +183,11 @@ curl -H "Authorization: Bearer <access_token>" http://localhost:8080/api/...
 
 后端配置分两层：
 
-- `config/<APP_ENV>.yml`：非敏感结构配置（应用名、数据库地址与连接池等）。
-- `config/postgres.env`：敏感值（数据库口令、JWT 密钥、端口、限流等）。
+- `config/<APP_ENV>.yml`：非敏感结构配置（应用名、端口、连接池等），敏感值写成 `${VAR}` 占位符。
+- `config/.env`：敏感值（数据库口令、Redis 密码、JWT 密钥等），启动时先加载并展开占位符。
 
 配置项缺失或解析失败时服务直接报错退出，不会使用兜底默认值。
-完整字段见 `AiToysApi/config/postgres.env.example`。
+完整字段见 `AiToysApi/config/.env.example` 与 `AiToysApi/config/dev.yml`。
 
 ## 项目结构
 

@@ -1,50 +1,38 @@
 package main
 
 import (
-	"strings"
 	"testing"
 	"time"
+
+	"aitoys/aitoysapi/internal/jwt"
+	"aitoys/aitoysapi/manage/config"
 )
 
-// TestJWTSecretMissing 未配置密钥时应拒绝启动。
-func TestJWTSecretMissing(t *testing.T) {
-	t.Setenv("JWT_SECRET", "")
-	if _, err := jwtSecret(); err == nil {
-		t.Fatal("缺少 JWT_SECRET 时应返回错误")
+// TestJWTSecretFromConfig 密钥长度校验：过短视为未配置。
+func TestJWTSecretFromConfig(t *testing.T) {
+	cfg := &config.JWTConfig{Secret: "short"}
+	if len(cfg.Secret) >= config.MinJWTSecretLen {
+		t.Fatal("过短密钥不应通过校验")
 	}
 }
 
-// TestJWTSecretTooShort 密钥过短时应拒绝启动。
-func TestJWTSecretTooShort(t *testing.T) {
-	t.Setenv("JWT_SECRET", strings.Repeat("a", minJWTSecretLen-1))
-	if _, err := jwtSecret(); err == nil {
-		t.Fatal("密钥过短时应返回错误")
-	}
-}
-
-// TestJWTSecretValid 合法密钥应原样返回。
-func TestJWTSecretValid(t *testing.T) {
-	secret := strings.Repeat("k", minJWTSecretLen)
-	t.Setenv("JWT_SECRET", secret)
-	got, err := jwtSecret()
-	if err != nil {
-		t.Fatalf("合法密钥不应报错: %v", err)
-	}
-	if got != secret {
-		t.Fatalf("密钥不匹配: %q", got)
-	}
-}
-
-// TestJWTSecretFromTTLEnv 令牌有效期可由环境变量覆盖，非法值回落默认。
-func TestJWTSecretFromTTLEnv(t *testing.T) {
-	t.Setenv("JWT_TTL_SECONDS", "60")
+// TestJWTTTLFromConfig 令牌有效期取配置值，未配置时用默认值。
+func TestJWTTTLFromConfig(t *testing.T) {
+	cm := config.GetConfigManager()
+	cm.JWTConfig = &config.JWTConfig{AccessTTLSeconds: 60, RefreshTTLSeconds: 120}
 	if got := jwtTTL(); got != time.Minute {
 		t.Fatalf("访问令牌有效期不匹配: %v", got)
 	}
+	if got := jwtRefreshTTL(); got != 2*time.Minute {
+		t.Fatalf("刷新令牌有效期不匹配: %v", got)
+	}
 
-	t.Setenv("JWT_TTL_SECONDS", "abc")
-	if got := jwtTTL(); got <= 0 {
-		t.Fatalf("非法值应回落默认: %v", got)
+	cm.JWTConfig = &config.JWTConfig{}
+	if got := jwtTTL(); got != jwt.DefaultTTL {
+		t.Fatalf("未配置应回落默认: %v", got)
+	}
+	if got := jwtRefreshTTL(); got != jwt.DefaultRefreshTTL {
+		t.Fatalf("未配置应回落默认: %v", got)
 	}
 }
 

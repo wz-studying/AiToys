@@ -26,43 +26,22 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// jwtSecret 从环境变量读取 JWT 签名密钥。
-// 缺失或过短直接拒绝启动，不允许降级为无鉴权。
-func jwtSecret() (string, error) {
-	secret := os.Getenv("JWT_SECRET")
-	if len(secret) < minJWTSecretLen {
-		return "", errors.New("JWT_SECRET 未配置或长度不足 32 位")
-	}
-	return secret, nil
-}
-
-// minJWTSecretLen HMAC-SHA256 签名密钥的最小长度。
-const minJWTSecretLen = 32
-
-// jwtTTL 从环境变量读取访问令牌有效期（秒），默认 24 小时。
+// jwtTTL 返回访问令牌有效期，未配置时用默认值。
 func jwtTTL() time.Duration {
-	raw := os.Getenv("JWT_TTL_SECONDS")
-	if raw == "" {
+	cfg := config.GetConfigManager().JWTConfig
+	if cfg == nil || cfg.AccessTTLSeconds <= 0 {
 		return jwt.DefaultTTL
 	}
-	secs, err := strconv.Atoi(raw)
-	if err != nil || secs <= 0 {
-		return jwt.DefaultTTL
-	}
-	return time.Duration(secs) * time.Second
+	return time.Duration(cfg.AccessTTLSeconds) * time.Second
 }
 
-// jwtRefreshTTL 从环境变量读取刷新令牌有效期（秒），默认 30 天。
+// jwtRefreshTTL 返回刷新令牌有效期，未配置时用默认值。
 func jwtRefreshTTL() time.Duration {
-	raw := os.Getenv("JWT_REFRESH_TTL_SECONDS")
-	if raw == "" {
+	cfg := config.GetConfigManager().JWTConfig
+	if cfg == nil || cfg.RefreshTTLSeconds <= 0 {
 		return jwt.DefaultRefreshTTL
 	}
-	secs, err := strconv.Atoi(raw)
-	if err != nil || secs <= 0 {
-		return jwt.DefaultRefreshTTL
-	}
-	return time.Duration(secs) * time.Second
+	return time.Duration(cfg.RefreshTTLSeconds) * time.Second
 }
 
 // 限流阈值（可通过环境变量覆盖）。
@@ -111,10 +90,10 @@ const (
 )
 
 func main() {
-	secret, err := jwtSecret()
-	if err != nil {
-		log.Fatalf("启动失败: %v", err)
+	if err := config.GetConfigManager().Load(); err != nil {
+		log.Fatalf("配置加载失败: %v", err)
 	}
+	secret := config.GetConfigManager().JWTConfig.Secret
 
 	// GIN_MODE 由环境变量控制（debug / release / test），默认 release。
 	if os.Getenv("GIN_MODE") == "" {

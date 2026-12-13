@@ -1,22 +1,26 @@
-﻿
-app:
+﻿app:
   name: "AiToys API"
   env: "dev"
   debug: true
 
-# 数据库结构配置：地址/端口/库名/用户名可放在这里，
-# 但更推荐统一在 postgres.env 中维护，方便多环境切换。
+# 敏感值走 config/.env 的 ${VAR} 占位符；此处只保留结构与默认值。
 database:
-  host: "localhost"
+  host: "${POSTGRES_HOST}"
   port: 5432
-  name: "aitoys"
-  user: "postgres"
+  name: "${POSTGRES_DB}"
+  user: "${POSTGRES_USER}"
+  password: "${POSTGRES_PASSWORD}"
   pool_size: 10
   max_overflow: 20
 
 redis:
-  host: "localhost"
+  host: "${REDIS_HOST}"
   port: 6379
-  password: ""
+  password: "${REDIS_PASSWORD}"
   db: 0
   pool_size: 10
+
+jwt:
+  secret: "${JWT_SECRET}"
+  access_ttl_seconds: 86400     # 24 小时
+  refresh_ttl_seconds: 2592000  # 30 天

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -17,6 +18,7 @@ type ConfigManager struct {
 	AppConfig   *AppConfig
 	DBConfig    *DBConfig
 	RedisConfig *RedisConfig
+	JWTConfig   *JWTConfig
 }
 
 // AppConfig 应用配置
@@ -52,6 +54,12 @@ func (c *RedisConfig) Addr() string {
 		return ""
 	}
 	return fmt.Sprintf("%s:%d", c.Host, c.Port)
+}
+
+type JWTConfig struct {
+	Secret            string
+	AccessTTLSeconds  int
+	RefreshTTLSeconds int
 }
 
 var (
@@ -93,15 +101,15 @@ func (c *ConfigManager) Load() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	// 加载 YAML 配置
+	// 先加载 .env：敏感值注入环境变量，供 YAML 的 ${VAR} 占位符展开
+	if err := c.loadDotEnv(); err != nil {
+		return fmt.Errorf("加载环境变量失败: %w", err)
+	}
+
+	// 加载 YAML 配置（非敏感部分）
 	yamlPath := c.configPath
 	if err := c.loadYAML(yamlPath); err != nil {
 		return fmt.Errorf("加载YAML配置失败: %w", err)
-	}
-
-	// 加载 PostgreSQL 环境变量配置（优先级更高）
-	if err := c.loadPostgresEnv(); err != nil {
-		return fmt.Errorf("加载PostgreSQL配置失败: %w", err)
 	}
 
 	// 连接池大小必须配置，缺失直接报错
@@ -114,8 +122,16 @@ func (c *ConfigManager) Load() error {
 		return fmt.Errorf("Redis 配置缺失（config/%s.yml 的 redis.host/port）", os.Getenv("APP_ENV"))
 	}
 
+	// JWT 密钥缺失或过短直接拒绝启动
+	if c.JWTConfig == nil || len(c.JWTConfig.Secret) < MinJWTSecretLen {
+		return fmt.Errorf("JWT_SECRET 未配置或长度不足 %d 位（config/.env）", MinJWTSecretLen)
+	}
+
 	return nil
 }
+
+// MinJWTSecretLen HMAC-SHA256 签名密钥的最小长度。
+const MinJWTSecretLen = 32
 
 // loadYAML 加载 YAML 配置文件
 func (c *ConfigManager) loadYAML(path string) error {
@@ -126,6 +142,9 @@ func (c *ConfigManager) loadYAML(path string) error {
 	if err != nil {
 		return err
 	}
+
+	// 展开 ${VAR} / ${VAR:-default} 占位符，敏感值来自 .env
+	data = []byte(expandEnvValue(string(data)))
 
 	var config struct {
 		App      *AppConfig `yaml:"app"`
@@ -145,6 +164,11 @@ func (c *ConfigManager) loadYAML(path string) error {
 			DB       int    `yaml:"db"`
 			PoolSize int    `yaml:"pool_size"`
 		} `yaml:"redis"`
+		JWT *struct {
+			Secret            string `yaml:"secret"`
+			AccessTTLSeconds  int    `yaml:"access_ttl_seconds"`
+			RefreshTTLSeconds int    `yaml:"refresh_ttl_seconds"`
+		} `yaml:"jwt"`
 	}
 
 	if err := yaml.Unmarshal(data, &config); err != nil {
@@ -177,14 +201,23 @@ func (c *ConfigManager) loadYAML(path string) error {
 		}
 	}
 
+	if config.JWT != nil {
+		c.JWTConfig = &JWTConfig{
+			Secret:            config.JWT.Secret,
+			AccessTTLSeconds:  config.JWT.AccessTTLSeconds,
+			RefreshTTLSeconds: config.JWT.RefreshTTLSeconds,
+		}
+	}
+
 	return nil
 }
 
-// loadPostgresEnv 加载环境变量文件配置（覆盖 YAML 中对应的敏感项）
-func (c *ConfigManager) loadPostgresEnv() error {
-	envPath := c.getPostgresEnvPath()
+// loadDotEnv 加载 config/.env（或 .env.production），把键值注入进程环境。
+// 已存在的环境变量优先，便于部署时用真实环境变量覆盖文件。
+func (c *ConfigManager) loadDotEnv() error {
+	envPath := c.getDotEnvPath()
 	if _, err := os.Stat(envPath); os.IsNotExist(err) {
-		return fmt.Errorf("环境变量文件不存在: %s (请参考 %s 手动创建)", envPath, filepath.Join(filepath.Dir(envPath), "postgres.env.example"))
+		return fmt.Errorf("环境变量文件不存在: %s (请参考 %s 手动创建)", envPath, filepath.Join(filepath.Dir(envPath), ".env.example"))
 	}
 
 	data, err := os.ReadFile(envPath)
@@ -192,51 +225,46 @@ func (c *ConfigManager) loadPostgresEnv() error {
 		return err
 	}
 
-	if c.DBConfig == nil {
-		c.DBConfig = &DBConfig{}
+	for key, value := range parseEnvFile(string(data)) {
+		if _, exists := os.LookupEnv(key); exists {
+			continue
+		}
+		if err := os.Setenv(key, value); err != nil {
+			return err
+		}
 	}
-
-	// 解析 .env 格式（通用 KEY=VALUE）
-	env := parseEnvFile(string(data))
-
-	// 合并配置（env 覆盖 YAML）
-	if v, ok := env["POSTGRES_HOST"]; ok && v != "" {
-		c.DBConfig.Host = v
-	}
-	if v, ok := env["POSTGRES_PORT"]; ok && parseInt(v) > 0 {
-		c.DBConfig.Port = parseInt(v)
-	}
-	if v, ok := env["POSTGRES_DB"]; ok && v != "" {
-		c.DBConfig.DBName = v
-	}
-	if v, ok := env["POSTGRES_USER"]; ok && v != "" {
-		c.DBConfig.User = v
-	}
-	if v, ok := env["POSTGRES_PASSWORD"]; ok && v != "" {
-		c.DBConfig.Password = v
-	}
-
-	missing := make([]string, 0, 5)
-	if c.DBConfig.Host == "" {
-		missing = append(missing, "POSTGRES_HOST")
-	}
-	if c.DBConfig.Port == 0 {
-		missing = append(missing, "POSTGRES_PORT")
-	}
-	if c.DBConfig.DBName == "" {
-		missing = append(missing, "POSTGRES_DB")
-	}
-	if c.DBConfig.User == "" {
-		missing = append(missing, "POSTGRES_USER")
-	}
-	if c.DBConfig.Password == "" {
-		missing = append(missing, "POSTGRES_PASSWORD")
-	}
-	if len(missing) > 0 {
-		return fmt.Errorf("环境变量文件 %s 缺少必填项: %s", envPath, strings.Join(missing, ", "))
-	}
-
 	return nil
+}
+
+// getDotEnvPath 获取 .env 文件路径：ENV_FILE 优先，其次按 APP_ENV 选择。
+func (c *ConfigManager) getDotEnvPath() string {
+	if envPath := os.Getenv("ENV_FILE"); envPath != "" {
+		return envPath
+	}
+	dir := filepath.Dir(c.configPath)
+	if strings.ToLower(os.Getenv("APP_ENV")) == "prod" {
+		return filepath.Join(dir, ".env.production")
+	}
+	return filepath.Join(dir, ".env")
+}
+
+// expandEnvValue 展开 ${VAR} 与 ${VAR:-default} 占位符。
+// 变量未设置时展开为默认值，无默认值则展开为空。
+func expandEnvValue(value string) string {
+	re := regexp.MustCompile(`\$\{([^}:]+)(?::-([^}]*))?\}`)
+	return re.ReplaceAllStringFunc(value, func(match string) string {
+		parts := re.FindStringSubmatch(match)
+		if len(parts) < 2 {
+			return match
+		}
+		if val := os.Getenv(parts[1]); val != "" {
+			return val
+		}
+		if len(parts) >= 3 {
+			return parts[2]
+		}
+		return ""
+	})
 }
 
 // parseEnvFile 解析 .env 格式内容为 key-value 映射
@@ -268,16 +296,6 @@ func parseEnvFile(content string) map[string]string {
 		}
 	}
 	return result
-}
-
-// getPostgresEnvPath 获取 postgres.env 文件路径
-func (c *ConfigManager) getPostgresEnvPath() string {
-	// 优先从环境变量读取 env 文件路径
-	if envPath := os.Getenv("ENV_FILE"); envPath != "" {
-		return envPath
-	}
-	// 与 YAML 配置同目录，便于热读取
-	return filepath.Join(filepath.Dir(c.configPath), "postgres.env")
 }
 
 // GetDSN 获取数据库连接字符串
@@ -368,15 +386,4 @@ func splitFirst(s, sep string) (string, string, bool) {
 		}
 	}
 	return "", "", false
-}
-
-func parseInt(s string) int {
-	var n int
-	for _, c := range s {
-		if c < '0' || c > '9' {
-			continue
-		}
-		n = n*10 + int(c-'0')
-	}
-	return n
 }
