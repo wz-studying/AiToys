@@ -1,4 +1,3 @@
-// Package redis 分布式缓存与共享状态，覆盖限流、令牌吊销、统计缓存三类场景。
 package redis
 
 import (
@@ -120,7 +119,6 @@ func (m *Manager) Client() (*goredis.Client, error) {
 	return m.client, nil
 }
 
-// MustClient 获取客户端，未初始化时 panic（仅限启动期已校验的场景）。
 func (m *Manager) MustClient() *goredis.Client {
 	client, err := m.Client()
 	if err != nil {
