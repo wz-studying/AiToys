@@ -25,6 +25,7 @@ type Dependencies struct {
 	Emotion     *service.EmotionService
 	Achievement *service.AchievementService
 	Feedback    *service.FeedbackService
+	Wallet      *service.TokenWalletService
 
 	// TaskRepo 任务仓储（周统计 handler 需要）。
 	TaskRepo *repository.HabitTaskRepository
@@ -254,6 +255,19 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	feedback.Use(auth)
 	{
 		feedback.POST("", handler.NewFeedbackHandler(d.Feedback).Submit)
+	}
+
+	// ---------- Token 钱包 / 充值 ----------
+	walletHandler := handler.NewTokenWalletHandler(d.Wallet)
+	token := api.Group("/token")
+	token.Use(auth)
+	{
+		token.GET("/packages", walletHandler.ListPackages)
+		token.GET("/balance", walletHandler.GetBalance)
+		token.POST("/orders", walletHandler.CreateOrder)
+		token.GET("/orders", walletHandler.ListOrders)
+		token.POST("/orders/:orderNo/confirm", walletHandler.ConfirmOrder)
+		token.POST("/spend", walletHandler.Spend)
 	}
 
 	// ---------- 同步（设备端实时通道，公开） ----------

@@ -51,10 +51,9 @@ export function useAchievementWatcher(childId: number | undefined | null, autoLo
       const newMedals = medals.filter(m => m.isNew && m.isUnlocked);
 
       // 转换为 Achievement 格式
-      const achievements: Achievement[] = newMedals.map(medal => {
-        const userAchievementId = medal.unlockDate || String(medal.id);
-        return medalToAchievement(medal, userAchievementId);
-      });
+      const achievements: Achievement[] = newMedals.map(medal =>
+        medalToAchievement(medal, String(medal.userAchievementId ?? medal.id)),
+      );
 
       setQueue(prev => {
         // 避免重复添加

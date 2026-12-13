@@ -137,31 +137,8 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
         return dd;
       });
       set({ devices: list as DeviceListItem[], lastSyncTime: now });
-      if ((typeof isOnline === 'boolean' && prevIsOnline !== undefined) ||
-          (typeof battery === 'number' && prevBattery !== undefined)) {
-        // 只在已有"上一次"的状态下才检测边沿
-      }
     } else {
-      // 兜底：构造一个 demo currentDevice，让模拟/通知可以工作
-      const demo: DeviceDetail = {
-        id: 0,
-        deviceSn: 'DEMO-SN',
-        deviceName: '小智机器人',
-        childId: 0,
-        isOnline: typeof isOnline === 'boolean' ? (isOnline ? 1 : 0) : 1,
-        battery: typeof battery === 'number' ? Math.max(0, Math.min(100, battery)) : 80,
-        status: 1,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      } as unknown as DeviceDetail;
-      set({ currentDevice: demo, lastSyncTime: now });
-      // 首次构造 demo，prev 为 undefined，直接触发通知
-      if (typeof battery === 'number' && battery < 20) {
-        void notifyDeviceLowBattery({ battery });
-      }
-      if (typeof isOnline === 'boolean' && !isOnline) {
-        void notifyDeviceOffline();
-      }
+      return;
     }
   },
 
@@ -309,7 +286,7 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
   /** 设备状态文案（基于后端字段派生） */
   getStatusText: () => {
     const { currentDevice, devices } = get();
-    const dev = currentDevice ?? (devices[0] as unknown as DeviceDetail | undefined);
+    const dev = currentDevice ?? devices[0];
     if (!dev) return '还未绑定设备哦';
     const name = dev.deviceName || '小智机器人';
     const isOnline = dev.isOnline === 1;
@@ -326,7 +303,7 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
   /** 当前电量百分比（0-100）；无设备兜底 0 */
   getBatteryLevel: () => {
     const { currentDevice, devices } = get();
-    const dev = currentDevice ?? (devices[0] as unknown as DeviceDetail | undefined);
+    const dev = currentDevice ?? devices[0];
     if (!dev || typeof dev.battery !== 'number') return 0;
     return Math.max(0, Math.min(100, dev.battery));
   },

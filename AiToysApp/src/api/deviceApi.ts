@@ -1,12 +1,9 @@
-/**
+﻿/**
  * 设备相关API接口
  */
 
 import { apiClient } from './clientApi';
-import type {
-  ApiResponse,
-  ApiListResponse,
-} from '@/types';
+import type { ApiListResponse } from '@/types';
 
 // 设备状态枚举
 export type DeviceStatus = 1 | 2 | 3 | 4; // 1-正常 2-临时禁用 3-报废归档 4-升级锁定
@@ -135,7 +132,7 @@ export function getDeviceTypeLabel(type: DeviceType): string {
 export const deviceApi = {
   /** 注册新设备 */
   registerDevice: (data: RegisterDeviceRequest) =>
-    apiClient.post<ApiResponse<DeviceDetail>>('/devices/register', data),
+    apiClient.post<DeviceDetail>('/devices/register', data),
 
   /** 获取设备列表 */
   getDevices: () =>
@@ -151,37 +148,37 @@ export const deviceApi = {
 
   /** 获取设备详情 */
   getDevice: (deviceId: number) =>
-    apiClient.get<ApiResponse<DeviceDetail>>(`/devices/${deviceId}`),
+    apiClient.get<DeviceDetail>(`/devices/${deviceId}`),
 
   /** 根据序列号获取设备 */
   getDeviceBySn: (sn: string) =>
-    apiClient.get<ApiResponse<DeviceDetail>>(`/devices/sn/${sn}`),
+    apiClient.get<DeviceDetail>(`/devices/sn/${sn}`),
 
   /** 检查 SN 码 */
   checkSn: (sn: string) =>
     apiClient
-      .get<ApiResponse<CheckSnResult>>('/devices/check-sn', { sn })
+      .get<CheckSnResult>('/devices/check-sn', { sn })
       .catch(() => null),
 
   /** 一步绑定（按 SN 直接绑） */
   bindBySn: (data: BindBySnRequest) =>
-    apiClient.post<ApiResponse<DeviceDetail>>('/devices/bind', data),
+    apiClient.post<DeviceDetail>('/devices/bind', data),
 
   /** 更新设备信息 */
   updateDevice: (data: UpdateDeviceRequest) =>
-    apiClient.put<ApiResponse<void>>(`/devices/${data.id}`, data),
+    apiClient.put<void>(`/devices/${data.id}`, data),
 
   /** 绑定设备 */
   bindDevice: (deviceId: number, data: BindDeviceRequest) =>
-    apiClient.post<ApiResponse<void>>(`/devices/${deviceId}/bind`, data),
+    apiClient.post<void>(`/devices/${deviceId}/bind`, data),
 
   /** 解绑设备 */
   unbindDevice: (deviceId: number) =>
-    apiClient.post<ApiResponse<void>>(`/devices/${deviceId}/unbind`),
+    apiClient.post<void>(`/devices/${deviceId}/unbind`),
 
   /** 删除设备 */
   deleteDevice: (deviceId: number) =>
-    apiClient.delete<ApiResponse<void>>(`/devices/${deviceId}`),
+    apiClient.delete<void>(`/devices/${deviceId}`),
 
   /** 获取用户的设备列表 */
   getUserDevices: (userId: number) =>

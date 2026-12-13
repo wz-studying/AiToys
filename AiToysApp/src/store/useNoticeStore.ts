@@ -45,8 +45,7 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
   fetchNotices: async (query: NoticeQuery) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await noticeApi.getNotices(query);
-      const data = (res as any);
+      const data = await noticeApi.getNotices(query);
       set({
         notices: data?.items || data?.list || [],
         hasMore: data?.hasMore || false,
@@ -69,16 +68,12 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
     
     set({ isLoading: true });
     try {
-      const res = await noticeApi.getNotices(query);
-      if (res.code === 0) {
-        set({
-          notices: [...notices, ...res.data.items],
-          hasMore: res.data.hasMore,
-          isLoading: false,
-        });
-      } else {
-        set({ error: res.message, isLoading: false });
-      }
+      const data = await noticeApi.getNotices(query);
+      set({
+        notices: [...notices, ...data.items],
+        hasMore: data.hasMore,
+        isLoading: false,
+      });
     } catch (error) {
       set({ error: '加载更多失败', isLoading: false });
     }
@@ -87,20 +82,15 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
   markRead: async (noticeIds: string[]) => {
     set({ isSubmitting: true, error: null });
     try {
-      const res = await noticeApi.markRead({ noticeIds });
-      if (res.code === 0) {
-        const { notices } = get();
-        set({
-          notices: notices.map(n => 
-            noticeIds.includes(n.id) ? { ...n, status: 'read' as const } : n
-          ),
-          isSubmitting: false,
-        });
-        // 更新未读数
-        await get().fetchUnreadCount();
-      } else {
-        set({ error: res.message, isSubmitting: false });
-      }
+      await noticeApi.markRead({ noticeIds });
+      const { notices } = get();
+      set({
+        notices: notices.map(n => 
+          noticeIds.includes(n.id) ? { ...n, status: 'read' as const } : n
+        ),
+        isSubmitting: false,
+      });
+      await get().fetchUnreadCount();
     } catch (error) {
       set({ error: '标记已读失败', isSubmitting: false });
     }
@@ -109,17 +99,13 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
   markAllRead: async (childId?: string) => {
     set({ isSubmitting: true, error: null });
     try {
-      const res = await noticeApi.markAllRead(childId);
-      if (res.code === 0) {
-        const { notices } = get();
-        set({
-          notices: notices.map(n => ({ ...n, status: 'read' as const })),
-          isSubmitting: false,
-        });
-        await get().fetchUnreadCount();
-      } else {
-        set({ error: res.message, isSubmitting: false });
-      }
+      await noticeApi.markAllRead(childId);
+      const { notices } = get();
+      set({
+        notices: notices.map(n => ({ ...n, status: 'read' as const })),
+        isSubmitting: false,
+      });
+      await get().fetchUnreadCount();
     } catch (error) {
       set({ error: '标记全部已读失败', isSubmitting: false });
     }
@@ -128,17 +114,13 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
   deleteNotice: async (noticeId: string) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await noticeApi.deleteNotice(noticeId);
-      if (res.code === 0) {
-        const { notices } = get();
-        set({
-          notices: notices.filter(n => n.id !== noticeId),
-          isLoading: false,
-        });
-        await get().fetchUnreadCount();
-      } else {
-        set({ error: res.message, isLoading: false });
-      }
+      await noticeApi.deleteNotice(noticeId);
+      const { notices } = get();
+      set({
+        notices: notices.filter(n => n.id !== noticeId),
+        isLoading: false,
+      });
+      await get().fetchUnreadCount();
     } catch (error) {
       set({ error: '删除通知失败', isLoading: false });
     }
@@ -146,10 +128,8 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
 
   fetchStats: async () => {
     try {
-      const res = await noticeApi.getStats();
-      if (res.code === 0) {
-        set({ stats: res.data });
-      }
+      const data = await noticeApi.getStats();
+      set({ stats: data });
     } catch (error) {
       console.error('获取通知统计失败', error);
     }
@@ -157,10 +137,8 @@ export const useNoticeStore = create<NoticeState>()((set, get) => ({
 
   fetchUnreadCount: async () => {
     try {
-      const res = await noticeApi.getUnreadCount();
-      if (res.code === 0) {
-        set({ unreadCount: res.data });
-      }
+      const data = await noticeApi.getUnreadCount();
+      set({ unreadCount: data });
     } catch (error) {
       console.error('获取未读数失败', error);
     }

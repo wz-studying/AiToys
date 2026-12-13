@@ -13,6 +13,8 @@ import (
 
 	"aitoys/aitoysapi/internal/jwt"
 	"aitoys/aitoysapi/jobs"
+	"aitoys/aitoysapi/manage/cache/redis"
+	"aitoys/aitoysapi/manage/config"
 	"aitoys/aitoysapi/manage/database/migrate"
 	"aitoys/aitoysapi/manage/database/postgres"
 	"aitoys/aitoysapi/middleware"
@@ -146,6 +148,20 @@ func main() {
 
 	db := pgMgr.GetDB()
 
+	// Redis 是必需依赖：连接失败（重试 3 次）即终止启动
+	redisMgr := redis.GetManager()
+	redisCfg := config.GetConfigManager().RedisConfig
+	redisMgr.SetConfig(redis.Config{
+		Addr:     redisCfg.Addr(),
+		Password: redisCfg.Password,
+		DB:       redisCfg.DB,
+		PoolSize: redisCfg.PoolSize,
+	})
+	if err := redisMgr.Init(); err != nil {
+		log.Fatalf("Redis 初始化失败: %v", err)
+	}
+	defer redisMgr.Close()
+
 	// 初始化所有仓储
 	userRepo := repository.NewUserRepository(db)
 	childRepo := repository.NewChildInfoRepository(db)
@@ -162,6 +178,7 @@ func main() {
 	userAchRepo := repository.NewUserAchievementRepository(db)
 	phraseRepo := repository.NewEncouragementPhraseRepository(db)
 	feedbackRepo := repository.NewFeedbackRepository(db)
+	walletRepo := repository.NewTokenWalletRepository(db)
 
 	// 初始化所有服务
 	userSvc := service.NewUserService(userRepo)
@@ -177,6 +194,7 @@ func main() {
 	emotionSvc := service.NewEmotionService(emotionRepo, phraseRepo, alertRepo)
 	achievementSvc := service.NewAchievementService(achievementRepo, userAchRepo)
 	feedbackSvc := service.NewFeedbackService(feedbackRepo)
+	walletSvc := service.NewTokenWalletService(db, walletRepo)
 
 	// 注册路由（统一由 router 包提供，全项目唯一路由表）
 	api := r.Group("/api/v1")
@@ -220,6 +238,7 @@ func main() {
 		Emotion:     emotionSvc,
 		Achievement: achievementSvc,
 		Feedback:    feedbackSvc,
+		Wallet:      walletSvc,
 		TaskRepo:    taskRepo,
 		Phrase:      phraseRepo,
 		Tokens:      tokenMgr,

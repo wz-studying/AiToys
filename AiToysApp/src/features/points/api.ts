@@ -148,8 +148,7 @@ function toOverview(raw: any): PointsOverview {
 export const pointsApi = {
   /** 获取积分总览 */
   async getOverview(childId: string | number): Promise<PointsOverview> {
-    const res = await pointsService.getPointsOverview(Number(childId));
-    const data = (res as any)?.data ?? res;
+    const data = await pointsService.getPointsOverview(Number(childId));
     return toOverview(data);
   },
 
@@ -162,20 +161,19 @@ export const pointsApi = {
     const page = params.page ?? 1;
     const size = params.size ?? 20;
 
-    const res: any = await pointsService.getTransactions(
+    const res = await pointsService.getTransactions(
       Number(params.childId),
       page,
       size,
       params.type,
     );
-    const list: any[] =
-      res?.data?.items || res?.data?.list || res?.items || res?.list || [];
-    const total: number = res?.data?.total ?? list.length;
-    const pageSize: number = res?.data?.pageSize ?? size;
+    const list: any[] = res?.items || [];
+    const total: number = res?.total ?? list.length;
+    const pageSize: number = res?.pageSize ?? size;
     return {
       list: list.map(toRecord),
       total,
-      hasMore: res?.data?.hasMore ?? page * pageSize < total,
+      hasMore: res?.hasMore ?? page * pageSize < total,
     };
   },
 
@@ -184,8 +182,7 @@ export const pointsApi = {
     childId: string | number,
     days = 7,
   ): Promise<PointsTrendPoint[]> {
-    const res: any = await pointsService.getTrend(Number(childId), days);
-    const data: any[] = (res as any)?.data ?? res ?? [];
+    const data = await pointsService.getTrend(Number(childId), days);
     const today = new Date();
     return (Array.isArray(data) ? data : []).map((d) => {
       const dt = new Date(String(d.date));
@@ -203,9 +200,9 @@ export const pointsApi = {
   },
 
   async getProducts(): Promise<PointsProduct[]> {
-    const res: any = await apiClient.get<any>('/points/products');
-    const data: any[] = (res as any)?.data?.list ?? (res as any)?.data ?? [];
-    return (Array.isArray(data) ? data : []).map((d) => ({
+    const data = await apiClient.get<any>('/points/products');
+    const list: any[] = Array.isArray(data) ? data : (data?.list ?? []);
+    return list.map((d) => ({
       id: Number(d.id),
       name: String(d.name ?? ''),
       icon: String(d.icon ?? '🎁'),
@@ -218,12 +215,11 @@ export const pointsApi = {
     childId: string | number,
     product: PointsProduct,
   ): Promise<RedeemResult> {
-    const res: any = await pointsService.redeem(
+    const data = await pointsService.redeem(
       Number(childId),
       product.id,
       product.cost,
     );
-    const data: any = (res as any)?.data ?? res;
     return {
       success: !!data?.success,
       remainingPoints: Number(data?.remainingPoints ?? 0),

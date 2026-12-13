@@ -3,7 +3,7 @@ import { apiClient } from './clientApi';
 import { alertApi, type AlertListItem } from './alertApi';
 import { deviceApi, type DeviceListItem } from './deviceApi';
 import { habitApi, type TodaySummary } from './habitTypes';
-import type { ApiResponse, ApiListResponse } from '@/types';
+import type { ApiListResponse } from '@/types';
 
 // ---------- 类型 ----------
 import type { EmotionTag } from './emotionApi';
@@ -32,56 +32,6 @@ export interface DeviceSummary {
   modeLabel: string;        // 日间模式 · 习惯教练
 }
 
-// ---------- Mock 数据生成器 ----------
-function generateMockDailyStats(childId: number, date: string): DailyStats {
-  // 根据日期生成不同的数据，让数据看起来更真实
-  const dayOfWeek = new Date(date).getDay();
-  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-
-  // 周末任务少一些
-  const baseTasks = isWeekend ? 2 : 4;
-  const completedTasks = Math.floor(Math.random() * (baseTasks + 1));
-
-  // 随机情绪
-  const emotions: EmotionTag[] = ['happy', 'happy', 'happy', 'calm', 'calm', 'sad'];
-  const emotion = emotions[Math.floor(Math.random() * emotions.length)];
-
-  return {
-    childId,
-    date,
-    habitSummary: {
-      childId,
-      date,
-      totalDue: baseTasks,
-      completedCount: completedTasks,
-      completionRate: baseTasks > 0 ? completedTasks / baseTasks : 0,
-      totalPoints: completedTasks * 5,
-      completedTaskIds: [],
-    },
-    todayPoints: completedTasks * 5 + Math.floor(Math.random() * 10),
-    emotion: {
-      tag: emotion,
-      note: emotion === 'happy' ? '今天很开心！' : emotion === 'sad' ? '有点难过' : '心情平静',
-      recordedAt: new Date().toISOString(),
-    },
-  };
-}
-
-function generateMockDevice(childId: number): DeviceListItem {
-  return {
-    id: 1,
-    deviceSn: 'AITOYS-2024-001',
-    childId,
-    deviceName: '小星伙伴',
-    deviceType: 'plush_toy',
-    isOnline: 1,
-    battery: 85,
-    status: 1,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-}
-
 // ---------- 仪表盘 API ----------
 export const dashboardApi = {
   getDailyStats: async (
@@ -89,38 +39,32 @@ export const dashboardApi = {
     date: string
   ): Promise<DailyStats | null> => {
     try {
-      const result = await apiClient.get<DailyStats | ApiResponse<DailyStats>>(
+      const data = await apiClient.get<DailyStats>(
         '/children/current/daily-stats',
         { childId: String(childId), date }
       );
-      const data = (result as any)?.data ?? result;
-      return data as DailyStats;
+      return data;
     } catch (e) {
       console.warn(
-        '[dashboardApi.getDailyStats] 后端暂未实现，使用Mock数据',
+        '[dashboardApi.getDailyStats]',
         (e as Error)?.message
       );
-      return generateMockDailyStats(childId, date);
+      return null;
     }
   },
 
   /** 未读预警数量 */
   getUnreadAlertCount: async (childId: number): Promise<number> => {
-    try {
-      const r = await alertApi.getUnreadCount(childId);
-      const data: any = (r as any)?.data ?? r;
-      return Number(data?.count ?? 0);
-    } catch {
-      // Mock 数据：随机返回 0-3 条
-      return Math.floor(Math.random() * 4);
-    }
+    const r = await alertApi.getUnreadCount(childId);
+    const data: any = r;
+    return Number(data?.count ?? 0);
   },
 
   /** 获取未读预警列表（用于横幅点进去跳转后展示） */
   getUnreadAlerts: async (childId: number): Promise<AlertListItem[]> => {
     try {
       const r: any = await alertApi.getUnreadAlerts(childId);
-      return (r?.list || r?.data?.list || []) as AlertListItem[];
+      return (r?.list || []) as AlertListItem[];
     } catch {
       return [];
     }
@@ -133,8 +77,7 @@ export const dashboardApi = {
         '/devices',
         { child_id: String(childId), status: 'active' } as any
       );
-      const list: DeviceListItem[] =
-        (r?.list as any) || (r?.data?.list as any) || [];
+      const list: DeviceListItem[] = (r?.list as any) || [];
       if (list.length) return list[0];
     } catch {
       // 忽略，回退用现有接口
@@ -144,39 +87,22 @@ export const dashboardApi = {
       const userId = await getUserIdFromStorage();
       if (!userId) return null;
       const r: any = await deviceApi.getUserDevices(userId);
-      const list: DeviceListItem[] =
-        (r?.list as any) || (r?.data?.list as any) || [];
+      const list: DeviceListItem[] = (r?.list as any) || [];
       const matched = list.find(
         (d) => Number(d.childId) === Number(childId) && d.status === 1
       );
       return matched || list.find((d) => Number(d.childId) === Number(childId)) || null;
     } catch {
-      // 后端未实现时返回 Mock 设备
-      return generateMockDevice(childId);
+      return null;
     }
   },
 
   /**
-   * 习惯打卡汇总（带 fallback）
+   * 习惯打卡汇总
    * 习惯 API 已有 getTodaySummary；返回包装后的对象
    */
   getHabitSummary: async (childId: number) => {
-    try {
-      const r: any = await habitApi.getTodaySummary(childId);
-      return (r?.data as TodaySummary) || (r as TodaySummary) || null;
-    } catch {
-      // 后端未实现时返回 Mock 数据
-      const today = new Date().toISOString().split('T')[0];
-      return {
-        childId,
-        date: today,
-        totalDue: 4,
-        completedCount: Math.floor(Math.random() * 5),
-        completionRate: 0.75,
-        totalPoints: Math.floor(Math.random() * 30),
-        completedTaskIds: [],
-      };
-    }
+    return (await habitApi.getTodaySummary(childId)) ?? null;
   },
 };
 

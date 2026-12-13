@@ -5,7 +5,6 @@
 import { apiClient } from './clientApi';
 import { pointsType } from '@/styles/decorTokens';
 import type {
-  ApiResponse,
   ApiPageResponse,
 } from '@/types';
 
@@ -61,15 +60,15 @@ export function formatPoints(points: number): string {
 export const pointsApi = {
   /** 获取儿童积分 */
   getPoints: (childId: number) =>
-    apiClient.get<ApiResponse<PointsAccount>>(`/children/${childId}/points`),
+    apiClient.get<PointsAccount>(`/children/${childId}/points`),
 
   /** 增加积分 */
   addPoints: (childId: number, amount: number, remark?: string) =>
-    apiClient.post<ApiResponse<PointsAccount>>('/points/add', { childId, amount, remark }),
+    apiClient.post<PointsAccount>('/points/add', { childId, amount, remark }),
 
   /** 使用积分 */
   usePoints: (childId: number, amount: number, remark?: string) =>
-    apiClient.post<ApiResponse<PointsAccount>>('/points/use', { childId, amount, remark }),
+    apiClient.post<PointsAccount>('/points/use', { childId, amount, remark }),
 
   /** 获取积分流水 */
   getTransactions: (childId: number, page = 1, pageSize = 20) =>
@@ -85,7 +84,7 @@ export const pointsApi = {
         `/children/${childId}/points/transactions`,
         { page: 1, pageSize: 100 }
       );
-      const transactions = res.data?.items || [];
+      const transactions = res.items || [];
 
       // 解析本周时间范围
       const startDate = new Date(weekStart);
@@ -113,7 +112,7 @@ export const pointsApi = {
         `/children/${childId}/points/transactions`,
         { page: 1, pageSize: 50 }
       );
-      const transactions = res.data?.items || [];
+      const transactions = res.items || [];
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);

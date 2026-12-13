@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store';
 import { AlertModal } from '@/components/alertModal';
 import { ToastHost } from '@/components/common/toastHost';
 import { CelebrationHost } from '@/components/common/celebrationHost';
+import { FloatingScoreProvider } from '@/components/floatingScoreProvider';
 import { DeviceRefreshHost } from '@/components/common/deviceRefreshHost';
 import { NetworkBanner } from '@/components/common/networkBanner';
 import { SyncBanner } from '@/components/common/syncBanner';
@@ -100,18 +101,20 @@ export default function RootLayout() {
           - 所有子组件都可以通过 useTheme() 访问主题
         */}
         <ThemeProvider>
-          <AuthInitializer>
-            <Stack screenOptions={{ headerShown: false }} />
-          </AuthInitializer>
-          <AlertModal />
-          <ToastHost />
-          <NetworkBanner />
-          <SyncBanner />
-          <CelebrationHost />
-          <DeviceWatcher />
-          <DeviceRefreshHost />
-          <NotificationHost />
-          <SyncHost />
+          <FloatingScoreProvider>
+            <AuthInitializer>
+              <Stack screenOptions={{ headerShown: false }} />
+            </AuthInitializer>
+            <AlertModal />
+            <ToastHost />
+            <NetworkBanner />
+            <SyncBanner />
+            <CelebrationHost />
+            <DeviceWatcher />
+            <DeviceRefreshHost />
+            <NotificationHost />
+            <SyncHost />
+          </FloatingScoreProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

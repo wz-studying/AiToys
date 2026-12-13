@@ -1,7 +1,6 @@
 
 import { apiClient, API_BASE_URL } from './clientApi';
 import type {
-  ApiResponse,
   ChatMessage,
   ChatConversation,
 } from '@/types';
@@ -81,15 +80,15 @@ export const sessionApi = {
   updateSession: (
     id: string | number,
     data: UpdateSessionRequest,
-  ) => apiClient.put<ApiResponse<void>>(`/sessions/${id}`, data),
+  ) => apiClient.put<void>(`/sessions/${id}`, data),
 
   /** 删除会话 */
   deleteSession: (id: string | number) =>
-    apiClient.delete<ApiResponse<void>>(`/sessions/${id}`),
+    apiClient.delete<void>(`/sessions/${id}`),
 
   /** 结束会话 */
   endSession: (id: string | number) =>
-    apiClient.post<ApiResponse<void>>(`/sessions/${id}/end`),
+    apiClient.post<void>(`/sessions/${id}/end`),
 
   /** 获取儿童会话列表 */
   getChildSessions: async (
@@ -116,7 +115,7 @@ export const sessionApi = {
     const limit = size;
 
     try {
-      const r: any = await apiClient.get<SessionListPage | { list: any[]; total: number; page: number; size: number }>(
+      const data = await apiClient.get<SessionListPage | { list: any[]; total: number; page: number; size: number }>(
         '/sessions',
         {
           child_id: String(params.childId),
@@ -124,7 +123,6 @@ export const sessionApi = {
           limit,
         } as any,
       );
-      const data: any = (r as any).data ?? r;
       return {
         list: data?.list || [],
         total: Number(data?.total ?? 0),
@@ -276,11 +274,10 @@ getSessionDetailPaged: async (
 
   try {
     const offset = (pageNum - 1) * size;
-    const r: any = await apiClient.get<any>(
+    const data: any = await apiClient.get<any>(
       `/messages/session/${sessionId}`,
       { limit: size, offset } as any,
     );
-    const data: any = (r as any).data ?? r;
     const rawList: any[] = Array.isArray(data)
       ? data
       : (data?.messages || data?.list || []);
@@ -323,7 +320,7 @@ getSessionDetailPaged: async (
 
   /** 删除消息 */
   deleteMessage: (id: string | number) =>
-    apiClient.delete<ApiResponse<void>>(`/messages/${id}`),
+    apiClient.delete<void>(`/messages/${id}`),
 };
 
 export const audioApi = {

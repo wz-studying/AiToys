@@ -5,9 +5,7 @@
 import { apiClient } from './clientApi';
 import { noticeLevel } from '@/styles/decorTokens';
 import type {
-  ApiResponse,
   ApiListResponse,
-  ApiPageResponse,
 } from '@/types';
 
 // 预警类型
@@ -89,7 +87,6 @@ export function getAlertLevelLabel(level: AlertLevel): string {
   }
 }
 
-// 获取预警级别颜色；未知级别回落到弱化文字色，由调用方决定具体语义
 export function getAlertLevelColor(level: AlertLevel): string {
   switch (level) {
     case 1: return noticeLevel.info;
@@ -102,27 +99,27 @@ export function getAlertLevelColor(level: AlertLevel): string {
 export const alertApi = {
   /** 创建预警 */
   createAlert: (data: CreateAlertRequest) =>
-    apiClient.post<ApiResponse<AlertListItem>>('/alerts', data),
+    apiClient.post<AlertListItem>('/alerts', data),
 
   /** 获取预警详情 */
   getAlert: (alertId: number) =>
-    apiClient.get<ApiResponse<AlertListItem>>(`/alerts/${alertId}`),
+    apiClient.get<AlertListItem>(`/alerts/${alertId}`),
 
   /** 更新预警 */
   updateAlert: (alertId: number, data: Partial<CreateAlertRequest>) =>
-    apiClient.put<ApiResponse<void>>(`/alerts/${alertId}`, data),
+    apiClient.put<void>(`/alerts/${alertId}`, data),
 
   /** 标记已读 */
   markAsRead: (alertId: number) =>
-    apiClient.post<ApiResponse<void>>(`/alerts/${alertId}/read`),
+    apiClient.post<void>(`/alerts/${alertId}/read`),
 
   /** 标记已处理 */
   markAsHandled: (alertId: number) =>
-    apiClient.post<ApiResponse<void>>(`/alerts/${alertId}/handle`),
+    apiClient.post<void>(`/alerts/${alertId}/handle`),
 
   /** 删除预警 */
   deleteAlert: (alertId: number) =>
-    apiClient.delete<ApiResponse<void>>(`/alerts/${alertId}`),
+    apiClient.delete<void>(`/alerts/${alertId}`),
 
   /** 获取预警列表 */
   getAlerts: (params?: { childId?: number; isRead?: boolean; isHandled?: boolean }) =>
@@ -138,5 +135,5 @@ export const alertApi = {
 
   /** 获取儿童未读预警数量 */
   getUnreadCount: (childId: number) =>
-    apiClient.get<ApiResponse<{ count: number }>>(`/alerts/child/${childId}/unread/count`),
+    apiClient.get<{ count: number }>(`/alerts/child/${childId}/unread/count`),
 };

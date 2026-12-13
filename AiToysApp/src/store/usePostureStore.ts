@@ -72,12 +72,8 @@ export const usePostureStore = create<PostureState>()((set, get) => ({
   fetchReport: async (childId: string, date: string) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await postureApi.getReport(childId, date);
-      if (res.code === 0) {
-        set({ currentReport: res.data, isLoading: false });
-      } else {
-        set({ error: res.message, isLoading: false });
-      }
+      const data = await postureApi.getReport(childId, date);
+      set({ currentReport: data ?? null, isLoading: false });
     } catch (error) {
       set({ error: '获取坐姿报告失败', isLoading: false });
     }
@@ -86,16 +82,12 @@ export const usePostureStore = create<PostureState>()((set, get) => ({
   resolveAlert: async (alertId: string) => {
     set({ isSubmitting: true, error: null });
     try {
-      const res = await postureApi.resolveAlert(alertId);
-      if (res.code === 0) {
-        const { alerts } = get();
-        set({
-          alerts: alerts.map(a => a.id === alertId ? { ...a, resolvedAt: new Date().toISOString() } : a),
-          isSubmitting: false,
-        });
-      } else {
-        set({ error: res.message, isSubmitting: false });
-      }
+      await postureApi.resolveAlert(alertId);
+      const { alerts } = get();
+      set({
+        alerts: alerts.map(a => a.id === alertId ? { ...a, resolvedAt: new Date().toISOString() } : a),
+        isSubmitting: false,
+      });
     } catch (error) {
       set({ error: '处理提醒失败', isSubmitting: false });
     }

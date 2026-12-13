@@ -194,7 +194,7 @@ export const habitApi = {
       const taskList: TaskListItem[] = Array.isArray(tasksResp)
         ? tasksResp
         : (tasksResp as any)?.list || [];
-      const summary: TodaySummary = (summaryResp as any)?.data ?? (summaryResp as any);
+      const summary: TodaySummary = summaryResp;
 
       const completedSet = new Set(summary?.completedTaskIds || []);
       const todayStr = new Date().toISOString().slice(0, 10);
@@ -234,7 +234,7 @@ export const habitApi = {
     const data = await apiClient.post<any>('/records/check-in', {
       taskId: req.taskId,
     });
-    const record = (data as any)?.data ?? (data as any);
+    const record = data;
     return {
       points: Number(record?.points ?? record?.Points ?? 0),
       completedAt:
@@ -251,7 +251,7 @@ export const habitApi = {
       childId: req.childId,
       channel: req.channel ?? 'both',
     });
-    const result = (data as any)?.data ?? data;
+    const result = data;
     return {
       success: result?.success ?? true,
       message: result?.message ?? '提醒已发送',
@@ -268,7 +268,7 @@ export const habitApi = {
       `/records/calendar/${year}/${month}`,
       { childId: String(childId) },
     );
-    const raw: any = (data as any)?.data ?? data;
+    const raw: any = data;
     const days: HabitCalendarDay[] = (raw?.days || []).map((d: any) => {
       const isCompleted = !!d.isCompleted;
       const isFuture = String(d.date) > todayKey();

@@ -6,7 +6,9 @@ import { usePointsStore } from '@/store/usePointsStore';
 import { useChildStore } from '@/store/useChildStore';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
 import { habitApi, type CalendarDayStatus, type MonthCalendar } from '@/api/habitApi';
-import { weekKeyOf, weekDays, prevWeekStartKey, todayKey, addDays } from '../utils/date';
+import { achievementApi } from '@/api/achievementApi';
+import { sessionApi } from '@/api/aiChatApi';
+import { weekKeyOf, weekDays, todayKey, addDays } from '../utils/date';
 import type { WeeklyReportInput, WeekMedal, EmotionDist } from '../types';
 
 /** 取当月 + 上一月（用于跨月） */
@@ -77,6 +79,9 @@ export function useWeeklyReportData(childId?: number | null) {
   const [emotionHistory, setEmotionHistory] = useState<
     { emotionType: string; recordedAt: string }[]
   >([]);
+  // 本周新勋章与对话数（来自远端）
+  const [newMedals, setNewMedals] = useState<WeekMedal[]>([]);
+  const [dialogueCount, setDialogueCount] = useState(0);
   useEffect(() => {
     if (!childId) return;
     let cancelled = false;
@@ -92,6 +97,28 @@ export function useWeeklyReportData(childId?: number | null) {
         setEmotionHistory(filtered);
       } catch {
         if (!cancelled) setEmotionHistory([]);
+      }
+      try {
+        const medals = await achievementApi.getMedalList(childId);
+        if (cancelled) return;
+        const mondayMs = new Date(monday).getTime();
+        setNewMedals(
+          medals
+            .filter((m) => m.isUnlocked && m.unlockDate && new Date(m.unlockDate).getTime() >= mondayMs)
+            .map((m) => ({ icon: m.icon, name: m.name })),
+        );
+      } catch {
+        if (!cancelled) setNewMedals([]);
+      }
+      try {
+        const sessions = await sessionApi.getChildSessions(childId, 100);
+        if (cancelled) return;
+        const mondayMs = new Date(monday).getTime();
+        setDialogueCount(
+          sessions.filter((s) => new Date(s.createdAt).getTime() >= mondayMs).length,
+        );
+      } catch {
+        if (!cancelled) setDialogueCount(0);
       }
     })();
     return () => {
@@ -127,10 +154,7 @@ export function useWeeklyReportData(childId?: number | null) {
       dailyRates.reduce((s, d) => s + d.rate, 0) / dailyRates.length,
     );
 
-    // ====== 上周数据（mock seed） ======
-    const lastWeekKey = prevWeekStartKey(wk);
-    const seed = (childId * 7 + hash(lastWeekKey)) % 100;
-    const lastWeekRate = Math.max(20, Math.min(95, weeklyRate - 5 + ((seed % 30) - 15)));
+    // ====== 上周数据 ======
     const lastWeekDailyRates = Array.from({ length: 7 }, (_, i) => {
       const d = addDays(lastWeekMonday, i);
       const key = todayKey(d);
@@ -144,22 +168,19 @@ export function useWeeklyReportData(childId?: number | null) {
       return { rate: total === 0 ? 0 : Math.round((completed / total) * 100), completed, total };
     });
     const lastWeekCompletedHabits = lastWeekDailyRates.reduce((s, d) => s + d.completed, 0);
+    const lastWeekRate = Math.round(
+      lastWeekDailyRates.reduce((s, d) => s + d.rate, 0) / lastWeekDailyRates.length,
+    );
 
     // ====== 累计积分 / 本周获得 ======
-    const totalPoints = pointsAccount?.totalPoints ?? 200;
+    const totalPoints = pointsAccount?.totalPoints ?? 0;
     const weeklyPoints = Math.round(POINTS_PER_TASK * dailyRates.reduce((s, d) => s + d.completed, 0));
 
     // ====== 连续打卡天数 ======
     const streakDays = computeStreak(dailyRates, cur.data.days, monday, today);
 
-    // ====== 勋章（mock 一两条） ======
-    const newMedals: WeekMedal[] = mockMedals(seed);
-
-    // ====== 对话条数 ======
-    const dialogueCount = 5 + (seed % 18);
-
     // ====== 情绪分布 ======
-    const emotionDist = mockEmotionDist(seed);
+    const emotionDist = buildEmotionDist(emotionHistory);
 
     return {
       childId,
@@ -176,7 +197,7 @@ export function useWeeklyReportData(childId?: number | null) {
       lastWeekCompletedHabits,
       favorites: favoritesThisWeek,
     };
-  }, [childId, currentChild?.name, cur.data, pointsAccount?.totalPoints, tasks, favoritesThisWeek]);
+  }, [childId, currentChild?.name, cur.data, pointsAccount?.totalPoints, tasks, favoritesThisWeek, emotionHistory, newMedals, dialogueCount, lastMonthCalendar]);
 
   return { input, emotionHistory };
 }
@@ -184,12 +205,6 @@ export function useWeeklyReportData(childId?: number | null) {
 // ======== helpers ========
 
 const POINTS_PER_TASK = 10;
-
-function hash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
 
 /**
  * 计算 streakDays（从今天往前数连续完成天数）
@@ -226,28 +241,14 @@ function computeStreak(
   return Math.max(1, streak || (dailyRates[dailyRates.length - 1].rate > 0 ? 1 : 0));
 }
 
-function mockMedals(seed: number): WeekMedal[] {
-  const all: WeekMedal[] = [
-    { icon: '🌈', name: '坚持7天勋章' },
-    { icon: '📚', name: '阅读小达人勋章' },
-    { icon: '💧', name: '每天喝水平安' },
-    { icon: '🧹', name: '家务小帮手' },
-    { icon: '🎨', name: '创意艺术家' },
-    { icon: '🏃', name: '运动小达人' },
-  ];
-  const n = (seed % 3); // 0..2 枚
-  const list: WeekMedal[] = [];
-  for (let i = 0; i < n; i++) list.push(all[(seed + i) % all.length]);
-  return list;
-}
-
-function mockEmotionDist(seed: number): EmotionDist[] {
-  const all: EmotionDist[] = [
-    { emotion: 'happy', count: 3 + ((seed + 1) % 4) },
-    { emotion: 'calm', count: 1 + ((seed + 2) % 3) },
-    { emotion: 'sad', count: ((seed + 3) % 2) },
-    { emotion: 'angry', count: ((seed + 5) % 2) },
-    { emotion: 'scared', count: 0 },
-  ];
-  return all;
+/** 情绪记录聚合为分布 */
+function buildEmotionDist(
+  history: { emotionType: string; recordedAt: string }[],
+): EmotionDist[] {
+  const keys: EmotionDist['emotion'][] = ['happy', 'calm', 'sad', 'angry', 'scared'];
+  const counts = new Map<string, number>();
+  for (const r of history) {
+    counts.set(r.emotionType, (counts.get(r.emotionType) ?? 0) + 1);
+  }
+  return keys.map((emotion) => ({ emotion, count: counts.get(emotion) ?? 0 }));
 }

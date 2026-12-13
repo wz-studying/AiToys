@@ -4,7 +4,7 @@
  */
 
 import { apiClient } from './clientApi';
-import type { ApiResponse, ApiPageResponse } from '@/types';
+import type { ApiPageResponse } from '@/types';
 
 export interface PointsOverview {
   childId: number;
@@ -29,12 +29,8 @@ export interface PointsTrend {
 }
 
 const pointsService = {
-  /**
-   * 获取积分总览
-   * 返回孩子的积分总数、可使用积分、已消耗积分、已获得积分
-   */
   getPointsOverview: (childId: number) =>
-    apiClient.get<ApiResponse<PointsOverview>>(`/children/${childId}/points`),
+    apiClient.get<PointsOverview>(`/children/${childId}/points`),
 
   getTransactions: (
     childId: number,
@@ -48,13 +44,13 @@ const pointsService = {
     ),
 
   getTrend: (childId: number, days: number = 7) =>
-    apiClient.get<ApiResponse<PointsTrend[]>>(
+    apiClient.get<PointsTrend[]>(
       `/children/${childId}/points/trend`,
       { days } as any
     ),
 
   redeem: (childId: number, productId: number, cost: number) =>
-    apiClient.post<ApiResponse<{ success: boolean; remainingPoints: number }>>(
+    apiClient.post<{ success: boolean; remainingPoints: number }>(
       `/children/${childId}/points/redeem`,
       { productId, cost }
     ),

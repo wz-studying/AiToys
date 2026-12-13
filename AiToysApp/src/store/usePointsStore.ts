@@ -47,7 +47,7 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
     try {
       const res = await pointsApi.getPoints(childId);
       set({
-        account: res.data || null,
+        account: res || null,
         isLoading: false
       });
     } catch (error: any) {
@@ -63,8 +63,8 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
     try {
       const res = await pointsApi.getTransactions(childId);
       set({
-        transactions: res.data?.items || [],
-        hasMore: res.data?.hasMore || false,
+        transactions: res.items || [],
+        hasMore: res.hasMore || false,
         isLoading: false
       });
     } catch (error: any) {
@@ -81,7 +81,7 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
     try {
       const res = await pointsApi.addPoints(childId, amount, remark);
       set((state) => {
-        const returned = (res as any)?.data;
+        const returned = res;
         if (returned && typeof returned === 'object' && 'totalPoints' in returned) {
           return {
             account: {
@@ -166,7 +166,7 @@ export const usePointsStore = create<PointsState>()((set, get) => ({
       const res = await pointsApi.usePoints(childId, amount, remark);
       set((state) => {
         // 后端 UsePoints 同样只返回 success 不返回账户，避免清空 store
-        const returned = (res as any)?.data;
+        const returned = res;
         if (returned && typeof returned === 'object' && 'totalPoints' in returned) {
           return {
             account: {

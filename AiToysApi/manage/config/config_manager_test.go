@@ -152,7 +152,7 @@ func TestLoadMissingRequiredFields(t *testing.T) {
 // TestLoadSuccess 完整配置应加载成功并生成 DSN。
 func TestLoadSuccess(t *testing.T) {
 	dir := t.TempDir()
-	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: yamlhost\n  port: 5432\n  name: yamldb\n  pool_size: 10\n  max_overflow: 20\n")
+	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\n  env: dev\n  port: 8080\ndatabase:\n  host: yamlhost\n  port: 5432\n  name: yamldb\n  pool_size: 10\n  max_overflow: 20\nredis:\n  host: localhost\n  port: 6379\n")
 	writeEnvFile(t, dir, "POSTGRES_HOST=envhost\nPOSTGRES_PORT=5433\nPOSTGRES_DB=envdb\nPOSTGRES_USER=envuser\nPOSTGRES_PASSWORD=envpass\n")
 
 	m := newTestManager(yamlPath)
@@ -196,6 +196,18 @@ func TestLoadMissingPoolSize(t *testing.T) {
 	m := newTestManager(yamlPath)
 	if err := m.Load(); err == nil {
 		t.Fatal("缺少 pool_size 时应返回错误")
+	}
+}
+
+// TestLoadMissingRedis Redis 配置缺失时应报错。
+func TestLoadMissingRedis(t *testing.T) {
+	dir := t.TempDir()
+	yamlPath := writeYamlFile(t, dir, "app:\n  name: aitoys\ndatabase:\n  host: h\n  port: 5432\n  name: d\n  pool_size: 10\n")
+	writeEnvFile(t, dir, "POSTGRES_HOST=h\nPOSTGRES_PORT=5432\nPOSTGRES_DB=d\nPOSTGRES_USER=u\nPOSTGRES_PASSWORD=p\n")
+
+	m := newTestManager(yamlPath)
+	if err := m.Load(); err == nil {
+		t.Fatal("缺少 Redis 配置时应返回错误")
 	}
 }
 

@@ -18,7 +18,6 @@ import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { rechargeAccent } from '@/styles/decorTokens';
 import {
   tokenApi,
-  RECHARGE_PACKAGES,
   type RechargePackage,
   type RechargeOrder,
   type TokenWallet,
@@ -44,10 +43,8 @@ export default function TokenRechargePage() {
   });
 
   // ===== 套餐 =====
-  const recommended =
-    RECHARGE_PACKAGES.find((p) => p.tag?.includes('推荐')) ??
-    RECHARGE_PACKAGES[2];
-  const [selectedPackage, setSelectedPackage] = useState<RechargePackage>(recommended);
+  const [packages, setPackages] = useState<RechargePackage[]>([]);
+  const [selectedPackage, setSelectedPackage] = useState<RechargePackage | null>(null);
 
   // ===== 支付状态 =====
   const [paying, setPaying] = useState(false);
@@ -59,10 +56,18 @@ export default function TokenRechargePage() {
 
   // ===== 数据加载 =====
   const refreshBalance = useCallback(async () => {
-    if (!user?.id) return;
-    const wallet = await tokenApi.fetchBalance(user.id);
+    const wallet = await tokenApi.fetchBalance();
     setBalance(wallet);
-  }, [user?.id]);
+  }, []);
+
+  const refreshPackages = useCallback(async () => {
+    const list = await tokenApi.listPackages();
+    setPackages(list);
+    setSelectedPackage((prev) => {
+      if (prev) return prev;
+      return list.find((p) => p.tag?.includes('推荐')) ?? list[0] ?? null;
+    });
+  }, []);
 
   const refreshOrders = useCallback(async () => {
     const list = await tokenApi.listOrders(20);
@@ -70,20 +75,20 @@ export default function TokenRechargePage() {
   }, []);
 
   useEffect(() => {
-    if (user?.id) {
-      refreshBalance();
-      refreshOrders();
-    }
-  }, [user?.id, refreshBalance, refreshOrders]);
+    if (!user?.id) return;
+    refreshBalance();
+    refreshPackages();
+    refreshOrders();
+  }, [user?.id, refreshBalance, refreshPackages, refreshOrders]);
 
-  // 充值：创建订单 → 模拟支付 → 确认到账
+  // 充值：创建订单 → 支付确认 → 到账
   const handleRecharge = useCallback(async () => {
-    if (!user?.id || paying) return;
+    if (!user?.id || paying || !selectedPackage) return;
     setPaying(true);
     try {
-      const order = await tokenApi.createOrder(user.id, selectedPackage.id);
+      const order = await tokenApi.createOrder(selectedPackage.id);
       setPendingOrder(order);
-      const paid = await tokenApi.confirmOrder(order.id);
+      const paid = await tokenApi.confirmOrder(order.orderNo);
       setPendingOrder(null);
       if (paid.status === 'paid') {
         toastSuccess(`充值成功！到账 ${paid.tokens} Token`);
@@ -100,7 +105,7 @@ export default function TokenRechargePage() {
   }, [
     user?.id,
     paying,
-    selectedPackage.id,
+    selectedPackage,
     refreshBalance,
     refreshOrders,
   ]);
@@ -161,8 +166,8 @@ export default function TokenRechargePage() {
         {/* ===== 套餐选择 ===== */}
         <Text style={styles.sectionTitle}>选择套餐</Text>
         <View style={styles.packageGrid}>
-          {RECHARGE_PACKAGES.map((pkg) => {
-            const active = selectedPackage.id === pkg.id;
+          {packages.map((pkg) => {
+            const active = selectedPackage?.id === pkg.id;
             return (
               <TouchableOpacity
                 key={pkg.id}
@@ -219,27 +224,29 @@ export default function TokenRechargePage() {
           <View style={styles.pendingOrderBox}>
             <ActivityIndicator size="small" color={rechargeAccent} />
             <Text style={styles.pendingOrderText}>
-              订单 {pendingOrder.id} 支付中…
+              订单 {pendingOrder.orderNo} 支付中…
             </Text>
           </View>
         ) : null}
 
         {/* ===== 支付按钮 ===== */}
         <TouchableOpacity
-          style={[styles.payButton, paying && styles.payButtonDisabled]}
+          style={[styles.payButton, (paying || !selectedPackage) && styles.payButtonDisabled]}
           onPress={handleRecharge}
-          disabled={paying}
+          disabled={paying || !selectedPackage}
           activeOpacity={0.85}
         >
           <Text style={styles.payButtonText}>
             {paying
               ? '支付中…'
-              : `立即支付 ${tokenApi.formatPrice(selectedPackage.priceCents)}`}
+              : selectedPackage
+                ? `立即支付 ${tokenApi.formatPrice(selectedPackage.priceCents)}`
+                : '暂无可选套餐'}
           </Text>
         </TouchableOpacity>
 
         <Text style={styles.terms}>
-          Token 为虚拟商品，充值后不支持退款；当前为前端 Mock，不会产生真实扣款
+          Token 为虚拟商品，充值后不支持退款
         </Text>
       </ScrollView>
 
@@ -265,7 +272,7 @@ export default function TokenRechargePage() {
                 showsVerticalScrollIndicator={false}
               >
                 {orders.map((o) => {
-                  const pkg = RECHARGE_PACKAGES.find(
+                  const pkg = packages.find(
                     (p) => p.id === o.packageId,
                   );
                   const date = new Date(o.createdAt);
@@ -286,12 +293,12 @@ export default function TokenRechargePage() {
                           ? '失败'
                           : '已取消';
                   return (
-                    <View key={o.id} style={styles.historyItem}>
+                    <View key={o.orderNo} style={styles.historyItem}>
                       <View style={styles.historyItemLeft}>
                         <Text style={styles.historyItemPackage}>
                           {pkg?.tag ? `${pkg.tag}套餐` : '充值套餐'} +{o.tokens} Token
                         </Text>
-                        <Text style={styles.historyItemId}>{o.id}</Text>
+                        <Text style={styles.historyItemId}>{o.orderNo}</Text>
                         <Text style={styles.historyItemDate}>{dateStr}</Text>
                       </View>
                       <View style={styles.historyItemRight}>

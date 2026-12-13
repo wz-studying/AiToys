@@ -65,8 +65,7 @@ export function useChildProfile(childId: number) {
     if (!childId || Number.isNaN(childId)) return;
     setLoading(true);
     try {
-      const data = await childApi.getChild(childId);
-      const d = (data as unknown as { data?: ChildDetail }).data ?? (data as unknown as ChildDetail);
+      const d = await childApi.getChild(childId);
       if (d && d.id) {
         setDetail(d);
         setForm(formOf(d));
@@ -154,9 +153,8 @@ export function useChildProfile(childId: number) {
     async (e: { target?: { files?: FileList | null } }) => {
       const file = e?.target?.files?.[0];
       if (!file) return;
+      // 后端暂无头像上传接口，先用本地预览地址
       setField('avatar', URL.createObjectURL(file));
-      const url = await childApi.uploadAvatar(file);
-      if (url) setField('avatar', url);
     },
     [setField],
   );

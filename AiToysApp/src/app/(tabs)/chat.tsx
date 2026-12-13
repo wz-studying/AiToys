@@ -1,4 +1,4 @@
-﻿import React, { useState, useCallback, useEffect, useMemo } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -7,36 +7,30 @@ import {
   TouchableOpacity,
   FlatList,
   RefreshControl,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useChildStore } from '@/store';
+import { useChildStore, useDeviceStore } from '@/store';
+import { sessionApi } from '@/api';
 import { useSessionList } from '@/features/chat/hooks/useSessionList';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
+import { toast } from '@/store/useToastStore';
 import { useEmotion } from '@/features/habit/hooks/useEmotion';
 import { EMOTION_META, type EmotionType } from '@/features/habit/components/emotionMeta';
 import {
-   spacing, radius, fontSize, fontWeight,
+  spacing, radius, fontSize, fontWeight,
   shadow,
 } from '@/styles/designTokens';
 import { getSemanticColors } from '@/styles/semanticTokens';
 import { useTheme } from '@/hooks/useTheme';
 
-// ============ 子 Tab 定义 ============
-
 type TabKey = 'chat' | 'emotion' | 'favorites';
 
 const TABS: { key: TabKey; label: string; emoji: string }[] = [
-  { key: 'chat',     label: '对话',      emoji: '💬' },
-  { key: 'emotion',  label: '情绪',      emoji: '💭' },
-  { key: 'favorites',label: '童言收藏',  emoji: '❤️' },
-];
-
-// ============ 静态关键词数据（Phase 3 改为 AI 生成）===========
-
-const KEYWORDS = [
-  '勇敢', '好奇', '温暖', '开心', '专注',
-  '善良', '自信', '耐心', '创意', '乐观',
+  { key: 'chat', label: '对话', emoji: '💬' },
+  { key: 'emotion', label: '情绪', emoji: '💭' },
+  { key: 'favorites', label: '童言收藏', emoji: '❤️' },
 ];
 
 function useChatTabStyles() {
@@ -44,63 +38,106 @@ function useChatTabStyles() {
   return useMemo(() => makeChatTabStyles(isDark), [isDark]);
 }
 
-// ============ 子 Tab：对话列表 ============
-
 function ChatTabContent() {
   const router = useRouter();
   const { currentChild } = useChildStore();
+  const getPrimaryDevice = useDeviceStore((state) => state.getPrimaryDevice);
   const childId = currentChild?.id ?? null;
-  const { list, refresh } = useSessionList(childId);
+  const { list, loading, refresh } = useSessionList(childId);
   const styles = useChatTabStyles();
 
+  const [creating, setCreating] = useState(false);
   const [refreshingLocal, setRefreshingLocal] = useState(false);
+
   const onRefresh = useCallback(async () => {
     setRefreshingLocal(true);
     await refresh();
     setRefreshingLocal(false);
   }, [refresh]);
 
-  if (list.length === 0) {
+  const createSession = useCallback(async () => {
+    if (!currentChild) {
+      toast.warning('请选择孩子', '先在首页选择孩子后再开始聊天');
+      return;
+    }
+    const device = getPrimaryDevice();
+    if (!device || device.id <= 0) {
+      toast.error('暂无可用设备', '请先绑定小智设备');
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const session = await sessionApi.createSession({
+        childId: currentChild.id,
+        deviceId: device.id,
+      });
+      router.push(`/chat/session/${session.id}`);
+    } catch (error) {
+      toast.error('新建会话失败', error instanceof Error ? error.message : '请稍后再试');
+    } finally {
+      setCreating(false);
+    }
+  }, [currentChild, getPrimaryDevice, router]);
+
+  if (loading && list.length === 0) {
     return (
-      <View style={styles.empty}>
-        <Text style={styles.emptyEmoji}>💬</Text>
-        <Text style={styles.emptyText}>还没有和小智说过话</Text>
-        <Text style={styles.emptySub}>点击上方开始聊天吧 ✨</Text>
+      <View style={styles.stateCenter}>
+        <ActivityIndicator />
+        <Text style={styles.stateText}>加载中…</Text>
       </View>
     );
   }
 
   return (
-    <FlatList
-      data={list}
-      keyExtractor={(item) => item.id}
-      refreshControl={
-        <RefreshControl refreshing={refreshingLocal} onRefresh={onRefresh} />
-      }
-      contentContainerStyle={{ padding: spacing.md }}
-      renderItem={({ item }) => (
-        <TouchableOpacity
-          style={styles.sessionItem}
-          activeOpacity={0.8}
-          onPress={() => router.push(`/chat/session/${item.id}`)}
-        >
-          <Text style={styles.sessionEmoji}>💬</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sessionTitle} numberOfLines={1}>
-              {item.title || '与小智的对话'}
-            </Text>
-            <Text style={styles.sessionMeta} numberOfLines={1}>
-              {item.deviceName || '点击开始聊天'}
-            </Text>
-          </View>
-          <Text style={styles.sessionArrow}>›</Text>
-        </TouchableOpacity>
+    <View style={styles.sessionWrap}>
+      <TouchableOpacity
+        style={[styles.newSessionButton, creating && styles.newSessionButtonDisabled]}
+        activeOpacity={0.8}
+        disabled={creating}
+        onPress={createSession}
+      >
+        <Text style={styles.newSessionButtonText}>
+          {creating ? '创建中…' : '＋ 开始新对话'}
+        </Text>
+      </TouchableOpacity>
+      {list.length === 0 ? (
+        <View style={styles.stateCenter}>
+          <Text style={styles.emptyEmoji}>💬</Text>
+          <Text style={styles.emptyText}>还没有和小智说过话</Text>
+          <Text style={styles.emptySub}>点击上方开始聊天吧</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={list}
+          keyExtractor={(item) => item.id}
+          refreshControl={
+            <RefreshControl refreshing={refreshingLocal} onRefresh={onRefresh} />
+          }
+          contentContainerStyle={{ padding: spacing.md }}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.sessionItem}
+              activeOpacity={0.8}
+              onPress={() => router.push(`/chat/session/${item.id}`)}
+            >
+              <Text style={styles.sessionEmoji}>💬</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sessionTitle} numberOfLines={1}>
+                  {item.title || '与小智的对话'}
+                </Text>
+                <Text style={styles.sessionMeta} numberOfLines={1}>
+                  {item.deviceName || '点击开始聊天'}
+                </Text>
+              </View>
+              <Text style={styles.sessionArrow}>›</Text>
+            </TouchableOpacity>
+          )}
+        />
       )}
-    />
+    </View>
   );
 }
-
-// ============ 子 Tab：情绪历史 ============
 
 function EmotionTabContent() {
   const { currentChild } = useChildStore();
@@ -108,6 +145,7 @@ function EmotionTabContent() {
   const { history, loading, refresh } = useEmotion(childId);
   const styles = useChatTabStyles();
   const [refreshingLocal, setRefreshingLocal] = useState(false);
+
   const onRefresh = useCallback(async () => {
     setRefreshingLocal(true);
     await refresh();
@@ -124,15 +162,15 @@ function EmotionTabContent() {
   }
 
   if (loading && history.length === 0) {
-    return <View style={styles.empty}><Text style={styles.emptyText}>加载中…</Text></View>;
+    return <View style={styles.stateCenter}><Text style={styles.stateText}>加载中…</Text></View>;
   }
 
   if (history.length === 0) {
     return (
-      <View style={styles.empty}>
+      <View style={styles.stateCenter}>
         <Text style={styles.emptyEmoji}>💭</Text>
         <Text style={styles.emptyText}>还没有记录心情</Text>
-        <Text style={styles.emptySub}>点击去习惯 Tab 记录今天的情绪吧 ✨</Text>
+        <Text style={styles.emptySub}>点击去习惯 Tab 记录今天的情绪吧</Text>
       </View>
     );
   }
@@ -166,8 +204,6 @@ function EmotionTabContent() {
   );
 }
 
-// ============ 子 Tab：收藏列表 ============
-
 function FavoritesTabContent() {
   const router = useRouter();
   const { hydrate, byChild } = useFavoriteQuoteStore();
@@ -181,10 +217,10 @@ function FavoritesTabContent() {
 
   if (quotes.length === 0) {
     return (
-      <View style={styles.empty}>
+      <View style={styles.stateCenter}>
         <Text style={styles.emptyEmoji}>❤️</Text>
         <Text style={styles.emptyText}>还没有收藏</Text>
-        <Text style={styles.emptySub}>在对话中点击 ❤️ 标记有趣的对话 ✨</Text>
+        <Text style={styles.emptySub}>在对话中点击 ❤️ 标记有趣的对话</Text>
       </View>
     );
   }
@@ -211,8 +247,6 @@ function FavoritesTabContent() {
   );
 }
 
-// ============ 主组件 ============
-
 export default function ChatTab() {
   const [activeTab, setActiveTab] = useState<TabKey>('chat');
   const styles = useChatTabStyles();
@@ -224,23 +258,6 @@ export default function ChatTab() {
         <Text style={styles.subtitle}>与小智的温暖时光</Text>
       </View>
 
-      {/* 本周陪伴关键词（静态占位，Phase 3 AI 生成） */}
-      <View style={styles.keywordsSection}>
-        <Text style={styles.keywordsLabel}>📌 本周陪伴关键词</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.keywordsScroll}
-        >
-          {KEYWORDS.map((kw) => (
-            <View key={kw} style={styles.keywordChip}>
-              <Text style={styles.keywordText}>{kw}</Text>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* 子 Tab 切换器 */}
       <View style={styles.tabBar}>
         {TABS.map((tab) => (
           <TouchableOpacity
@@ -258,15 +275,13 @@ export default function ChatTab() {
       </View>
 
       <View style={styles.tabContent}>
-        {activeTab === 'chat'     && <ChatTabContent />}
-        {activeTab === 'emotion'  && <EmotionTabContent />}
-        {activeTab === 'favorites'&& <FavoritesTabContent />}
+        {activeTab === 'chat' && <ChatTabContent />}
+        {activeTab === 'emotion' && <EmotionTabContent />}
+        {activeTab === 'favorites' && <FavoritesTabContent />}
       </View>
     </SafeAreaView>
   );
 }
-
-// ============ 样式 ============
 
 function makeChatTabStyles(isDark: boolean) {
   const c = getSemanticColors(isDark);
@@ -288,38 +303,10 @@ function makeChatTabStyles(isDark: boolean) {
       color: c.textSecondary,
       marginTop: 2,
     },
-
-    // 关键词
-    keywordsSection: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-    },
-    keywordsLabel: {
-      fontSize: fontSize.xs,
-      color: c.textTertiary,
-      marginBottom: 8,
-    },
-    keywordsScroll: {
-      gap: 8,
-      paddingRight: spacing.md,
-    },
-    keywordChip: {
-      backgroundColor: c.chipBg,
-      borderRadius: radius.pill,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
-      marginRight: 8,
-    },
-    keywordText: {
-      fontSize: fontSize.sm,
-      color: c.brandText,
-      fontWeight: fontWeight.medium,
-    },
-
-    // Tab 栏
     tabBar: {
       flexDirection: 'row',
       marginHorizontal: spacing.md,
+      marginTop: spacing.sm,
       marginBottom: spacing.sm,
       backgroundColor: c.segmentBg,
       borderRadius: radius.card,
@@ -348,29 +335,40 @@ function makeChatTabStyles(isDark: boolean) {
       color: c.textPrimary,
       fontWeight: fontWeight.semibold,
     },
-
     tabContent: { flex: 1 },
-
-    // 空态
-    empty: {
+    sessionWrap: { flex: 1 },
+    newSessionButton: {
+      marginHorizontal: spacing.md,
+      marginTop: spacing.xs,
+      backgroundColor: c.brand,
+      borderRadius: radius.chip,
+      paddingVertical: 11,
+      alignItems: 'center',
+    },
+    newSessionButtonDisabled: { opacity: 0.6 },
+    newSessionButtonText: {
+      color: c.textInverse,
+      fontSize: fontSize.base,
+      fontWeight: fontWeight.semibold,
+    },
+    stateCenter: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: 80,
+      gap: 8,
     },
-    emptyEmoji: { fontSize: 48, marginBottom: 12 },
+    stateText: { fontSize: fontSize.sm, color: c.textSecondary },
+    emptyEmoji: { fontSize: 48 },
     emptyText: {
       fontSize: fontSize.md,
       fontWeight: fontWeight.semibold,
       color: c.textPrimary,
-      marginBottom: 4,
     },
     emptySub: {
       fontSize: fontSize.sm,
       color: c.textSecondary,
     },
-
-    // 会话
     sessionItem: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -396,8 +394,6 @@ function makeChatTabStyles(isDark: boolean) {
       color: c.textTertiary,
       marginLeft: 8,
     },
-
-    // 情绪
     emotionItem: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -423,8 +419,6 @@ function makeChatTabStyles(isDark: boolean) {
       color: c.textTertiary,
       marginLeft: 8,
     },
-
-    // 收藏
     favoriteItem: {
       flexDirection: 'row',
       alignItems: 'flex-start',

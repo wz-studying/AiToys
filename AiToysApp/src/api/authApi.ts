@@ -5,7 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setSecret, getSecret, removeSecret } from '@/utils/secureStorage';
 import { apiClient, setAuthToken, getAuthToken } from './clientApi';
-import type { ApiResponse } from '@/types';
+
 
 // 用户信息
 export interface User {
@@ -164,8 +164,8 @@ export const authApi = {
   },
 
   /** 注册 */
-  register: async (data: RegisterRequest): Promise<ApiResponse<User>> => {
-    return apiClient.post<ApiResponse<User>>('/users/register', data);
+  register: async (data: RegisterRequest): Promise<User> => {
+    return apiClient.post<User>('/users/register', data);
   },
 
   /** 获取当前用户信息 */
@@ -174,10 +174,10 @@ export const authApi = {
     if (!stored) return null;
 
     try {
-      const response = await apiClient.get<ApiResponse<User>>(`/users/${stored.id}`);
-      if (response.data) {
-        await storeUser(response.data);
-        return response.data;
+      const user = await apiClient.get<User>(`/users/${stored.id}`);
+      if (user) {
+        await storeUser(user);
+        return user;
       }
       return stored;
     } catch {
@@ -186,18 +186,18 @@ export const authApi = {
   },
 
   /** 获取用户信息 */
-  getUser: (userId: number): Promise<ApiResponse<User>> => {
-    return apiClient.get<ApiResponse<User>>(`/users/${userId}`);
+  getUser: (userId: number): Promise<User> => {
+    return apiClient.get<User>(`/users/${userId}`);
   },
 
   /** 更新用户信息 */
-  updateUser: (userId: number, data: UpdateUserRequest): Promise<ApiResponse<void>> => {
-    return apiClient.put<ApiResponse<void>>(`/users/${userId}`, data);
+  updateUser: (userId: number, data: UpdateUserRequest): Promise<void> => {
+    return apiClient.put<void>(`/users/${userId}`, data);
   },
 
   /** 修改密码 */
-  changePassword: (userId: number, data: ChangePasswordRequest): Promise<ApiResponse<void>> => {
-    return apiClient.put<ApiResponse<void>>(`/users/${userId}/password`, data);
+  changePassword: (userId: number, data: ChangePasswordRequest): Promise<void> => {
+    return apiClient.put<void>(`/users/${userId}/password`, data);
   },
 
   /** 退出登录 */
@@ -206,8 +206,8 @@ export const authApi = {
   },
 
   /** 注销账号（软删除） */
-  deactivateAccount: (userId: number): Promise<ApiResponse<void>> => {
-    return apiClient.delete<ApiResponse<void>>(`/users/${userId}`);
+  deactivateAccount: (userId: number): Promise<void> => {
+    return apiClient.delete<void>(`/users/${userId}`);
   },
 
   /** 检查是否已登录 */

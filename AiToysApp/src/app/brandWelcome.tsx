@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { PressableScale } from '@/components/common/pressableScale';
 import { boxShadowOf } from '@/styles/shadow';
-import { wechatGreen } from '@/styles/decorTokens';
+
 import { type SemanticColors } from '@/styles/semanticTokens';
 import { createThemedStyles } from '@/styles/useThemedStyles';
 
@@ -77,15 +77,6 @@ export default function BrandWelcome() {
           } as any)}>
             <Text style={styles.primaryBtnText}>📱 手机号一键登录</Text>
           </PressableScale>
-
-          {/* 微信登录 */}
-          <TouchableOpacity
-            style={styles.wechatBtn}
-            onPress={() => router.push('/wechatAuthorize')}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.wechatBtnText}>微信一键登录</Text>
-          </TouchableOpacity>
 
           {/* 次入口 */}
           <TouchableOpacity
@@ -221,24 +212,6 @@ const makeStyles = (c: SemanticColors) => StyleSheet.create({
     opacity: 0.5,
   },
   primaryBtnText: {
-    color: c.textInverse,
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.semibold,
-  },
-  wechatBtn: {
-    backgroundColor: wechatGreen,
-    borderRadius: radius.button,
-    paddingVertical: 15,
-    alignItems: 'center',
-    ...Platform.select({
-      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.success, opacity: 0.3 }) },
-      default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: wechatGreen, opacity: 0.3 }),
-        elevation: 4,
-      },
-    }),
-  },
-  wechatBtnText: {
     color: c.textInverse,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,

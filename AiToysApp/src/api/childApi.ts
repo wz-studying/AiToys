@@ -176,45 +176,6 @@ export const childApi = {
   deleteChild: (childId: number) =>
     apiClient.delete<void>(`/children/${childId}`),
 
-  uploadAvatar: async (
-    file: { uri: string; name?: string; type?: string } | File | string
-  ): Promise<string | null> => {
-    try {
-      // web 端用 FormData + File
-      const form = new FormData();
-      if (typeof File !== 'undefined' && file instanceof File) {
-        form.append('file', file);
-      } else if (typeof file === 'string') {
-        // base64 或 url
-        form.append('file', file);
-      } else {
-        const f = file as { uri: string; name?: string; type?: string };
-        // RN 端 FormData 接受 { uri, name, type } 对象
-        form.append('file', {
-          uri: f.uri,
-          name: f.name || `avatar-${Date.now()}.jpg`,
-          type: f.type || 'image/jpeg',
-        } as any);
-      }
-      const token = (await import('./clientApi')).getAuthToken?.();
-      const baseUrl =
-        (await import('./clientApi')).API_BASE_URL ||
-        'http://localhost:8080/api/v1';
-      const res = await fetch(`${baseUrl}/upload/avatar`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        body: form as any,
-      });
-      const json = await res.json();
-      if (json?.code === 0 && json.data?.url) return json.data.url as string;
-      if (json?.code === 0 && json?.data) return String(json.data);
-      return null;
-    } catch (e) {
-      console.error('[childApi.uploadAvatar] error', e);
-      return null;
-    }
-  },
-
   /** 获取用户的儿童列表（按用户ID） */
   getUserChildren: (userId: number) =>
     apiClient.get<ChildListItem[]>(`/children/user/${userId}`),

@@ -13,3 +13,11 @@ database:
   user: "postgres"
   pool_size: 20
   max_overflow: 40
+
+# Redis 是必需组件：启动时连接失败（重试 3 次）会直接终止服务。
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+  pool_size: 20

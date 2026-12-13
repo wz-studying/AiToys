@@ -96,8 +96,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const result = await authApi.register(data);
-
-      // apiClient.post 返回的是 response.data，注册成功会返回用户信息
       if (result && typeof result === 'object' && 'id' in result) {
         set({ isLoading: false });
         return true;

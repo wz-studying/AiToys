@@ -109,11 +109,7 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
         // 检查勋章解锁（异步，不阻塞弹窗）
         if (childId) {
           achievementApi
-            .checkMedalUnlocks(
-              childId,
-              result.streakDays ?? 1,
-              (data?.completedCount ?? 0) + 1,
-            )
+            .getUnviewedMedals(childId)
             .then((newMedals) => {
               if (newMedals.length > 0) {
                 eventBus.emit(HabitEvents.MEDAL_UNLOCKED, {

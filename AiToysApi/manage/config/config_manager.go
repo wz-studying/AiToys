@@ -12,10 +12,11 @@ import (
 
 // ConfigManager 配置管理器（单例）
 type ConfigManager struct {
-	mu         sync.RWMutex
-	configPath string
-	AppConfig  *AppConfig
-	DBConfig   *DBConfig
+	mu          sync.RWMutex
+	configPath  string
+	AppConfig   *AppConfig
+	DBConfig    *DBConfig
+	RedisConfig *RedisConfig
 }
 
 // AppConfig 应用配置
@@ -34,6 +35,23 @@ type DBConfig struct {
 	Password    string
 	PoolSize    int
 	MaxOverflow int
+}
+
+// RedisConfig Redis 配置
+type RedisConfig struct {
+	Host     string
+	Port     int
+	Password string
+	DB       int
+	PoolSize int
+}
+
+// Addr 返回 host:port。
+func (c *RedisConfig) Addr() string {
+	if c == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s:%d", c.Host, c.Port)
 }
 
 var (
@@ -91,6 +109,11 @@ func (c *ConfigManager) Load() error {
 		return fmt.Errorf("数据库配置缺少 pool_size（config/%s.yml）", os.Getenv("APP_ENV"))
 	}
 
+	// Redis 是必需组件，地址缺失直接报错
+	if c.RedisConfig == nil || c.RedisConfig.Host == "" || c.RedisConfig.Port == 0 {
+		return fmt.Errorf("Redis 配置缺失（config/%s.yml 的 redis.host/port）", os.Getenv("APP_ENV"))
+	}
+
 	return nil
 }
 
@@ -115,6 +138,13 @@ func (c *ConfigManager) loadYAML(path string) error {
 			PoolSize    int    `yaml:"pool_size"`
 			MaxOverflow int    `yaml:"max_overflow"`
 		} `yaml:"database"`
+		Redis *struct {
+			Host     string `yaml:"host"`
+			Port     int    `yaml:"port"`
+			Password string `yaml:"password"`
+			DB       int    `yaml:"db"`
+			PoolSize int    `yaml:"pool_size"`
+		} `yaml:"redis"`
 	}
 
 	if err := yaml.Unmarshal(data, &config); err != nil {
@@ -134,6 +164,16 @@ func (c *ConfigManager) loadYAML(path string) error {
 			Password:    config.Database.Password,
 			PoolSize:    config.Database.PoolSize,
 			MaxOverflow: config.Database.MaxOverflow,
+		}
+	}
+
+	if config.Redis != nil {
+		c.RedisConfig = &RedisConfig{
+			Host:     config.Redis.Host,
+			Port:     config.Redis.Port,
+			Password: config.Redis.Password,
+			DB:       config.Redis.DB,
+			PoolSize: config.Redis.PoolSize,
 		}
 	}
 

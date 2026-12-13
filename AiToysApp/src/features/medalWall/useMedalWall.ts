@@ -52,8 +52,8 @@ export function useMedalWall() {
     (medal: MedalItem) => {
       if (!medal.isNew || !medal.isUnlocked) return;
       const row = medals.find((m) => m.id === medal.id && m.isUnlocked);
-      if (!row?.unlockDate) return;
-      achievementApi.markViewed(row.unlockDate);
+      if (row?.userAchievementId == null) return;
+      achievementApi.markViewed(row.userAchievementId);
       setMedals((prev) =>
         prev.map((m) => (m.id === medal.id ? { ...m, isNew: false, isViewed: true } : m)),
       );
