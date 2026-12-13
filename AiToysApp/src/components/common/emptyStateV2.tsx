@@ -4,14 +4,10 @@
  */
 
 import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ViewStyle,
-} from 'react-native';
-import { theme } from '@/theme';
+import { View, Text, TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
+import { spacing, radius } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 interface EmptyStateProps {
   icon?: string;
@@ -30,6 +26,7 @@ export function EmptyState({
   onAction,
   style,
 }: EmptyStateProps) {
+  const styles = useStyles();
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.icon}>{icon}</Text>
@@ -44,41 +41,44 @@ export function EmptyState({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 200,
-    paddingHorizontal: theme.spacing.xxl,
-  },
-  icon: {
-    fontSize: 56,
-    marginBottom: theme.spacing.lg,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: theme.colors.text,
-    textAlign: 'center',
-    marginBottom: theme.spacing.sm,
-  },
-  description: {
-    fontSize: 16,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-  button: {
-    marginTop: theme.spacing.xl,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing.xxl,
-    paddingVertical: theme.spacing.lg,
-    borderRadius: theme.borderRadius.round,
-  },
-  buttonText: {
-    fontSize: 16,
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-});
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 200,
+      paddingHorizontal: spacing.xxl,
+    },
+    icon: {
+      fontSize: 56,
+      marginBottom: spacing.lg,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: '600',
+      color: c.textPrimary,
+      textAlign: 'center',
+      marginBottom: spacing.sm,
+    },
+    description: {
+      fontSize: 16,
+      color: c.textSecondary,
+      textAlign: 'center',
+      lineHeight: 24,
+    },
+    button: {
+      marginTop: spacing.xl,
+      backgroundColor: c.brand,
+      paddingHorizontal: spacing.xxl,
+      paddingVertical: spacing.lg,
+      borderRadius: radius.pill,
+    },
+    buttonText: {
+      fontSize: 16,
+      color: c.textInverse,
+      fontWeight: '600',
+    },
+  });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -30,11 +30,11 @@ import {
 } from '@/services/notification/notifiers';
 import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
-import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
-const BG_COLOR = '#FFEEF6';
-const CARD_COLOR = '#FFFFFF';
 
 type PrefKey = 'habitReminder' | 'habitCompleted' | 'funnyQuote' | 'medal' | 'device' | 'weeklyReport';
 
@@ -55,6 +55,9 @@ const PREF_ROWS: PrefRow[] = [
 ];
 
 export default function PushNotificationPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const prefs = useSettingStore((s) => s.notificationPrefs);
   const setNotificationPrefs = useSettingStore((s) => s.setNotificationPrefs);
@@ -189,7 +192,7 @@ export default function PushNotificationPage() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+      <StatusBar barStyle="dark-content" backgroundColor={c.tints.pink} />
 
       {/* 顶部导航 */}
       <View style={styles.header}>
@@ -241,9 +244,9 @@ export default function PushNotificationPage() {
             <Switch
               value={masterEnabled}
               onValueChange={handleToggleMaster}
-              trackColor={{ false: '#E0E0E0', true: palette.primary }}
-              thumbColor="#FFFFFF"
-              ios_backgroundColor="#E0E0E0"
+              trackColor={{ false: c.segmentBg, true: c.brand }}
+              thumbColor={c.card}
+              ios_backgroundColor={c.border}
             />
           </View>
         </View>
@@ -264,11 +267,11 @@ export default function PushNotificationPage() {
                   onValueChange={(v) => handleToggleSub(row.key, v)}
                   disabled={!masterEnabled}
                   trackColor={{
-                    false: '#E0E0E0',
-                    true: palette.primary,
+                    false: c.segmentBg,
+                    true: c.brand,
                   }}
-                  thumbColor="#FFFFFF"
-                  ios_backgroundColor="#E0E0E0"
+                  thumbColor={c.card}
+                  ios_backgroundColor={c.segmentBg}
                 />
               </View>
             </React.Fragment>
@@ -316,6 +319,8 @@ function TestBtn({
   onPress: () => void;
   wide?: boolean;
 }) {
+  const styles = useStyles();
+
   return (
     <TouchableOpacity
       style={[styles.testBtn, wide && styles.testBtnWide]}
@@ -328,15 +333,15 @@ function TestBtn({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG_COLOR },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.tints.pink },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     height: 44,
     paddingHorizontal: 4,
-    backgroundColor: BG_COLOR,
+    backgroundColor: c.tints.pink,
   },
   backBtn: {
     width: 44,
@@ -347,14 +352,14 @@ const styles = StyleSheet.create({
   },
   backArrow: {
     fontSize: 32,
-    color: '#333',
+    color: c.textPrimary,
     fontWeight: '300',
     lineHeight: 32,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   headerRightPlaceholder: { width: 44 },
 
@@ -365,14 +370,14 @@ const styles = StyleSheet.create({
   },
 
   permissionCard: {
-    backgroundColor: '#FFF7E6',
+    backgroundColor: c.tints.orange,
     borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: palette.warningLight,
+    borderColor: c.warningTint,
   },
   permissionRow: {
     flexDirection: 'row',
@@ -386,32 +391,32 @@ const styles = StyleSheet.create({
   permissionTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   permissionDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   goBtn: {
-    backgroundColor: palette.warning,
+    backgroundColor: c.warning,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radius.pill,
   },
   goBtnText: {
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
   },
 
   card: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: 16,
     paddingVertical: 8,
     paddingHorizontal: 16,
     marginBottom: 16,
-    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.textPrimary, opacity: 0.04 }),
     elevation: 2,
   },
   cardDisabled: { opacity: 0.6 },
@@ -425,18 +430,18 @@ const styles = StyleSheet.create({
   masterTitle: {
     fontSize: fontSize.md + 1,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   masterDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
 
   sectionTitle: {
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     paddingTop: spacing.sm,
@@ -457,21 +462,21 @@ const styles = StyleSheet.create({
   rowTitle: {
     fontSize: fontSize.md,
     fontWeight: '500',
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   rowDesc: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   divider: {
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
   },
 
   hint: {
     fontSize: fontSize.sm,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: spacing.sm,
     marginLeft: 4,
     lineHeight: 20,
@@ -479,22 +484,22 @@ const styles = StyleSheet.create({
 
   /* 测试通知卡片 */
   testCard: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: spacing.md,
     marginTop: 4,
-    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.textPrimary, opacity: 0.04 }),
     elevation: 2,
   },
   testCardTitle: {
     fontSize: fontSize.md + 1,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 4,
   },
   testCardSubtitle: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginBottom: spacing.md,
     lineHeight: 18,
   },
@@ -505,12 +510,12 @@ const styles = StyleSheet.create({
   },
   testBtn: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.cardAlt,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: c.border,
   },
   testBtnWide: {
     flex: 1,
@@ -521,7 +526,9 @@ const styles = StyleSheet.create({
   },
   testBtnLabel: {
     fontSize: 12,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: '500',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

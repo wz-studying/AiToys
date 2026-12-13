@@ -3,17 +3,18 @@
  */
 
 import { apiClient } from './clientApi';
+import { pointsType } from '@/styles/decorTokens';
 import type {
   ApiResponse,
   ApiPageResponse,
 } from '@/types';
 
-// 积分类型配置
+// 积分类型配置，颜色取自 decorTokens.pointsType
 export const POINTS_TYPE_CONFIG = {
-  TASK_REWARD: { label: '任务奖励', color: '#4CAF50', icon: '🎯' },
-  ACHIEVEMENT_BONUS: { label: '勋章奖励', color: '#FFB74D', icon: '🏅' },
-  REDEEM: { label: '积分兑换', color: '#FF5252', icon: '🎁' },
-  ADMIN_ADJUST: { label: '系统调整', color: '#FF85A2', icon: '📝' },
+  TASK_REWARD: { label: '任务奖励', color: pointsType.earn.text, icon: '🎯' },
+  ACHIEVEMENT_BONUS: { label: '勋章奖励', color: pointsType.bonus.text, icon: '🏅' },
+  REDEEM: { label: '积分兑换', color: pointsType.redeem.text, icon: '🎁' },
+  ADMIN_ADJUST: { label: '系统调整', color: pointsType.adjust.text, icon: '📝' },
 } as const;
 
 export type PointsType = keyof typeof POINTS_TYPE_CONFIG;

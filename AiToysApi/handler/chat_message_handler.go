@@ -12,11 +12,29 @@ import (
 // ChatMessageHandler 消息HTTP处理器
 type ChatMessageHandler struct {
 	messageSvc *service.ChatMessageService
+	aiSvc      *service.ChatAIService
 }
 
 // NewChatMessageHandler 创建消息Handler
-func NewChatMessageHandler(messageSvc *service.ChatMessageService) *ChatMessageHandler {
-	return &ChatMessageHandler{messageSvc: messageSvc}
+func NewChatMessageHandler(messageSvc *service.ChatMessageService, aiSvc *service.ChatAIService) *ChatMessageHandler {
+	return &ChatMessageHandler{messageSvc: messageSvc, aiSvc: aiSvc}
+}
+
+// AIReply AI 回复：服务端组装上下文并生成回复，落库后返回
+func (h *ChatMessageHandler) AIReply(c *gin.Context) {
+	var req service.ChatAIReplyReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		Fail(c, 40001, "参数错误: "+err.Error())
+		return
+	}
+
+	resp, err := h.aiSvc.Reply(c.Request.Context(), &req, GetOperatorID(c))
+	if err != nil {
+		failService(c, err)
+		return
+	}
+
+	Success(c, resp)
 }
 
 // SendMessage 发送消息

@@ -2,6 +2,8 @@
 import React, { useMemo } from 'react';
 import { View, Text, Platform, StyleSheet } from 'react-native';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 export interface TrendPoint {
   label: string;     // M/D
   date: string;      // YYYY-MM-DD
@@ -42,8 +44,11 @@ function buildPath(data: TrendPoint[], width: number, height: number) {
 export const HabitTrendChart = React.memo(function HabitTrendChart({
   data,
   height = 180,
-  primaryColor = '#4CAF50',
+  primaryColor,
 }: Props) {
+  const styles = useStyles();
+  const c = useSemanticColors();
+  const activeColor = primaryColor ?? c.success;
   const width = 320; // 实际会被父级 stretch；这里只是 SVG 自身 viewBox
   const { line, dots } = useMemo(() => buildPath(data, width, height), [data, height]);
 
@@ -88,7 +93,7 @@ export const HabitTrendChart = React.memo(function HabitTrendChart({
               y1={g.y}
               x2={width - PADDING_R}
               y2={g.y}
-              stroke="#E5E7EB"
+              stroke={c.divider}
               strokeWidth={1}
               strokeDasharray="3,3"
             />
@@ -100,7 +105,7 @@ export const HabitTrendChart = React.memo(function HabitTrendChart({
               x={PADDING_L - 6}
               y={g.y + 3}
               textAnchor="end"
-              fill="#9AA3B2"
+              fill={c.textTertiary}
               fontSize={10}
             >
               {g.label}
@@ -113,17 +118,17 @@ export const HabitTrendChart = React.memo(function HabitTrendChart({
               x={g.x}
               y={height - 6}
               textAnchor="middle"
-              fill="#9AA3B2"
+              fill={c.textTertiary}
               fontSize={10}
             >
               {g.label}
             </text>
           ))}
           {/* 折线 */}
-          <path d={line} fill="none" stroke={primaryColor} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <path d={line} fill="none" stroke={activeColor} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {/* 节点 */}
           {dots.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={3} fill={primaryColor} />
+            <circle key={i} cx={p.x} cy={p.y} r={3} fill={activeColor} />
           ))}
         </svg>
       </View>
@@ -145,7 +150,7 @@ export const HabitTrendChart = React.memo(function HabitTrendChart({
             right: PADDING_R,
             top: g.y,
             height: 1,
-            backgroundColor: '#E5E7EB',
+            backgroundColor: c.divider,
           }}
         />
       ))}
@@ -166,7 +171,7 @@ export const HabitTrendChart = React.memo(function HabitTrendChart({
               top: d.y - 1,
               width: seg,
               height: 2,
-              backgroundColor: primaryColor,
+              backgroundColor: activeColor,
               transform: [{ translateX: 0 }, { rotate: `${angle}deg` }],
               transformOrigin: '0% 50%',
             }}
@@ -184,7 +189,7 @@ export const HabitTrendChart = React.memo(function HabitTrendChart({
             width: 8,
             height: 8,
             borderRadius: 4,
-            backgroundColor: primaryColor,
+            backgroundColor: activeColor,
           }}
         />
       ))}
@@ -212,19 +217,22 @@ export const HabitTrendChart = React.memo(function HabitTrendChart({
   );
 });
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
   empty: { alignItems: 'center', justifyContent: 'center' },
-  emptyText: { color: '#9AA3B2', fontSize: 12 },
+  emptyText: { color: c.textTertiary, fontSize: 12 },
   xLabel: {
     position: 'absolute',
     fontSize: 10,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'center',
   },
   yLabel: {
     position: 'absolute',
     fontSize: 10,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'right',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

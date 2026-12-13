@@ -12,14 +12,9 @@ import {
   Pressable,
 } from 'react-native';
 import { useToastStore, ToastType, ToastItem } from '@/store/useToastStore';
-import {
-  palette,
-  radius,
-  spacing,
-  fontSize,
-  fontWeight,
-  shadow,
-} from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 const ICONS: Record<ToastType, string> = {
   success: '✓',
@@ -28,43 +23,24 @@ const ICONS: Record<ToastType, string> = {
   info: 'i',
 };
 
-const COLOR_MAP: Record<
-  ToastType,
-  { bg: string; iconBg: string; iconColor: string; titleColor: string; descColor: string }
-> = {
-  success: {
-    bg: palette.bg.card,
-    iconBg: palette.success,
-    iconColor: '#FFFFFF',
-    titleColor: palette.text.primary,
-    descColor: palette.text.secondary,
-  },
-  error: {
-    bg: palette.bg.card,
-    iconBg: palette.danger,
-    iconColor: '#FFFFFF',
-    titleColor: palette.text.primary,
-    descColor: palette.text.secondary,
-  },
-  warning: {
-    bg: palette.bg.card,
-    iconBg: palette.warning,
-    iconColor: '#FFFFFF',
-    titleColor: palette.text.primary,
-    descColor: palette.text.secondary,
-  },
-  info: {
-    bg: palette.bg.card,
-    iconBg: palette.primary,
-    iconColor: '#FFFFFF',
-    titleColor: palette.text.primary,
-    descColor: palette.text.secondary,
-  },
-};
+function toneOf(c: SemanticColors, type: ToastType): string {
+  switch (type) {
+    case 'error':
+      return c.danger;
+    case 'warning':
+      return c.warning;
+    case 'info':
+      return c.info;
+    default:
+      return c.success;
+  }
+}
 
 function ToastCard({ item }: { item: ToastItem }) {
-  const hide = useToastStore(s => s.hide);
-  const colors = COLOR_MAP[item.type];
+  const styles = useStyles();
+  const c = useSemanticColors();
+  const hide = useToastStore((s) => s.hide);
+  const tone = toneOf(c, item.type);
   const translateY = useRef(new Animated.Value(-120)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -142,21 +118,21 @@ function ToastCard({ item }: { item: ToastItem }) {
     <Animated.View
       style={[
         styles.card,
-        { backgroundColor: colors.bg, transform: [{ translateY }], opacity },
+        { backgroundColor: c.card, transform: [{ translateY }], opacity },
       ]}
     >
-      <View style={[styles.iconBox, { backgroundColor: colors.iconBg }]}>
-        <Text style={[styles.iconText, { color: colors.iconColor }]}>
+      <View style={[styles.iconBox, { backgroundColor: tone }]}>
+        <Text style={[styles.iconText, { color: c.textInverse }]}>
           {ICONS[item.type]}
         </Text>
       </View>
       <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.titleColor }]} numberOfLines={2}>
+        <Text style={styles.title} numberOfLines={2}>
           {item.title}
         </Text>
         {item.description ? (
           <Text
-            style={[styles.description, { color: colors.descColor }]}
+            style={styles.description}
             numberOfLines={3}
           >
             {item.description}
@@ -177,6 +153,7 @@ function ToastCard({ item }: { item: ToastItem }) {
 }
 
 export function ToastHost() {
+  const styles = useStyles();
   const toasts = useToastStore(s => s.toasts);
   const topInset =
     Platform.OS === 'ios' ? 44 : (StatusBar.currentHeight ?? 24);
@@ -195,7 +172,8 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
   host: {
     position: 'absolute',
     top: 0,
@@ -235,15 +213,17 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
+    color: c.textPrimary,
   },
   description: {
     fontSize: fontSize.xs,
     marginTop: 2,
+    color: c.textSecondary,
   },
   pointsBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.warning,
+    backgroundColor: c.warning,
     paddingHorizontal: spacing.xs,
     paddingVertical: 4,
     borderRadius: radius.pill,
@@ -255,7 +235,7 @@ const styles = StyleSheet.create({
   },
   pointsText: {
     fontSize: fontSize.xs,
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontWeight: fontWeight.bold,
   },
   closeBtn: {
@@ -267,7 +247,9 @@ const styles = StyleSheet.create({
   },
   closeText: {
     fontSize: 18,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     fontWeight: fontWeight.medium,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

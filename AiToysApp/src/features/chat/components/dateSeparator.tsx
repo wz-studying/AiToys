@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { View, Text } from 'react-native';
-import { separatorStyles } from '../styles';
+import { useSeparatorStyles } from '../styles';
 import { formatLongDate } from '../utils';
 
 export const DateSeparator = React.memo(function DateSeparator({
@@ -14,6 +14,7 @@ export const DateSeparator = React.memo(function DateSeparator({
 }: {
   date: string;
 }) {
+  const separatorStyles = useSeparatorStyles();
   const text = formatLongDate(date) || date;
   return (
     <View style={separatorStyles.wrap}>

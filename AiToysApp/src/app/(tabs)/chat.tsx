@@ -1,5 +1,4 @@
-﻿
-import React, { useState, useCallback, useEffect } from 'react';
+﻿import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,7 +15,11 @@ import { useSessionList } from '@/features/chat/hooks/useSessionList';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
 import { useEmotion } from '@/features/habit/hooks/useEmotion';
 import { EMOTION_META, type EmotionType } from '@/features/habit/components/emotionMeta';
-import { palette, spacing, radius, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import {
+   spacing, radius, fontSize, fontWeight,
+  shadow,
+} from '@/styles/designTokens';
+import { getSemanticColors } from '@/styles/semanticTokens';
 import { useTheme } from '@/hooks/useTheme';
 
 // ============ 子 Tab 定义 ============
@@ -36,15 +39,19 @@ const KEYWORDS = [
   '善良', '自信', '耐心', '创意', '乐观',
 ];
 
+function useChatTabStyles() {
+  const { isDark } = useTheme();
+  return useMemo(() => makeChatTabStyles(isDark), [isDark]);
+}
+
 // ============ 子 Tab：对话列表 ============
 
 function ChatTabContent() {
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
-  const { list, refreshing, refresh } = useSessionList(childId);
-  const theme = useTheme();
-  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
+  const { list, refresh } = useSessionList(childId);
+  const styles = useChatTabStyles();
 
   const [refreshingLocal, setRefreshingLocal] = useState(false);
   const onRefresh = useCallback(async () => {
@@ -55,10 +62,10 @@ function ChatTabContent() {
 
   if (list.length === 0) {
     return (
-      <View style={localStyles.empty}>
-        <Text style={localStyles.emptyEmoji}>💬</Text>
-        <Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>还没有和小智说过话</Text>
-        <Text style={[localStyles.emptySub, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>点击上方开始聊天吧 ✨</Text>
+      <View style={styles.empty}>
+        <Text style={styles.emptyEmoji}>💬</Text>
+        <Text style={styles.emptyText}>还没有和小智说过话</Text>
+        <Text style={styles.emptySub}>点击上方开始聊天吧 ✨</Text>
       </View>
     );
   }
@@ -73,20 +80,20 @@ function ChatTabContent() {
       contentContainerStyle={{ padding: spacing.md }}
       renderItem={({ item }) => (
         <TouchableOpacity
-          style={isDark ? darkLocalStyles.sessionItem : localStyles.sessionItem}
+          style={styles.sessionItem}
           activeOpacity={0.8}
           onPress={() => router.push(`/chat/session/${item.id}`)}
         >
-          <Text style={localStyles.sessionEmoji}>💬</Text>
+          <Text style={styles.sessionEmoji}>💬</Text>
           <View style={{ flex: 1 }}>
-            <Text style={[localStyles.sessionTitle, { color: isDark ? '#F5F5F5' : palette.text.primary }]} numberOfLines={1}>
+            <Text style={styles.sessionTitle} numberOfLines={1}>
               {item.title || '与小智的对话'}
             </Text>
-            <Text style={[localStyles.sessionMeta, { color: isDark ? '#9CA3AF' : palette.text.secondary }]} numberOfLines={1}>
-              {(item as any).lastMessage ?? '点击开始聊天'}
+            <Text style={styles.sessionMeta} numberOfLines={1}>
+              {item.deviceName || '点击开始聊天'}
             </Text>
           </View>
-          <Text style={[localStyles.sessionArrow, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>›</Text>
+          <Text style={styles.sessionArrow}>›</Text>
         </TouchableOpacity>
       )}
     />
@@ -99,8 +106,7 @@ function EmotionTabContent() {
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
   const { history, loading, refresh } = useEmotion(childId);
-  const theme = useTheme();
-  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
+  const styles = useChatTabStyles();
   const [refreshingLocal, setRefreshingLocal] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshingLocal(true);
@@ -118,15 +124,15 @@ function EmotionTabContent() {
   }
 
   if (loading && history.length === 0) {
-    return <View style={localStyles.empty}><Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>加载中…</Text></View>;
+    return <View style={styles.empty}><Text style={styles.emptyText}>加载中…</Text></View>;
   }
 
   if (history.length === 0) {
     return (
-      <View style={localStyles.empty}>
-        <Text style={localStyles.emptyEmoji}>💭</Text>
-        <Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>还没有记录心情</Text>
-        <Text style={[localStyles.emptySub, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>点击去习惯 Tab 记录今天的情绪吧 ✨</Text>
+      <View style={styles.empty}>
+        <Text style={styles.emptyEmoji}>💭</Text>
+        <Text style={styles.emptyText}>还没有记录心情</Text>
+        <Text style={styles.emptySub}>点击去习惯 Tab 记录今天的情绪吧 ✨</Text>
       </View>
     );
   }
@@ -142,17 +148,17 @@ function EmotionTabContent() {
       renderItem={({ item }) => {
         const meta = EMOTION_META[item.emotionType as EmotionType];
         return (
-          <View style={isDark ? darkLocalStyles.emotionItem : localStyles.emotionItem}>
-            <Text style={localStyles.emotionItemEmoji}>{meta?.emoji ?? '😐'}</Text>
+          <View style={styles.emotionItem}>
+            <Text style={styles.emotionItemEmoji}>{meta?.emoji ?? '😐'}</Text>
             <View style={{ flex: 1 }}>
-              <Text style={[localStyles.emotionItemLabel, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>{meta?.label ?? '未知情绪'}</Text>
+              <Text style={styles.emotionItemLabel}>{meta?.label ?? '未知情绪'}</Text>
               {item.eventText ? (
-                <Text style={[localStyles.emotionItemNote, { color: isDark ? '#9CA3AF' : palette.text.secondary }]} numberOfLines={1}>
+                <Text style={styles.emotionItemNote} numberOfLines={1}>
                   {item.eventText}
                 </Text>
               ) : null}
             </View>
-            <Text style={[localStyles.emotionItemTime, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>{formatTime(item.recordedAt)}</Text>
+            <Text style={styles.emotionItemTime}>{formatTime(item.recordedAt)}</Text>
           </View>
         );
       }}
@@ -167,8 +173,7 @@ function FavoritesTabContent() {
   const { hydrate, byChild } = useFavoriteQuoteStore();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
-  const theme = useTheme();
-  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
+  const styles = useChatTabStyles();
 
   useEffect(() => { hydrate(); }, [hydrate]);
 
@@ -176,10 +181,10 @@ function FavoritesTabContent() {
 
   if (quotes.length === 0) {
     return (
-      <View style={localStyles.empty}>
-        <Text style={localStyles.emptyEmoji}>❤️</Text>
-        <Text style={[localStyles.emptyText, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>还没有收藏</Text>
-        <Text style={[localStyles.emptySub, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>在对话中点击 ❤️ 标记有趣的对话 ✨</Text>
+      <View style={styles.empty}>
+        <Text style={styles.emptyEmoji}>❤️</Text>
+        <Text style={styles.emptyText}>还没有收藏</Text>
+        <Text style={styles.emptySub}>在对话中点击 ❤️ 标记有趣的对话 ✨</Text>
       </View>
     );
   }
@@ -191,15 +196,15 @@ function FavoritesTabContent() {
       contentContainerStyle={{ padding: spacing.md }}
       renderItem={({ item }) => (
         <TouchableOpacity
-          style={isDark ? darkLocalStyles.favoriteItem : localStyles.favoriteItem}
+          style={styles.favoriteItem}
           activeOpacity={0.8}
           onPress={() => router.push(`/chat/session/${item.sessionId}`)}
         >
-          <Text style={localStyles.favoriteEmoji}>❤️</Text>
-          <Text style={[isDark ? darkLocalStyles.favoriteContent : localStyles.favoriteContent, { color: isDark ? '#FFB088' : '#7C2D12' }]} numberOfLines={2}>
+          <Text style={styles.favoriteEmoji}>❤️</Text>
+          <Text style={styles.favoriteContent} numberOfLines={2}>
             "{item.content}"
           </Text>
-          <Text style={[localStyles.favoriteArrow, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>›</Text>
+          <Text style={styles.favoriteArrow}>›</Text>
         </TouchableOpacity>
       )}
     />
@@ -210,35 +215,33 @@ function FavoritesTabContent() {
 
 export default function ChatTab() {
   const [activeTab, setActiveTab] = useState<TabKey>('chat');
-  const theme = useTheme();
-  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
+  const styles = useChatTabStyles();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.theme.colors.page }]} edges={['top']}>
-      {/* 顶部标题 */}
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: isDark ? '#F5F5F5' : palette.text.primary }]}>💬 陪伴</Text>
-        <Text style={[styles.subtitle, { color: isDark ? '#9CA3AF' : palette.text.secondary }]}>与小智的温暖时光</Text>
+        <Text style={styles.title}>💬 陪伴</Text>
+        <Text style={styles.subtitle}>与小智的温暖时光</Text>
       </View>
 
       {/* 本周陪伴关键词（静态占位，Phase 3 AI 生成） */}
       <View style={styles.keywordsSection}>
-        <Text style={[styles.keywordsLabel, { color: isDark ? '#6B7280' : palette.text.tertiary }]}>📌 本周陪伴关键词</Text>
+        <Text style={styles.keywordsLabel}>📌 本周陪伴关键词</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.keywordsScroll}
         >
           {KEYWORDS.map((kw) => (
-            <View key={kw} style={isDark ? darkStyles.keywordChip : styles.keywordChip}>
-              <Text style={isDark ? darkStyles.keywordText : styles.keywordText}>{kw}</Text>
+            <View key={kw} style={styles.keywordChip}>
+              <Text style={styles.keywordText}>{kw}</Text>
             </View>
           ))}
         </ScrollView>
       </View>
 
       {/* 子 Tab 切换器 */}
-      <View style={isDark ? darkStyles.tabBar : styles.tabBar}>
+      <View style={styles.tabBar}>
         {TABS.map((tab) => (
           <TouchableOpacity
             key={tab.key}
@@ -254,7 +257,6 @@ export default function ChatTab() {
         ))}
       </View>
 
-      {/* 子 Tab 内容 */}
       <View style={styles.tabContent}>
         {activeTab === 'chat'     && <ChatTabContent />}
         {activeTab === 'emotion'  && <EmotionTabContent />}
@@ -266,239 +268,185 @@ export default function ChatTab() {
 
 // ============ 样式 ============
 
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  header: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
-  },
-  title: {
-    fontSize: fontSize.xl,
-    fontWeight: fontWeight.bold,
-    color: palette.text.primary,
-  },
-  subtitle: {
-    fontSize: fontSize.sm,
-    color: palette.text.secondary,
-    marginTop: 2,
-  },
+function makeChatTabStyles(isDark: boolean) {
+  const c = getSemanticColors(isDark);
 
-  // 关键词
-  keywordsSection: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  keywordsLabel: {
-    fontSize: fontSize.xs,
-    color: palette.text.tertiary,
-    marginBottom: 8,
-  },
-  keywordsScroll: {
-    gap: 8,
-    paddingRight: spacing.md,
-  },
-  keywordChip: {
-    backgroundColor: '#FFF3E0',
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    marginRight: 8,
-  },
-  keywordText: {
-    fontSize: fontSize.sm,
-    color: '#E65100',
-    fontWeight: fontWeight.medium,
-  },
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: c.page },
+    header: {
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xs,
+    },
+    title: {
+      fontSize: fontSize.xl,
+      fontWeight: fontWeight.bold,
+      color: c.textPrimary,
+    },
+    subtitle: {
+      fontSize: fontSize.sm,
+      color: c.textSecondary,
+      marginTop: 2,
+    },
 
-  // Tab 栏
-  tabBar: {
-    flexDirection: 'row',
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    backgroundColor: '#F3F4F6',
-    borderRadius: radius.card,
-    padding: 4,
-  },
-  tab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: radius.chip,
-    gap: 4,
-  },
-  tabActive: {
-    backgroundColor: palette.bg.card,
-    ...shadow.light,
-  },
-  tabEmoji: { fontSize: 16 },
-  tabLabel: {
-    fontSize: fontSize.sm,
-    color: palette.text.secondary,
-    fontWeight: fontWeight.medium,
-  },
-  tabLabelActive: {
-    color: palette.text.primary,
-    fontWeight: fontWeight.semibold,
-  },
+    // 关键词
+    keywordsSection: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    keywordsLabel: {
+      fontSize: fontSize.xs,
+      color: c.textTertiary,
+      marginBottom: 8,
+    },
+    keywordsScroll: {
+      gap: 8,
+      paddingRight: spacing.md,
+    },
+    keywordChip: {
+      backgroundColor: c.chipBg,
+      borderRadius: radius.pill,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      marginRight: 8,
+    },
+    keywordText: {
+      fontSize: fontSize.sm,
+      color: c.brandText,
+      fontWeight: fontWeight.medium,
+    },
 
-  tabContent: { flex: 1 },
-});
+    // Tab 栏
+    tabBar: {
+      flexDirection: 'row',
+      marginHorizontal: spacing.md,
+      marginBottom: spacing.sm,
+      backgroundColor: c.segmentBg,
+      borderRadius: radius.card,
+      padding: 4,
+    },
+    tab: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 8,
+      borderRadius: radius.chip,
+      gap: 4,
+    },
+    tabActive: {
+      backgroundColor: c.card,
+      ...shadow.light,
+    },
+    tabEmoji: { fontSize: 16 },
+    tabLabel: {
+      fontSize: fontSize.sm,
+      color: c.textSecondary,
+      fontWeight: fontWeight.medium,
+    },
+    tabLabelActive: {
+      color: c.textPrimary,
+      fontWeight: fontWeight.semibold,
+    },
 
-// 深色模式样式
-const darkStyles = StyleSheet.create({
-  keywordChip: {
-    backgroundColor: '#3D2520',
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    marginRight: 8,
-  },
-  keywordText: {
-    fontSize: fontSize.sm,
-    color: '#FFB088',
-    fontWeight: fontWeight.medium,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    backgroundColor: '#2A2A2A',
-    borderRadius: radius.card,
-    padding: 4,
-  },
-});
+    tabContent: { flex: 1 },
 
-// 本地样式（子组件用）
-const localStyles = StyleSheet.create({
-  empty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 80,
-  },
-  emptyEmoji: { fontSize: 48, marginBottom: 12 },
-  emptyText: {
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
-    marginBottom: 4,
-  },
-  emptySub: {
-    fontSize: fontSize.sm,
-    color: palette.text.secondary,
-  },
-  sessionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: palette.bg.card,
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    ...shadow.light,
-  },
-  sessionEmoji: { fontSize: 24, marginRight: 12 },
-  sessionTitle: {
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
-    marginBottom: 2,
-  },
-  sessionMeta: {
-    fontSize: fontSize.sm,
-    color: palette.text.secondary,
-  },
-  sessionArrow: {
-    fontSize: 20,
-    color: palette.text.tertiary,
-    marginLeft: 8,
-  },
-  emotionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: palette.bg.card,
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    ...shadow.light,
-  },
-  emotionItemEmoji: { fontSize: 28, marginRight: 12 },
-  emotionItemLabel: {
-    fontSize: fontSize.base,
-    fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
-    marginBottom: 2,
-  },
-  emotionItemNote: {
-    fontSize: fontSize.sm,
-    color: palette.text.secondary,
-  },
-  emotionItemTime: {
-    fontSize: fontSize.xs,
-    color: palette.text.tertiary,
-    marginLeft: 8,
-  },
-  favoriteItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#FFF7E6',
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: '#FFE0B2',
-  },
-  favoriteEmoji: { fontSize: 18, marginRight: 10 },
-  favoriteContent: {
-    flex: 1,
-    fontSize: fontSize.base,
-    color: '#7C2D12',
-    lineHeight: 22,
-  },
-  favoriteArrow: {
-    fontSize: 20,
-    color: palette.text.tertiary,
-    marginLeft: 8,
-    marginTop: 2,
-  },
-});
+    // 空态
+    empty: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 80,
+    },
+    emptyEmoji: { fontSize: 48, marginBottom: 12 },
+    emptyText: {
+      fontSize: fontSize.md,
+      fontWeight: fontWeight.semibold,
+      color: c.textPrimary,
+      marginBottom: 4,
+    },
+    emptySub: {
+      fontSize: fontSize.sm,
+      color: c.textSecondary,
+    },
 
-// 深色模式本地样式
-const darkLocalStyles = StyleSheet.create({
-  sessionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1A1A1A',
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    ...shadow.light,
-  },
-  emotionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1A1A1A',
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    ...shadow.light,
-  },
-  favoriteItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#2A2015',
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: '#4A3520',
-  },
-  favoriteContent: {
-    flex: 1,
-    fontSize: fontSize.base,
-    color: '#FFB088',
-    lineHeight: 22,
-  },
-});
+    // 会话
+    sessionItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: c.card,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      ...shadow.light,
+    },
+    sessionEmoji: { fontSize: 24, marginRight: 12 },
+    sessionTitle: {
+      fontSize: fontSize.base,
+      fontWeight: fontWeight.semibold,
+      color: c.textPrimary,
+      marginBottom: 2,
+    },
+    sessionMeta: {
+      fontSize: fontSize.sm,
+      color: c.textSecondary,
+    },
+    sessionArrow: {
+      fontSize: 20,
+      color: c.textTertiary,
+      marginLeft: 8,
+    },
+
+    // 情绪
+    emotionItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: c.card,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      ...shadow.light,
+    },
+    emotionItemEmoji: { fontSize: 28, marginRight: 12 },
+    emotionItemLabel: {
+      fontSize: fontSize.base,
+      fontWeight: fontWeight.semibold,
+      color: c.textPrimary,
+      marginBottom: 2,
+    },
+    emotionItemNote: {
+      fontSize: fontSize.sm,
+      color: c.textSecondary,
+    },
+    emotionItemTime: {
+      fontSize: fontSize.xs,
+      color: c.textTertiary,
+      marginLeft: 8,
+    },
+
+    // 收藏
+    favoriteItem: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      backgroundColor: c.chipBg,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      borderWidth: 1,
+      borderColor: c.brandTint,
+    },
+    favoriteEmoji: { fontSize: 18, marginRight: 10 },
+    favoriteContent: {
+      flex: 1,
+      fontSize: fontSize.base,
+      color: c.brandText,
+      lineHeight: 22,
+    },
+    favoriteArrow: {
+      fontSize: 20,
+      color: c.textTertiary,
+      marginLeft: 8,
+      marginTop: 2,
+    },
+  });
+}

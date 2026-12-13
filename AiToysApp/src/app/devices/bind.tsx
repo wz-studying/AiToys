@@ -23,6 +23,8 @@ import {
 import { useAuthStore, useChildStore, alert } from '@/store';
 import { boxShadowOf } from '@/styles/shadow';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 type Tab = 'scan' | 'manual';
 
 interface PreviewDevice {
@@ -35,6 +37,8 @@ const SN_RE = /^[A-Za-z0-9]{12,20}$/;
 const DEFAULT_DEVICE_NAMES = ['小玩偶', '小白熊', '小恐龙', '小兔子', '其他'];
 
 export default function BindDevicePage() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { user } = useAuthStore();
   const { children, currentChild, fetchChildren, selectChild } = useChildStore();
@@ -379,11 +383,14 @@ function ScanPanel({
   scanActive: boolean;
   scanUnsupported: boolean;
   scanError: string;
-  videoRef: React.RefObject<HTMLVideoElement>;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
   onStart: () => void;
   onStop: () => void;
   onFallbackManual: () => void;
 }) {
+  const c = useSemanticColors();
+  const styles = useStyles();
+
   return (
     <View style={styles.scanCard}>
       <View style={styles.scanBox}>
@@ -425,7 +432,7 @@ function ScanPanel({
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            style={[styles.primaryBtn, { backgroundColor: '#FF3B30' }]}
+            style={[styles.primaryBtn, { backgroundColor: c.danger }]}
             onPress={onStop}
           >
             <Text style={styles.primaryBtnText}>停止扫码</Text>
@@ -460,6 +467,9 @@ function ManualPanel({
   checking: boolean;
   onSubmit: () => void;
 }) {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   return (
     <View style={styles.manualCard}>
       <Text style={styles.label}>设备 SN 码</Text>
@@ -471,7 +481,7 @@ function ManualPanel({
           if (snErr) setSnErr('');
         }}
         placeholder="请输入 16 位设备序列号"
-        placeholderTextColor="#9AA3B2"
+        placeholderTextColor={c.textTertiary}
         autoCapitalize="characters"
         autoCorrect={false}
         maxLength={20}
@@ -487,7 +497,7 @@ function ManualPanel({
         disabled={checking}
       >
         {checking ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={c.textInverse} />
         ) : (
           <Text style={styles.primaryBtnText}>查询设备</Text>
         )}
@@ -514,12 +524,15 @@ function PreviewPanel({
   setBindDeviceName: (v: string) => void;
   bindChildId: number | null;
   setBindChildId: (v: number) => void;
-  children: { id: number; name: string }[];
+  children: {
+ id: number; name: string }[];
   binding: boolean;
   bound: boolean;
   error: string;
   onConfirm: () => void;
 }) {
+  const styles = useStyles();
+  const c = useSemanticColors();
   return (
     <View style={styles.previewCard}>
       <Text style={styles.previewTitle}>设备信息确认</Text>
@@ -543,7 +556,7 @@ function PreviewPanel({
         value={bindDeviceName}
         onChangeText={setBindDeviceName}
         placeholder="为设备起个名字"
-        placeholderTextColor="#9AA3B2"
+        placeholderTextColor={c.textTertiary}
         maxLength={20}
       />
       <View style={styles.nameChips}>
@@ -612,7 +625,7 @@ function PreviewPanel({
         disabled={binding || bound || children.length === 0}
       >
         {binding ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={c.textInverse} />
         ) : (
           <Text style={styles.primaryBtnText}>确认绑定</Text>
         )}
@@ -621,8 +634,8 @@ function PreviewPanel({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F4F7' },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.cardAlt },
 
   header: {
     flexDirection: 'row',
@@ -631,13 +644,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  backArrow: { fontSize: 28, color: '#0F172A', lineHeight: 28 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: '#0F172A' },
+  backArrow: { fontSize: 28, color: c.textPrimary, lineHeight: 28 },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: c.textPrimary },
 
   tabBar: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 10,
     padding: 4,
     marginBottom: 12,
@@ -648,15 +661,15 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
   },
-  tabActive: { backgroundColor: '#FFE5EA' },
-  tabText: { fontSize: 14, color: '#6B7280' },
-  tabTextActive: { color: '#007AFF', fontWeight: '600' },
+  tabActive: { backgroundColor: c.dangerTint },
+  tabText: { fontSize: 14, color: c.textSecondary },
+  tabTextActive: { color: c.info, fontWeight: '600' },
 
   scroll: { padding: 16, paddingBottom: 40 },
 
   // ===== 扫码 =====
   scanCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
@@ -667,7 +680,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     maxWidth: 320,
     maxHeight: 320,
-    backgroundColor: '#0F172A',
+    backgroundColor: c.textPrimary,
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
@@ -677,7 +690,7 @@ const styles = StyleSheet.create({
   scanPlaceholder: { alignItems: 'center' },
   scanIcon: { fontSize: 56, marginBottom: 8 },
   scanHint: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 22,
@@ -688,7 +701,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 24,
     height: 24,
-    borderColor: '#34C759',
+    borderColor: c.success,
   },
   cornerTL: { top: 16, left: 16, borderTopWidth: 3, borderLeftWidth: 3 },
   cornerTR: { top: 16, right: 16, borderTopWidth: 3, borderRightWidth: 3 },
@@ -696,14 +709,14 @@ const styles = StyleSheet.create({
   cornerBR: { bottom: 16, right: 16, borderBottomWidth: 3, borderRightWidth: 3 },
 
   errBox: {
-    backgroundColor: '#FFF1F1',
+    backgroundColor: c.dangerTint,
     borderRadius: 8,
     padding: 12,
     marginTop: 12,
     alignSelf: 'stretch',
   },
   errText: {
-    color: '#FF3B30',
+    color: c.danger,
     fontSize: 13,
     marginTop: 4,
   },
@@ -716,32 +729,32 @@ const styles = StyleSheet.create({
 
   // ===== 手动 =====
   manualCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
   },
   label: {
     fontSize: 13,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.cardAlt,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
-    color: '#0F172A',
+    color: c.textPrimary,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
   },
-  inputErr: { borderColor: '#FF3B30', backgroundColor: '#FFF5F5' },
-  hint: { fontSize: 12, color: '#9AA3B2', marginTop: 6 },
+  inputErr: { borderColor: c.danger, backgroundColor: c.tints.rose },
+  hint: { fontSize: 12, color: c.textTertiary, marginTop: 6 },
 
   // ===== 预览 =====
   previewCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -749,7 +762,7 @@ const styles = StyleSheet.create({
   previewTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 12,
   },
   previewRow: {
@@ -758,17 +771,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.divider,
   },
   previewLabel: {
     fontSize: 13,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     marginTop: 12,
     marginBottom: 6,
   },
   previewValue: {
     fontSize: 14,
-    color: '#0F172A',
+    color: c.textPrimary,
     fontWeight: '500',
     flexShrink: 1,
     textAlign: 'right',
@@ -784,13 +797,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     marginRight: 8,
     marginVertical: 4,
   },
-  nameChipActive: { backgroundColor: '#FFE5EA', borderWidth: 1, borderColor: '#007AFF' },
-  nameChipText: { fontSize: 13, color: '#6B7280' },
-  nameChipTextActive: { color: '#007AFF', fontWeight: '600' },
+  nameChipActive: { backgroundColor: c.infoTint, borderWidth: 1, borderColor: c.info },
+  nameChipText: { fontSize: 13, color: c.textSecondary },
+  nameChipTextActive: { color: c.info, fontWeight: '600' },
 
   childRow: {
     flexDirection: 'row',
@@ -800,18 +813,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     marginRight: 8,
     marginVertical: 4,
   },
-  childChipActive: { backgroundColor: '#FFE5EA', borderWidth: 1, borderColor: '#007AFF' },
-  childChipText: { fontSize: 13, color: '#6B7280' },
-  childChipTextActive: { color: '#007AFF', fontWeight: '600' },
+  childChipActive: { backgroundColor: c.infoTint, borderWidth: 1, borderColor: c.info },
+  childChipText: { fontSize: 13, color: c.textSecondary },
+  childChipTextActive: { color: c.info, fontWeight: '600' },
 
   warnText: {
     fontSize: 13,
-    color: '#FF9500',
-    backgroundColor: '#FFF5E6',
+    color: c.warning,
+    backgroundColor: c.warmSoft,
     padding: 10,
     borderRadius: 8,
     marginTop: 4,
@@ -820,32 +833,34 @@ const styles = StyleSheet.create({
   successBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DFF7E0',
+    backgroundColor: c.successTint,
     padding: 12,
     borderRadius: 8,
     marginTop: 12,
   },
   successEmoji: { fontSize: 24, marginRight: 8 },
-  successText: { color: '#1F7A2A', fontWeight: '600', fontSize: 14 },
+  successText: { color: c.successText, fontWeight: '600', fontSize: 14 },
 
   primaryBtn: {
     flex: 1,
     height: 48,
     borderRadius: 10,
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 4,
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(0, 122, 255, 0.25)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.info, opacity: 0.25 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 6, color: '#007AFF', opacity: 0.25 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 6, color: c.info, opacity: 0.25 }),
         elevation: 3,
       },
     }),
   },
-  primaryBtnDisabled: { backgroundColor: '#A6CFFF' },
-  primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  secondaryBtn: { backgroundColor: '#F3F4F6' },
-  secondaryBtnText: { color: '#0F172A' },
+  primaryBtnDisabled: { backgroundColor: c.infoTint },
+  primaryBtnText: { color: c.textInverse, fontSize: 16, fontWeight: '600' },
+  secondaryBtn: { backgroundColor: c.divider },
+  secondaryBtnText: { color: c.textPrimary },
 });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -2,7 +2,10 @@
  * 坐姿监测类型定义
  */
 
-import type { PostureStatus } from './chat.types';
+import { postureLevel } from '@/styles/decorTokens';
+
+/** 坐姿状态 */
+export type PostureStatus = 'normal' | 'low_head' | 'hunchback' | 'lying' | 'unknown';
 
 /** 坐姿监测数据 */
 export interface PostureData {
@@ -117,13 +120,7 @@ export function getAlertLevelLabel(level: PostureAlertLevel): string {
 
 /** 获取坐姿提醒级别颜色 */
 export function getAlertLevelColor(level: PostureAlertLevel): string {
-  const colors: Record<PostureAlertLevel, string> = {
-    none: '#00B894',
-    mild: '#FDCB6E',
-    moderate: '#E17055',
-    severe: '#D63031',
-  };
-  return colors[level];
+  return postureLevel[level];
 }
 
 /** 根据持续时间判断提醒级别 */
@@ -161,6 +158,18 @@ export function getPostureStatusDescription(status: PostureStatus): string {
     unknown: '状态未知',
   };
   return descriptions[status];
+}
+
+/** 获取坐姿状态标签 */
+export function getPostureStatusLabel(status: PostureStatus): string {
+  const labels: Record<PostureStatus, string> = {
+    normal: '标准坐姿',
+    low_head: '低头',
+    hunchback: '驼背',
+    lying: '躺卧',
+    unknown: '未知',
+  };
+  return labels[status];
 }
 
 /** 获取坐姿AI提醒消息 */

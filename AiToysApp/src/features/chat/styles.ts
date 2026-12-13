@@ -4,20 +4,15 @@
 
 import { StyleSheet, Platform } from 'react-native';
 import { boxShadowOf } from '@/styles/shadow';
-import {
-  palette,
-  radius,
-  spacing,
-  fontSize,
-  fontWeight,
-  shadow,
-} from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 // ===== 列表页 =====
-export const listStyles = StyleSheet.create({
+const makeListStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
 
   // 顶部导航
@@ -27,7 +22,7 @@ export const listStyles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
   },
   backBtn: {
     width: 36,
@@ -38,7 +33,7 @@ export const listStyles = StyleSheet.create({
   },
   backBtnText: {
     fontSize: 24,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
   },
   headerTitleWrap: {
@@ -49,7 +44,7 @@ export const listStyles = StyleSheet.create({
   headerTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   headerTitleEmoji: {
     fontSize: 22,
@@ -61,16 +56,16 @@ export const listStyles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
   },
   filterBtnActive: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
   },
   filterBtnIcon: {
     fontSize: 20,
   },
   filterBtnActiveText: {
-    color: palette.text.inverse,
+    color: c.textInverse,
   },
 
   // 顶部情感化文案（替代三卡统计）
@@ -82,7 +77,7 @@ export const listStyles = StyleSheet.create({
   warmHeaderText: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.medium,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
   },
 
@@ -92,7 +87,7 @@ export const listStyles = StyleSheet.create({
     marginBottom: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     ...shadow.light,
   },
@@ -118,21 +113,21 @@ export const listStyles = StyleSheet.create({
     borderRadius: 14,
   },
   bubbleUser: {
-    backgroundColor: '#E3F2FD',
+    backgroundColor: c.infoTint,
     borderBottomLeftRadius: 4,
   },
   bubbleUserText: {
     fontSize: fontSize.sm,
-    color: '#0D47A1',
+    color: c.textPrimary,
     lineHeight: 20,
   },
   bubbleAssistant: {
-    backgroundColor: palette.brandLight,
+    backgroundColor: c.brandTint,
     borderBottomRightRadius: 4,
   },
   bubbleAssistantText: {
     fontSize: fontSize.sm,
-    color: palette.brand,
+    color: c.brand,
     lineHeight: 20,
   },
   previewFooter: {
@@ -140,11 +135,11 @@ export const listStyles = StyleSheet.create({
     marginTop: spacing.xs,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.bg.subtle,
+    borderTopColor: c.cardAlt,
   },
   previewLink: {
     fontSize: fontSize.sm,
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.medium,
   },
 
@@ -158,11 +153,11 @@ export const listStyles = StyleSheet.create({
   },
   filterStripText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   filterClear: {
     fontSize: fontSize.sm,
-    color: palette.primary,
+    color: c.brand,
     fontWeight: fontWeight.medium,
   },
 
@@ -173,9 +168,9 @@ export const listStyles = StyleSheet.create({
   },
 });
 
-export const sessionCardStyles = StyleSheet.create({
+const makeSessionCardStyles = (c: SemanticColors) => StyleSheet.create({
   card: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.sm,
@@ -190,21 +185,21 @@ export const sessionCardStyles = StyleSheet.create({
     flex: 1,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   titleUntitled: {
-    color: palette.text.tertiary ?? '#9AA3B2',
+    color: c.textTertiary ?? c.textTertiary,
     fontStyle: 'italic',
     fontWeight: fontWeight.regular,
   },
   renameHint: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary ?? '#9AA3B2',
+    color: c.textTertiary ?? c.textTertiary,
     marginHorizontal: spacing.xs,
   },
   arrow: {
     fontSize: fontSize.lg,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginLeft: spacing.xs,
   },
   metaRow: {
@@ -214,7 +209,7 @@ export const sessionCardStyles = StyleSheet.create({
   },
   metaText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginRight: spacing.md,
   },
   metaIcon: {
@@ -223,7 +218,7 @@ export const sessionCardStyles = StyleSheet.create({
   },
   audioDot: {
     fontSize: fontSize.sm,
-    color: palette.brand,
+    color: c.brand,
     marginLeft: spacing.xs,
   },
   favDot: {
@@ -232,42 +227,42 @@ export const sessionCardStyles = StyleSheet.create({
   },
   previewText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 20,
     marginTop: 2,
   },
 });
 
 // ===== 分组标题 =====
-export const sectionHeaderStyles = StyleSheet.create({
+const makeSectionHeaderStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.xs,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   title: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   count: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginLeft: spacing.xs,
   },
   emptyHint: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginLeft: spacing.sm,
   },
 });
 
 // ===== 详情页 =====
-export const detailStyles = StyleSheet.create({
+const makeDetailStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
 
   // 顶部导航
@@ -276,9 +271,9 @@ export const detailStyles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   backBtn: {
     width: 40,
@@ -288,14 +283,14 @@ export const detailStyles = StyleSheet.create({
   },
   backIcon: {
     fontSize: 24,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   title: {
     flex: 1,
     textAlign: 'center',
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginHorizontal: spacing.xs,
   },
   titleWrap: {
@@ -308,7 +303,7 @@ export const detailStyles = StyleSheet.create({
     borderRadius: 8,
   },
   titleUntitled: {
-    color: palette.text.tertiary ?? '#9AA3B2',
+    color: c.textTertiary ?? c.textTertiary,
     fontStyle: 'italic',
   },
   titleEditIcon: {
@@ -324,7 +319,7 @@ export const detailStyles = StyleSheet.create({
   },
   playAllIcon: {
     fontSize: 20,
-    color: palette.primary,
+    color: c.brand,
   },
 
   // 全屏 Loading / Error
@@ -332,12 +327,12 @@ export const detailStyles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   loadingText: {
     marginTop: spacing.sm,
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   errorEmoji: {
     fontSize: 56,
@@ -345,23 +340,23 @@ export const detailStyles = StyleSheet.create({
   errorTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginTop: spacing.sm,
   },
   errorDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
   },
   retryBtn: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
     borderRadius: radius.button,
   },
   retryBtnText: {
-    color: palette.text.inverse,
+    color: c.textInverse,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
   },
@@ -375,12 +370,12 @@ export const detailStyles = StyleSheet.create({
   },
   loadMoreTopText: {
     fontSize: fontSize.sm,
-    color: palette.primary,
+    color: c.brand,
     fontWeight: fontWeight.medium,
   },
   loadMoreEndText: {
     fontSize: fontSize.sm,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
 
   // 空态
@@ -398,12 +393,12 @@ export const detailStyles = StyleSheet.create({
   emptyTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.xs,
   },
   emptyDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 22,
     textAlign: 'center',
   },
@@ -422,14 +417,14 @@ export const detailStyles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.medium,
   },
   fabIcon: {
     fontSize: 22,
-    color: palette.primary,
+    color: c.brand,
     fontWeight: fontWeight.bold,
   },
 
@@ -437,14 +432,14 @@ export const detailStyles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.border.light,
+    borderTopColor: c.divider,
     ...Platform.select({
       ios: {
-        boxShadow: boxShadowOf({ y: -2, blur: 8, color: '#0F172A', opacity: 0.06 }),
+        boxShadow: boxShadowOf({ y: -2, blur: 8, color: c.textPrimary, opacity: 0.06 }),
       },
       default: {
         elevation: 8,
@@ -458,7 +453,7 @@ export const detailStyles = StyleSheet.create({
   },
   footerPlayIcon: {
     fontSize: 18,
-    color: palette.primary,
+    color: c.brand,
     marginRight: spacing.xs,
   },
   footerProgressWrap: {
@@ -466,22 +461,22 @@ export const detailStyles = StyleSheet.create({
   },
   footerProgressBar: {
     height: 4,
-    backgroundColor: palette.border.light,
+    backgroundColor: c.divider,
     borderRadius: 2,
     overflow: 'hidden',
     marginBottom: 4,
   },
   footerProgressFill: {
     height: 4,
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
     borderRadius: 2,
   },
   footerDuration: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   exportBtn: {
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.button,
@@ -489,13 +484,13 @@ export const detailStyles = StyleSheet.create({
   },
   exportBtnText: {
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
   },
 });
 
 // ===== 气泡 =====
-export const bubbleStyles = StyleSheet.create({
+const makeBubbleStyles = (c: SemanticColors) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     marginBottom: spacing.sm,
@@ -512,15 +507,15 @@ export const bubbleStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarUser: {
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
   },
   avatarAi: {
-    backgroundColor: palette.brandLight,
+    backgroundColor: c.brandTint,
   },
   avatarText: {
     fontSize: 18,
@@ -535,14 +530,14 @@ export const bubbleStyles = StyleSheet.create({
     borderRadius: radius.card,
   },
   bubbleUser: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
     borderBottomRightRadius: 4,
   },
   bubbleAi: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderBottomLeftRadius: 4,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border.default,
+    borderColor: c.border,
     ...shadow.light,
   },
   bubbleText: {
@@ -550,14 +545,14 @@ export const bubbleStyles = StyleSheet.create({
     lineHeight: 22,
   },
   bubbleTextUser: {
-    color: palette.text.inverse,
+    color: c.textInverse,
   },
   bubbleTextAi: {
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   timeText: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: 4,
     textAlign: 'right',
   },
@@ -584,12 +579,12 @@ export const bubbleStyles = StyleSheet.create({
   },
   heartHint: {
     fontSize: 10,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
 });
 
 // ===== 日期分隔线 =====
-export const separatorStyles = StyleSheet.create({
+const makeSeparatorStyles = (c: SemanticColors) => StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -599,19 +594,19 @@ export const separatorStyles = StyleSheet.create({
   line: {
     flex: 1,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: palette.border.default,
+    backgroundColor: c.border,
     marginHorizontal: spacing.sm,
   },
   label: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
-    backgroundColor: palette.bg.page,
+    color: c.textTertiary,
+    backgroundColor: c.page,
     paddingHorizontal: spacing.sm,
   },
 });
 
 // ===== 音频 =====
-export const audioStyles = StyleSheet.create({
+const makeAudioStyles = (c: SemanticColors) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -627,18 +622,18 @@ export const audioStyles = StyleSheet.create({
     marginRight: spacing.xs,
   },
   playBtnUser: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: c.brandGlassStrong,
   },
   playBtnAi: {
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
   },
   playIcon: {
     fontSize: 14,
-    color: palette.text.inverse,
+    color: c.textInverse,
     fontWeight: fontWeight.bold,
   },
   playIconAi: {
-    color: palette.primary,
+    color: c.brand,
   },
   bar: {
     flex: 1,
@@ -646,34 +641,44 @@ export const audioStyles = StyleSheet.create({
     borderRadius: 2,
     marginRight: spacing.xs,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: c.brandGlassStrong,
   },
   barAi: {
-    backgroundColor: palette.border.default,
+    backgroundColor: c.border,
   },
   barFill: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: palette.text.inverse,
+    backgroundColor: c.textInverse,
   },
   barFillAi: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
   },
   duration: {
     fontSize: fontSize.xs,
-    color: 'rgba(255,255,255,0.85)',
+    color: c.textOnBrandMuted,
     minWidth: 36,
     textAlign: 'right',
   },
   durationAi: {
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
 });
 
 // ===== SessionCard 骨架屏 / 列表骨架 =====
-export const skeletonStyles = StyleSheet.create({
+const makeSkeletonStyles = (c: SemanticColors) => StyleSheet.create({
   wrap: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
   },
 });
+
+// 页面按需取用；明暗切换时整体重算
+export const useListStyles = createThemedStyles(makeListStyles);
+export const useSessionCardStyles = createThemedStyles(makeSessionCardStyles);
+export const useSectionHeaderStyles = createThemedStyles(makeSectionHeaderStyles);
+export const useDetailStyles = createThemedStyles(makeDetailStyles);
+export const useBubbleStyles = createThemedStyles(makeBubbleStyles);
+export const useSeparatorStyles = createThemedStyles(makeSeparatorStyles);
+export const useAudioStyles = createThemedStyles(makeAudioStyles);
+export const useSkeletonStyles = createThemedStyles(makeSkeletonStyles);

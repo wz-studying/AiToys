@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { commonStyles } from '../styles';
+import { usePointsStyles } from '../styles';
 import type { FilterTab } from '../hooks/usePointsTransactions';
 
 interface Props {
@@ -19,8 +19,9 @@ const TABS: { key: FilterTab; label: string }[] = [
 ];
 
 export const FilterBar = React.memo(function FilterBar({ value, onChange }: Props) {
+  const styles = usePointsStyles();
   return (
-    <View style={commonStyles.tabBar}>
+    <View style={styles.tabBar}>
       {TABS.map((t) => {
         const active = t.key === value;
         return (
@@ -29,14 +30,14 @@ export const FilterBar = React.memo(function FilterBar({ value, onChange }: Prop
             activeOpacity={0.7}
             onPress={() => onChange(t.key)}
             style={[
-              commonStyles.tabItem,
-              active && commonStyles.tabItemActive,
+              styles.tabItem,
+              active && styles.tabItemActive,
             ]}
           >
             <Text
               style={[
-                commonStyles.tabText,
-                active && commonStyles.tabTextActive,
+                styles.tabText,
+                active && styles.tabTextActive,
               ]}
             >
               {t.label}

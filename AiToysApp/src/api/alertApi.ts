@@ -3,6 +3,7 @@
  */
 
 import { apiClient } from './clientApi';
+import { noticeLevel } from '@/styles/decorTokens';
 import type {
   ApiResponse,
   ApiListResponse,
@@ -88,13 +89,13 @@ export function getAlertLevelLabel(level: AlertLevel): string {
   }
 }
 
-// 获取预警级别颜色
+// 获取预警级别颜色；未知级别回落到弱化文字色，由调用方决定具体语义
 export function getAlertLevelColor(level: AlertLevel): string {
   switch (level) {
-    case 1: return '#0984E3'; // 蓝色
-    case 2: return '#FDCB6E'; // 黄色
-    case 3: return '#D63031'; // 红色
-    default: return '#999';
+    case 1: return noticeLevel.info;
+    case 2: return noticeLevel.warning;
+    case 3: return noticeLevel.urgent;
+    default: return noticeLevel.info;
   }
 }
 

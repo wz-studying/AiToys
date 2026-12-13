@@ -1,7 +1,7 @@
 ﻿
 import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
-import { theme } from '@/theme';
+import { useSemanticColors } from '@/styles/useThemedStyles';
 
 interface ProgressRingProps {
   /** 0 ~ 1 */
@@ -18,11 +18,14 @@ export function ProgressRing({
   progress,
   size = 72,
   strokeWidth = 6,
-  color = theme.colors.primary,
-  backgroundColor = theme.colors.border,
+  color,
+  backgroundColor,
   children,
   style,
 }: ProgressRingProps) {
+  const c = useSemanticColors();
+  const activeColor = color ?? c.brand;
+  const trackColor = backgroundColor ?? c.border;
   const clamped = Math.min(1, Math.max(0, progress));
   // 圆点大小近似原 SVG strokeWidth
   const dotSize = Math.max(4, Math.round(strokeWidth));
@@ -32,13 +35,7 @@ export function ProgressRing({
   const activeCount = Math.round(clamped * segments);
 
   return (
-    <View
-      style={[
-        styles.container,
-        { width: size, height: size },
-        style,
-      ]}
-    >
+    <View style={[styles.container, { width: size, height: size }, style]}>
       {Array.from({ length: segments }).map((_, i) => {
         const angle = (i / segments) * 2 * Math.PI - Math.PI / 2;
         const x = Math.cos(angle) * radius;
@@ -53,15 +50,13 @@ export function ProgressRing({
               width: dotSize,
               height: dotSize,
               borderRadius: dotSize / 2,
-              backgroundColor: i < activeCount ? color : backgroundColor,
+              backgroundColor: i < activeCount ? activeColor : trackColor,
             }}
           />
         );
       })}
       {children ? (
-        <View style={[styles.content, { pointerEvents: 'none' }]}>
-          {children}
-        </View>
+        <View style={[styles.content, { pointerEvents: 'none' }]}>{children}</View>
       ) : null}
     </View>
   );

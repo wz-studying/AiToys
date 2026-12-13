@@ -13,7 +13,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/common';
 import { useWeeklyReportStore } from '../../../features/reports/weeklyStore/store';
 import { useWeeklyReportData } from '../../../features/reports/weeklyStore/hooks/useWeeklyReportData';
 import { useChildStore } from '@/store';
@@ -26,21 +26,23 @@ import {
 } from '../../../features/reports/weeklyStore/utils/date';
 import type { WeeklyReport, WeekMedal, EmotionDist } from '../../../features/reports/weeklyStore/types';
 import { EmotionTrendChart } from '@/features/habit/components/emotionTrendChart';
-import { palette, spacing, radius, fontSize, fontWeight } from '@/styles/designTokens';
+import { spacing, radius, fontSize, fontWeight } from '@/styles/designTokens';
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
-const VERDICT_COLORS = {
-  improve: { main: '#16A34A', bg: '#DCFCE7', sub: '#15803D' },
-  same: { main: '#6B7280', bg: '#F3F4F6', sub: '#4B5563' },
-  decline: { main: '#EA580C', bg: '#FED7AA', sub: '#C2410C' },
-};
+const verdictColorsOf = (c: SemanticColors) => ({
+  improve: { main: c.success, bg: c.successTint, sub: c.successText },
+  same: { main: c.textSecondary, bg: c.divider, sub: c.textSecondary },
+  decline: { main: c.warning, bg: c.warningTint, sub: c.warningText },
+});
 
-const EMOTION_META: Record<EmotionDist['emotion'], { emoji: string; label: string; color: string }> = {
-  happy: { emoji: '😊', label: '开心', color: '#FBBF24' },
-  calm: { emoji: '😌', label: '平静', color: '#34D399' },
-  sad: { emoji: '😢', label: '难过', color: '#60A5FA' },
-  angry: { emoji: '😠', label: '生气', color: '#F87171' },
-  scared: { emoji: '😨', label: '害怕', color: '#A78BFA' },
+const EMOTION_META: Record<EmotionDist['emotion'], { emoji: string; label: string }> = {
+  happy: { emoji: '😊', label: '开心' },
+  calm: { emoji: '😌', label: '平静' },
+  sad: { emoji: '😢', label: '难过' },
+  angry: { emoji: '😠', label: '生气' },
+  scared: { emoji: '😨', label: '害怕' },
 };
 
 /** 把情绪分布汇总成一句"本周情绪关键词" */
@@ -61,6 +63,9 @@ function summarizeEmotionKeywords(dist: EmotionDist[]): string {
 }
 
 export default function WeeklyReportPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { childId: childIdParam, weekStart: weekParam } = useLocalSearchParams<{
     childId?: string;
@@ -171,7 +176,7 @@ export default function WeeklyReportPage() {
   }
 
   const verdict = computeVerdict(currentReport.rateChange);
-  const vColor = VERDICT_COLORS[verdict];
+  const vColor = verdictColorsOf(c)[verdict];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -242,7 +247,7 @@ export default function WeeklyReportPage() {
                       {
                         width: `${Math.max(4, d.rate)}%`,
                         backgroundColor:
-                          d.rate >= 80 ? '#34D399' : d.rate >= 50 ? '#FBBF24' : '#F87171',
+                          d.rate >= 80 ? c.success : d.rate >= 50 ? c.warning : c.danger,
                       },
                     ]}
                   />
@@ -284,7 +289,7 @@ export default function WeeklyReportPage() {
           <View style={styles.pointsCard}>
             <View style={styles.pointsLeft}>
               <Text style={styles.pointsLabel}>获得</Text>
-              <Text style={[styles.pointsValue, { color: '#16A34A' }]}>
+              <Text style={[styles.pointsValue, { color: c.success }]}>
                 +{currentReport.weeklyPoints}
               </Text>
               <Text style={styles.pointsUnit}>分</Text>
@@ -387,6 +392,8 @@ function Section({
   subtitle?: string;
   children: React.ReactNode;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
@@ -398,10 +405,10 @@ function Section({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page ?? '#F2F4F7',
+    backgroundColor: c.page ?? c.textTertiary,
   },
   emptyWrap: {
     flex: 1,
@@ -416,12 +423,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 6,
   },
   emptyText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -431,7 +438,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#EF4444',
+    backgroundColor: c.danger,
   },
 
   weekNav: {
@@ -440,31 +447,31 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.divider,
   },
   weekNavBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     alignItems: 'center',
     justifyContent: 'center',
   },
   weekNavIcon: {
     fontSize: 22,
-    color: '#374151',
+    color: c.textPrimary,
     lineHeight: 24,
   },
   weekLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   jumpLatest: {
     fontSize: 12,
-    color: '#2563EB',
+    color: c.info,
     marginTop: 2,
   },
 
@@ -525,22 +532,22 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.textSecondary,
     marginTop: 2,
   },
 
   trendCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     ...Platform.select({
-      web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 2, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -553,13 +560,13 @@ const styles = StyleSheet.create({
   },
   trendDay: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.textSecondary,
     width: 28,
   },
   trendBarWrap: {
     flex: 1,
     height: 12,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     borderRadius: 6,
     overflow: 'hidden',
   },
@@ -569,14 +576,14 @@ const styles = StyleSheet.create({
   },
   trendRate: {
     fontSize: 11,
-    color: '#374151',
+    color: c.textPrimary,
     width: 36,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
   trendCompleted: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: c.textSecondary,
     width: 36,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
@@ -588,16 +595,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   medalItem: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 14,
     alignItems: 'center',
     minWidth: 84,
     ...Platform.select({
-      web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 2, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -608,33 +615,33 @@ const styles = StyleSheet.create({
   },
   medalName: {
     fontSize: 11,
-    color: '#374151',
+    color: c.textPrimary,
   },
 
   quoteCard: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: c.warmSoft,
     borderLeftWidth: 4,
-    borderLeftColor: '#FBBF24',
+    borderLeftColor: c.warning,
     borderRadius: radius.card,
     padding: spacing.md,
   },
   quoteText: {
     fontSize: 15,
-    color: '#92400E',
+    color: c.warningText,
     fontStyle: 'italic',
     lineHeight: 22,
   },
 
   pointsCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     ...Platform.select({
-      web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 2, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -645,23 +652,23 @@ const styles = StyleSheet.create({
   },
   pointsLabel: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: c.textSecondary,
     marginBottom: 4,
   },
   pointsValue: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   pointsUnit: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: c.textSecondary,
     marginTop: 2,
   },
   pointsDivider: {
     width: 1,
     height: 36,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
   },
 
   emotionList: {
@@ -672,15 +679,15 @@ const styles = StyleSheet.create({
   emotionChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
     gap: 6,
     ...Platform.select({
-      web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 2, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -690,27 +697,27 @@ const styles = StyleSheet.create({
   },
   emotionLabel: {
     fontSize: 13,
-    color: '#374151',
+    color: c.textPrimary,
   },
   emotionCount: {
     fontSize: 12,
-    color: '#9CA3AF',
+    color: c.textSecondary,
   },
   emotionKeyword: {
     marginTop: 8,
     fontSize: 12,
-    color: '#6B7280',
+    color: c.textSecondary,
     fontStyle: 'italic',
   },
 
   outlookCard: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: c.infoTint,
     borderRadius: radius.card,
     padding: spacing.md,
   },
   outlookText: {
     fontSize: 14,
-    color: '#1E40AF',
+    color: c.infoText,
     lineHeight: 22,
   },
 
@@ -719,32 +726,34 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: c.divider,
   },
   secondaryBtn: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 24,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     alignItems: 'center',
   },
   secondaryBtnText: {
     fontSize: 14,
-    color: '#374151',
+    color: c.textPrimary,
     fontWeight: '600',
   },
   primaryBtn: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 24,
-    backgroundColor: palette.brand ?? '#FF8A65',
+    backgroundColor: c.brand ?? c.brand,
     alignItems: 'center',
   },
   primaryBtnText: {
     fontSize: 14,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '700',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

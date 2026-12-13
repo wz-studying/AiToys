@@ -3,15 +3,10 @@
  */
 
 import React from 'react';
-import {
-  Modal as RNModal,
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  ViewStyle,
-} from 'react-native';
+
+import { Modal as RNModal, View, Text, StyleSheet, TouchableOpacity, TouchableWithoutFeedback, ViewStyle } from 'react-native';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 interface ModalProps {
   visible: boolean;
@@ -30,6 +25,8 @@ export const CustomModal: React.FC<ModalProps> = ({
   showCloseButton = true,
   contentStyle,
 }) => {
+  const styles = useStyles();
+
   return (
     <RNModal
       visible={visible}
@@ -60,16 +57,16 @@ export const CustomModal: React.FC<ModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   content: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 12,
     width: '100%',
     maxWidth: 340,
@@ -82,12 +79,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: c.border,
   },
   title: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     flex: 1,
   },
   closeButton: {
@@ -98,9 +95,11 @@ const styles = StyleSheet.create({
   },
   closeText: {
     fontSize: 18,
-    color: '#999',
+    color: c.textTertiary,
   },
   body: {
     padding: 16,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

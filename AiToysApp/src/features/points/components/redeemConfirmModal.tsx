@@ -4,8 +4,8 @@
 
 import React from 'react';
 import { Modal, View, Text } from 'react-native';
-import { Button } from '@/components/ui';
-import { commonStyles } from '../styles';
+import { Button } from '@/components/common';
+import { usePointsStyles } from '../styles';
 import type { PointsProduct } from '../api';
 
 interface Props {
@@ -23,6 +23,7 @@ export const RedeemConfirmModal = React.memo(function RedeemConfirmModal({
   onConfirm,
   onCancel,
 }: Props) {
+  const styles = usePointsStyles();
   if (!product) {
     return (
       <Modal
@@ -40,15 +41,15 @@ export const RedeemConfirmModal = React.memo(function RedeemConfirmModal({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <View style={commonStyles.modalMask}>
-        <View style={commonStyles.modalCard}>
-          <Text style={commonStyles.modalEmoji}>{product.icon}</Text>
-          <Text style={commonStyles.modalTitle}>兑换 {product.name}</Text>
-          <Text style={commonStyles.modalDesc}>
+      <View style={styles.modalMask}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalEmoji}>{product.icon}</Text>
+          <Text style={styles.modalTitle}>兑换 {product.name}</Text>
+          <Text style={styles.modalDesc}>
             确认要兑换「{product.name}」吗？将消耗 {product.cost} 积分。
           </Text>
-          <View style={commonStyles.modalActions}>
-            <View style={commonStyles.modalAction}>
+          <View style={styles.modalActions}>
+            <View style={styles.modalAction}>
               <Button
                 title="取消"
                 variant="secondary"
@@ -57,7 +58,7 @@ export const RedeemConfirmModal = React.memo(function RedeemConfirmModal({
                 onPress={onCancel}
               />
             </View>
-            <View style={commonStyles.modalAction}>
+            <View style={styles.modalAction}>
               <Button
                 title={loading ? '处理中...' : '确认兑换'}
                 variant="brand"

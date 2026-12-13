@@ -28,7 +28,13 @@ import {
 import { EMOTION_KEY_MAP, type EmotionKey } from '@/api/weeklyStatsApi';
 import { boxShadowOf } from '@/styles/shadow';
 
+import { chart } from '@/styles/decorTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 export default function MonthlyReportPage() {
+  const c = useSemanticColors();
+  const styles = useStyles();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
 
@@ -107,9 +113,9 @@ export default function MonthlyReportPage() {
 
   const performanceBadge = useMemo(() => {
     const rate = report?.habitCompletionRate ?? 0;
-    if (rate >= 80) return { text: '🌟 优秀', color: '#4CAF50' };
-    if (rate >= 50) return { text: '💪 加油', color: '#FF9500' };
-    return { text: '📈 努力', color: '#FF5722' };
+    if (rate >= 80) return { text: '🌟 优秀', color: c.success };
+    if (rate >= 50) return { text: '💪 加油', color: c.warning };
+    return { text: '📈 努力', color: c.danger };
   }, [report?.habitCompletionRate]);
 
   // 折线图数据
@@ -176,7 +182,7 @@ export default function MonthlyReportPage() {
         <View style={styles.emptyWrap}>
           <ScenarioEmpty
             icon="🧒"
-            iconBg="#4CAF50"
+            tone="success"
             title="还没有添加宝贝"
             description="先添加一个孩子，再查看他的成长月报"
             actionText="去添加"
@@ -218,21 +224,21 @@ export default function MonthlyReportPage() {
             label="打卡完成数"
             value={report ? `${report.habitDone}` : '0'}
             unit="次"
-            color="#4CAF50"
+            color={chart.series[0]}
           />
           <MetricBlock
             icon="📋"
             label="总任务数"
             value={report ? `${report.habitTotal}` : '0'}
             unit="项"
-            color="#2196F3"
+            color={chart.series[2]}
           />
           <MetricBlock
             icon="📈"
             label="完成率"
             value={report ? `${report.habitCompletionRate}` : '0'}
             unit="%"
-            color="#FF9500"
+            color={chart.series[1]}
             highlight
           />
           <MetricBlock
@@ -240,7 +246,7 @@ export default function MonthlyReportPage() {
             label="获得积分"
             value={report ? `${report.pointsEarned}` : '0'}
             unit="分"
-            color="#FF5722"
+            color={chart.series[4]}
           />
         </View>
 
@@ -385,6 +391,8 @@ function Header({
   onNext: () => void;
   onBack: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.header}>
       <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.headerIcon}>
@@ -423,6 +431,8 @@ function ChildInfoCard({
   ageLabel: string;
   badge: { text: string; color: string };
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.infoCard}>
       <View style={styles.avatar}>
@@ -458,6 +468,8 @@ function MetricBlock({
   color: string;
   highlight?: boolean;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={[styles.metricBlock, highlight && { borderColor: color }]}>
       <Text style={styles.metricIcon}>{icon}</Text>
@@ -481,6 +493,8 @@ function OtherStat({
   value: number;
   unit: string;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.otherStat}>
       <Text style={styles.otherIcon}>{icon}</Text>
@@ -493,8 +507,8 @@ function OtherStat({
 
 // =================== 样式 ===================
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f7fa' },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.cardAlt },
   scroll: { paddingBottom: 24 },
 
   // Header
@@ -503,9 +517,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: c.border,
   },
   headerIcon: {
     width: 40,
@@ -515,14 +529,14 @@ const styles = StyleSheet.create({
   },
   backArrow: {
     fontSize: 26,
-    color: '#0F172A',
+    color: c.textPrimary,
     lineHeight: 28,
   },
   headerTitle: {
     flex: 1,
     fontSize: 17,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     textAlign: 'center',
   },
   headerRight: {
@@ -535,27 +549,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     marginLeft: 6,
   },
-  monthBtnDisabled: { backgroundColor: '#F9FAFB' },
-  monthBtnText: { fontSize: 18, color: '#0F172A', lineHeight: 20 },
-  monthBtnTextDisabled: { color: '#CBD5E1' },
+  monthBtnDisabled: { backgroundColor: c.cardAlt },
+  monthBtnText: { fontSize: 18, color: c.textPrimary, lineHeight: 20 },
+  monthBtnTextDisabled: { color: c.textTertiary },
 
   // 儿童信息卡
   infoCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 12,
     padding: 16,
     borderRadius: 12,
     ...Platform.select({
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 4, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
@@ -564,17 +578,17 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#E8F5E9',
+    backgroundColor: c.tints.green,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#4CAF50',
+    color: c.success,
   },
-  childName: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
-  childAge: { fontSize: 12, color: '#6B7280', marginTop: 4 },
+  childName: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
+  childAge: { fontSize: 12, color: c.textSecondary, marginTop: 4 },
   badge: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -591,7 +605,7 @@ const styles = StyleSheet.create({
   },
   metricBlock: {
     width: '46%',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     marginHorizontal: '2%',
     marginBottom: 12,
     padding: 14,
@@ -599,38 +613,38 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
     ...Platform.select({
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 4, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
   },
   metricIcon: { fontSize: 24, marginBottom: 6 },
-  metricLabel: { fontSize: 12, color: '#6B7280', marginBottom: 6 },
+  metricLabel: { fontSize: 12, color: c.textSecondary, marginBottom: 6 },
   metricValueRow: { flexDirection: 'row', alignItems: 'baseline' },
   metricValue: { fontSize: 22, fontWeight: '700' },
-  metricUnit: { fontSize: 12, color: '#9AA3B2', marginLeft: 4 },
+  metricUnit: { fontSize: 12, color: c.textTertiary, marginLeft: 4 },
 
   // 卡片通用
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     marginHorizontal: 16,
     marginBottom: 12,
     padding: 16,
     borderRadius: 12,
     ...Platform.select({
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 4, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#0F172A', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
   },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
+  cardTitle: { fontSize: 16, fontWeight: '700', color: c.textPrimary },
   cardSubtitle: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     marginTop: 2,
     marginBottom: 12,
   },
@@ -649,10 +663,10 @@ const styles = StyleSheet.create({
   emotionLeft: { flex: 1, alignItems: 'center' },
   emotionRight: { marginLeft: 12 },
   emotionEmoji: { fontSize: 40 },
-  emotionDominantLabel: { fontSize: 12, color: '#9AA3B2', marginTop: 6 },
-  emotionDominantName: { fontSize: 18, fontWeight: '700', color: '#0F172A', marginTop: 2 },
-  emotionDominantCount: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  emotionNone: { color: '#9AA3B2', fontSize: 13 },
+  emotionDominantLabel: { fontSize: 12, color: c.textTertiary, marginTop: 6 },
+  emotionDominantName: { fontSize: 18, fontWeight: '700', color: c.textPrimary, marginTop: 2 },
+  emotionDominantCount: { fontSize: 12, color: c.textSecondary, marginTop: 2 },
+  emotionNone: { color: c.textTertiary, fontSize: 13 },
 
   legend: {
     flexDirection: 'row',
@@ -671,37 +685,37 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     marginRight: 6,
   },
-  legendLabel: { fontSize: 12, color: '#374151', flex: 1 },
-  legendCount: { fontSize: 12, color: '#9AA3B2' },
+  legendLabel: { fontSize: 12, color: c.textPrimary, flex: 1 },
+  legendCount: { fontSize: 12, color: c.textTertiary },
 
   // 勋章
   medalsScroll: { paddingRight: 8 },
   medalCard: {
     width: 120,
-    backgroundColor: '#FFFBF0',
+    backgroundColor: c.warmSurface,
     borderRadius: 12,
     padding: 12,
     marginRight: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#FFE0B2',
+    borderColor: c.warmBorder,
   },
   medalIcon: { fontSize: 36, marginBottom: 6 },
   medalName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     textAlign: 'center',
   },
   medalDesc: {
     fontSize: 11,
-    color: '#6B7280',
+    color: c.textSecondary,
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 16,
   },
   medalsEmpty: { paddingVertical: 16, alignItems: 'center' },
-  medalsEmptyText: { color: '#9AA3B2', fontSize: 13 },
+  medalsEmptyText: { color: c.textTertiary, fontSize: 13 },
 
   // 其他
   otherRow: {
@@ -714,9 +728,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   otherIcon: { fontSize: 22, marginBottom: 4 },
-  otherValue: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
-  otherUnit: { fontSize: 10, color: '#9AA3B2', marginTop: -2 },
-  otherLabel: { fontSize: 11, color: '#6B7280', marginTop: 4 },
+  otherValue: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
+  otherUnit: { fontSize: 10, color: c.textTertiary, marginTop: -2 },
+  otherLabel: { fontSize: 11, color: c.textSecondary, marginTop: 4 },
 
   // 无数据兜底
   emptyWrap: { flex: 1, justifyContent: 'center' },
@@ -724,9 +738,11 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 8,
     padding: 12,
-    backgroundColor: '#FFF7E0',
+    backgroundColor: c.warmSoft,
     borderRadius: 8,
     alignItems: 'center',
   },
-  noDataText: { color: '#7A4A00', fontSize: 13 },
+  noDataText: { color: c.warningText, fontSize: 13 },
 });
+
+const useStyles = createThemedStyles(makeStyles);

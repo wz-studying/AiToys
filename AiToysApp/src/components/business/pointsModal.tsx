@@ -3,10 +3,13 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Modal, Animated } from 'react-native';
+import { View, Text, StyleSheet, Modal } from 'react-native';
 import { Button } from '../common';
 import type { TaskCompletionResult } from '@/types';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 interface PointsModalProps {
   visible: boolean;
   onClose: () => void;
@@ -24,6 +27,8 @@ export const PointsModal: React.FC<PointsModalProps> = ({
   postureBonus = false,
   childName = '小朋友',
 }) => {
+  const styles = useStyles();
+
   const totalPoints = (taskCompletion?.points || 0) + 
     (taskCompletion?.bonusPoints || 0) + 
     (postureBonus ? 3 : 0);
@@ -91,16 +96,16 @@ export const PointsModal: React.FC<PointsModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   content: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 20,
     padding: 24,
     width: '100%',
@@ -114,18 +119,18 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 15,
-    color: '#666',
+    color: c.textSecondary,
     marginBottom: 20,
     textAlign: 'center',
   },
   pointsContainer: {
     width: '100%',
-    backgroundColor: '#F8F8F8',
+    backgroundColor: c.cardAlt,
     borderRadius: 12,
     padding: 16,
     marginBottom: 20,
@@ -137,16 +142,16 @@ const styles = StyleSheet.create({
   },
   pointsLabel: {
     fontSize: 14,
-    color: '#666',
+    color: c.textSecondary,
   },
   pointsValue: {
     fontSize: 14,
-    color: '#4CAF50',
+    color: c.success,
     fontWeight: '600',
   },
   divider: {
     height: 1,
-    backgroundColor: '#E0E0E0',
+    backgroundColor: c.segmentBg,
     marginVertical: 8,
   },
   totalRow: {
@@ -156,12 +161,12 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   totalValue: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#FF9800',
+    color: c.warning,
   },
   streakBadge: {
     marginTop: 10,
@@ -169,10 +174,12 @@ const styles = StyleSheet.create({
   },
   streakText: {
     fontSize: 14,
-    color: '#FF5722',
+    color: c.warning,
     fontWeight: '500',
   },
   button: {
     width: '100%',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

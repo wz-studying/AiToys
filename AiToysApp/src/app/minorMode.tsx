@@ -13,15 +13,14 @@ import { useRouter } from 'expo-router';
 import { toastSuccess } from '@/utils/toastUtils';
 import { boxShadowOf } from '@/styles/shadow';
 
-const BG_COLOR = '#FFEEF6';
-const CARD_COLOR = '#FFFFFF';
-const TITLE_COLOR = '#000000';
-const SUB_COLOR = '#666666';
-const ON_COLOR = '#34C759';
-const OFF_COLOR = '#999999';
-const ACCENT_COLOR = '#FF6B9D';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
+import { minorModeAccent } from '@/styles/decorTokens';
 
 export default function MinorModePage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const [enabled, setEnabled] = useState(false);
 
@@ -37,7 +36,7 @@ export default function MinorModePage() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+      <StatusBar barStyle="dark-content" backgroundColor={c.tints.pink} />
 
       {/* 顶部导航 */}
       <View style={styles.header}>
@@ -64,13 +63,13 @@ export default function MinorModePage() {
               <View
                 style={[
                   styles.statusDot,
-                  { backgroundColor: enabled ? ON_COLOR : OFF_COLOR },
+                  { backgroundColor: enabled ? c.success : c.textTertiary },
                 ]}
               />
               <Text
                 style={[
                   styles.statusText,
-                  { color: enabled ? ON_COLOR : OFF_COLOR },
+                  { color: enabled ? c.success : c.textTertiary },
                 ]}
               >
                 {enabled ? '已开启' : '未开启'}
@@ -131,10 +130,10 @@ export default function MinorModePage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG_COLOR,
+    backgroundColor: c.tints.pink,
   },
 
   // 顶部导航
@@ -144,7 +143,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     height: 44,
     paddingHorizontal: 4,
-    backgroundColor: BG_COLOR,
+    backgroundColor: c.tints.pink,
   },
   backBtn: {
     width: 44,
@@ -155,14 +154,14 @@ const styles = StyleSheet.create({
   },
   backArrow: {
     fontSize: 32,
-    color: '#333',
+    color: c.textPrimary,
     fontWeight: '300',
     lineHeight: 32,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   headerRightPlaceholder: {
     width: 44,
@@ -175,11 +174,11 @@ const styles = StyleSheet.create({
 
   // 状态卡
   card: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 20,
     marginTop: 12,
-    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.textPrimary, opacity: 0.04 }),
     elevation: 2,
   },
   statusRow: {
@@ -191,7 +190,7 @@ const styles = StyleSheet.create({
   statusLabel: {
     fontSize: 17,
     fontWeight: '600',
-    color: TITLE_COLOR,
+    color: c.textPrimary,
   },
   statusIndicator: {
     flexDirection: 'row',
@@ -210,26 +209,26 @@ const styles = StyleSheet.create({
 
   divider: {
     height: 1,
-    backgroundColor: '#EEEEEE',
+    backgroundColor: c.cardAlt,
     marginVertical: 16,
   },
 
   descTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: TITLE_COLOR,
+    color: c.textPrimary,
     marginBottom: 8,
   },
   descText: {
     fontSize: 13,
-    color: SUB_COLOR,
+    color: c.textSecondary,
     lineHeight: 20,
     marginBottom: 6,
   },
 
   featureList: {
     marginTop: 12,
-    backgroundColor: '#FFF7FB',
+    backgroundColor: c.tints.pink,
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -245,14 +244,14 @@ const styles = StyleSheet.create({
   },
   featureText: {
     fontSize: 14,
-    color: '#333',
+    color: c.textPrimary,
     flex: 1,
   },
 
   // 提示 + 按钮
   tip: {
     fontSize: 12,
-    color: '#888',
+    color: c.textTertiary,
     textAlign: 'center',
     marginTop: 20,
     marginBottom: 10,
@@ -263,14 +262,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionButtonOn: {
-    backgroundColor: ACCENT_COLOR,
+    backgroundColor: minorModeAccent,
   },
   actionButtonOff: {
-    backgroundColor: '#999999',
+    backgroundColor: c.textTertiary,
   },
   actionButtonText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 16,
     fontWeight: '600',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

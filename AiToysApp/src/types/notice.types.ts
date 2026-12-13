@@ -2,7 +2,8 @@
  * 通知预警类型定义
  */
 
-import type { PostureStatus } from './chat.types';
+import type { PostureStatus } from './posture.types';
+import { noticeLevel } from '@/styles/decorTokens';
 
 /** 通知类型 */
 export type NoticeType = 
@@ -130,12 +131,7 @@ export function getNoticeTypeIcon(type: NoticeType): string {
 
 /** 获取通知级别颜色 */
 export function getNoticeLevelColor(level: NoticeLevel): string {
-  const colors: Record<NoticeLevel, string> = {
-    info: '#0984E3',
-    warning: '#FDCB6E',
-    urgent: '#D63031',
-  };
-  return colors[level];
+  return noticeLevel[level];
 }
 
 /** 判断是否为紧急通知 */

@@ -1,23 +1,10 @@
 ﻿
 import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
-import {
-  EMOTION_LIST,
-  emotionStore,
-  type EmotionTag,
-  type EmotionRecord,
-} from '@/api/emotionApi';
+
+import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { EMOTION_LIST, emotionStore, type EmotionTag, type EmotionRecord } from '@/api/emotionApi';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 interface Props {
   visible: boolean;
@@ -32,6 +19,9 @@ export const EmotionRecordModal: React.FC<Props> = ({
   onClose,
   onSaved,
 }) => {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const [selected, setSelected] = useState<EmotionTag | null>(null);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -145,7 +135,7 @@ export const EmotionRecordModal: React.FC<Props> = ({
                 <TextInput
                   style={styles.noteInput}
                   placeholder="描述一下此刻的心情..."
-                  placeholderTextColor="#9AA3B2"
+                  placeholderTextColor={c.textTertiary}
                   multiline
                   numberOfLines={3}
                   value={note}
@@ -157,7 +147,7 @@ export const EmotionRecordModal: React.FC<Props> = ({
 
               {saving && (
                 <View style={styles.savingMask}>
-                  <ActivityIndicator color="#007AFF" />
+                  <ActivityIndicator color={c.info} />
                 </View>
               )}
             </ScrollView>
@@ -168,17 +158,17 @@ export const EmotionRecordModal: React.FC<Props> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.5)',
+    backgroundColor: c.overlay,
     justifyContent: 'flex-end',
   },
   kbWrap: {
     width: '100%',
   },
   sheet: {
-    backgroundColor: '#F2F4F7',
+    backgroundColor: c.cardAlt,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '90%',
@@ -190,26 +180,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: c.border,
   },
   cancelText: {
     fontSize: 15,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   saveText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#007AFF',
+    color: c.info,
   },
   saveTextDisabled: {
-    color: '#B0B7C3',
+    color: c.textTertiary,
   },
   content: {
     padding: 16,
@@ -218,13 +208,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 4,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.textSecondary,
     marginBottom: 18,
     textAlign: 'center',
   },
@@ -237,7 +227,7 @@ const styles = StyleSheet.create({
   emotionCard: {
     width: '30%',
     margin: '1.5%',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 10,
     alignItems: 'center',
@@ -245,8 +235,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   emotionCardSelected: {
-    borderColor: '#007AFF',
-    backgroundColor: '#EAF4FF',
+    borderColor: c.info,
+    backgroundColor: c.infoTint,
   },
   emotionEmoji: {
     fontSize: 30,
@@ -255,15 +245,15 @@ const styles = StyleSheet.create({
   emotionLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 1,
   },
   emotionLabelSelected: {
-    color: '#007AFF',
+    color: c.info,
   },
   emotionDesc: {
     fontSize: 10,
-    color: '#9AA3B2',
+    color: c.textTertiary,
   },
   checkBadge: {
     position: 'absolute',
@@ -272,38 +262,38 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 11,
     fontWeight: '700',
   },
   noteSection: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 14,
   },
   noteLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 8,
   },
   noteInput: {
-    backgroundColor: '#F8F9FA',
+    backgroundColor: c.cardAlt,
     borderRadius: 10,
     padding: 10,
     fontSize: 14,
-    color: '#0F172A',
+    color: c.textPrimary,
     minHeight: 80,
     textAlignVertical: 'top',
   },
   noteCount: {
     fontSize: 11,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'right',
     marginTop: 6,
   },
@@ -312,3 +302,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

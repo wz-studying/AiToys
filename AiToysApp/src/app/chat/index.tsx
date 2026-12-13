@@ -19,8 +19,11 @@ import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
 import { useTheme } from '@/hooks/useTheme';
+import { getSemanticColors, type SemanticColors } from '@/styles/semanticTokens';
+import { shadowInk } from '@/styles/decorTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 import { useFavoriteQuoteStore } from '@/store/useFavoriteQuoteStore';
-import { listStyles, sectionHeaderStyles } from '../../features/chat/styles';
+import { useListStyles, useSectionHeaderStyles } from '../../features/chat/styles';
 import { useSessionList } from '../../features/chat/hooks/useSessionList';
 import { useSessionStats } from '../../features/chat/hooks/useSessionStats';
 import { SessionCard } from '../../features/chat/components/sessionCard';
@@ -76,6 +79,8 @@ function LatestConversationBubble({
   assistantText?: string;
   onPress: () => void;
 }) {
+  const listStyles = useListStyles();
+  const c = useSemanticColors();
   return (
     <Pressable
       onPress={onPress}
@@ -110,11 +115,14 @@ function LatestConversationBubble({
 
 // ===== 列表空态（loading / error / empty 共用样式入口） =====
 export default function ChatListScreen() {
+  const listStyles = useListStyles();
+  const sectionHeaderStyles = useSectionHeaderStyles();
+  const renameStyles = useRenameStyles();
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
   const theme = useTheme();
-  const isDark = theme.theme.colors.background === '#121212' || theme.theme.colors.background === '#000000';
+  const c = getSemanticColors(theme.isDark);
 
   const {
     list,
@@ -413,15 +421,15 @@ export default function ChatListScreen() {
           <Text style={{ fontSize: 18, fontWeight: '700', marginTop: 12 }}>
             加载失败
           </Text>
-          <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 6 }}>
+          <Text style={{ fontSize: 14, color: c.textSecondary, marginTop: 6 }}>
             请检查网络后重试
           </Text>
           <TouchableOpacity
-            style={{ marginTop: 16, backgroundColor: '#FF85A2', paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 }}
+            style={{ marginTop: 16, backgroundColor: c.brand, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 8 }}
             onPress={refresh}
             activeOpacity={0.8}
           >
-            <Text style={{ color: '#fff', fontWeight: '600' }}>重新加载</Text>
+            <Text style={{ color: c.textInverse, fontWeight: '600' }}>重新加载</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -527,7 +535,7 @@ export default function ChatListScreen() {
               style={{
                 textAlign: 'center',
                 padding: 16,
-                color: '#6B7280',
+                color: c.textSecondary,
               }}
             >
               加载更多...
@@ -537,7 +545,7 @@ export default function ChatListScreen() {
               style={{
                 textAlign: 'center',
                 padding: 16,
-                color: '#9AA3B2',
+                color: c.textTertiary,
                 fontSize: 12,
               }}
             >
@@ -557,14 +565,14 @@ export default function ChatListScreen() {
         <Pressable
           style={{
             flex: 1,
-            backgroundColor: 'rgba(15,23,42,0.45)',
+            backgroundColor: c.overlay,
             justifyContent: 'flex-end',
           }}
           onPress={() => setFilterOpen(false)}
         >
           <View
             style={{
-              backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF',
+              backgroundColor: c.card,
               borderTopLeftRadius: 20,
               borderTopRightRadius: 20,
               paddingHorizontal: 16,
@@ -578,7 +586,7 @@ export default function ChatListScreen() {
                 width: 36,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: isDark ? '#333333' : '#E5E7EB',
+                backgroundColor: c.border,
                 marginVertical: 8,
               }}
             />
@@ -586,7 +594,7 @@ export default function ChatListScreen() {
               style={{
                 fontSize: 16,
                 fontWeight: '700',
-                color: isDark ? '#F1F1F1' : '#0F172A',
+                color: c.textPrimary,
                 paddingVertical: 12,
               }}
             >
@@ -605,15 +613,15 @@ export default function ChatListScreen() {
                     justifyContent: 'space-between',
                     paddingVertical: 14,
                     borderTopWidth: 1,
-                    borderTopColor: isDark ? '#333333' : '#F3F4F6',
+                    borderTopColor: c.divider,
                   }}
                 >
-                  <Text style={{ fontSize: 15, color: isDark ? '#F1F1F1' : '#0F172A' }}>
+                  <Text style={{ fontSize: 15, color: c.textPrimary }}>
                     {opt.label}
                   </Text>
                   {active ? (
                     <Text
-                      style={{ fontSize: 18, color: '#FF8A65', fontWeight: '700' }}
+                      style={{ fontSize: 18, color: c.brand, fontWeight: '700' }}
                     >
                       ✓
                     </Text>
@@ -624,7 +632,7 @@ export default function ChatListScreen() {
             <Text
               style={{
                 fontSize: 12,
-                color: isDark ? '#A1A1A1' : '#9AA3B2',
+                color: c.textTertiary,
                 marginTop: 12,
                 lineHeight: 18,
               }}
@@ -645,13 +653,13 @@ export default function ChatListScreen() {
       >
         <Pressable style={[renameStyles.mask]} onPress={closeRename}>
           <Pressable style={[renameStyles.sheet]} onPress={(e) => e.stopPropagation()}>
-            <Text style={[renameStyles.title, isDark && { color: '#F1F1F1' }]}>重命名对话</Text>
+            <Text style={[renameStyles.title, { color: c.textPrimary }]}>重命名对话</Text>
             <TextInput
-              style={[renameStyles.input, isDark && { backgroundColor: '#121212', color: '#F1F1F1', borderColor: '#333333' }]}
+              style={[renameStyles.input, { backgroundColor: c.inputBg, color: c.textPrimary, borderColor: c.border }]}
               value={renameText}
               onChangeText={setRenameText}
               placeholder="为这次对话起个名字"
-              placeholderTextColor={isDark ? '#A1A1A1' : '#9AA3B2'}
+              placeholderTextColor={c.textTertiary}
               maxLength={30}
               autoFocus
               returnKeyType="done"
@@ -659,20 +667,20 @@ export default function ChatListScreen() {
               editable={!renaming}
             />
             <View style={renameStyles.counterRow}>
-              <Text style={[renameStyles.counter, isDark && { color: '#A1A1A1' }]}>
+              <Text style={[renameStyles.counter, { color: c.textTertiary }]}>
                 {renameText.length}/30
               </Text>
               {!renameTarget?.title && renameText.trim().length === 0 ? (
-                <Text style={[renameStyles.hint, isDark && { color: '#A1A1A1' }]}>留空将保持"未命名对话"</Text>
+                <Text style={[renameStyles.hint, { color: c.textTertiary }]}>留空将保持"未命名对话"</Text>
               ) : null}
             </View>
             <View style={renameStyles.actions}>
               <TouchableOpacity
-                style={[renameStyles.btn, renameStyles.btnCancel, isDark && { backgroundColor: '#121212' }]}
+                style={[renameStyles.btn, renameStyles.btnCancel, { backgroundColor: c.inputBg }]}
                 onPress={closeRename}
                 disabled={renaming}
               >
-                <Text style={[renameStyles.btnCancelText, isDark && { color: '#F1F1F1' }]}>取消</Text>
+                <Text style={[renameStyles.btnCancelText, { color: c.textPrimary }]}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
@@ -684,7 +692,7 @@ export default function ChatListScreen() {
                 disabled={renaming}
               >
                 {renaming ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={c.textInverse} size="small" />
                 ) : (
                   <Text style={renameStyles.btnConfirmText}>保存</Text>
                 )}
@@ -697,12 +705,12 @@ export default function ChatListScreen() {
   );
 }
 
-// ===== 内联小样式（避免大块复用） =====
+// ===== 重命名弹窗样式 =====
 
-const renameStyles = StyleSheet.create({
+const makeRenameStyles = (c: SemanticColors) => StyleSheet.create({
   mask: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
@@ -710,13 +718,13 @@ const renameStyles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 20,
     ...Platform.select({
-      web: { boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
+      web: { boxShadow: boxShadowOf({ y: 5, blur: 20, color: c.textPrimary, opacity: 0.2 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 8, blur: 16, color: '#000', opacity: 0.2 }),
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: shadowInk, opacity: 0.2 }),
         elevation: 8,
       },
     }),
@@ -724,18 +732,18 @@ const renameStyles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 14,
   },
   input: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#0F172A',
+    color: c.textPrimary,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
   },
   counterRow: {
     flexDirection: 'row',
@@ -745,11 +753,11 @@ const renameStyles = StyleSheet.create({
   },
   counter: {
     fontSize: 11,
-    color: '#9AA3B2',
+    color: c.textTertiary,
   },
   hint: {
     fontSize: 11,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     fontStyle: 'italic',
   },
   actions: {
@@ -764,22 +772,24 @@ const renameStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   btnCancel: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     marginRight: 8,
   },
   btnConfirm: {
-    backgroundColor: '#FF8A65',
+    backgroundColor: c.brand,
     marginLeft: 8,
   },
   btnDisabled: { opacity: 0.7 },
   btnCancelText: {
     fontSize: 15,
-    color: '#374151',
+    color: c.textPrimary,
     fontWeight: '500',
   },
   btnConfirmText: {
     fontSize: 15,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
 });
+
+const useRenameStyles = createThemedStyles(makeRenameStyles);

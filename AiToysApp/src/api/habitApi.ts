@@ -144,7 +144,7 @@ export interface EmotionRecord {
   recordedAt: string;
   /** 后端返回的 AI 鼓励话术（最有价值的字段） */
   aiResponseText?: string;
-  /** 后端情绪颜色（如 #4CAF50） */
+  /** 后端下发的情绪色值 */
   emotionColor?: string;
   /** 是否触发预警 */
   hasAlert?: boolean;

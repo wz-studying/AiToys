@@ -14,7 +14,6 @@ import {
 import { SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  palette,
   spacing,
   radius,
   fontSize,
@@ -22,6 +21,8 @@ import {
 } from '@/styles/designTokens';
 import { useHabitStore, useChildStore, toast } from '@/store';
 import { HABIT } from '@/constants/messages';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 const NAME_MAX = 30;
 const DESC_MAX = 100;
@@ -32,6 +33,9 @@ const POINTS_DEFAULT = 10;
 const POINT_PRESETS = [5, 10, 20, 30];
 
 export default function HabitTaskCreate() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
   const { createTask, isSubmitting } = useHabitStore();
@@ -130,7 +134,7 @@ export default function HabitTaskCreate() {
               value={taskName}
               onChangeText={setTaskName}
               placeholder={HABIT.CreateTaskNamePlaceholder}
-              placeholderTextColor={palette.text.tertiary}
+              placeholderTextColor={c.textTertiary}
               maxLength={NAME_MAX}
               returnKeyType="next"
             />
@@ -149,7 +153,7 @@ export default function HabitTaskCreate() {
               value={taskDesc}
               onChangeText={setTaskDesc}
               placeholder={HABIT.CreateTaskDescPlaceholder}
-              placeholderTextColor={palette.text.tertiary}
+              placeholderTextColor={c.textTertiary}
               maxLength={DESC_MAX}
               multiline
               numberOfLines={3}
@@ -171,7 +175,7 @@ export default function HabitTaskCreate() {
                   value={rewardPoints}
                   onChangeText={(t) => setRewardPoints(t.replace(/[^0-9]/g, ''))}
                   placeholder={HABIT.CreateTaskRewardPlaceholder}
-                  placeholderTextColor={palette.text.tertiary}
+                  placeholderTextColor={c.textTertiary}
                   keyboardType="number-pad"
                   maxLength={3}
                 />
@@ -235,24 +239,24 @@ export default function HabitTaskCreate() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.bg.page },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.page },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   backBtn: { width: 32, alignItems: 'flex-start' },
-  back: { fontSize: 24, color: palette.text.primary, paddingHorizontal: 4 },
+  back: { fontSize: 24, color: c.textPrimary, paddingHorizontal: 4 },
   title: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   body: {
     padding: spacing.md,
@@ -270,25 +274,25 @@ const styles = StyleSheet.create({
   label: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   hint: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   counter: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
   input: {
     height: 44,
     borderRadius: radius.card,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.base,
-    color: palette.text.primary,
+    color: c.textPrimary,
     borderWidth: 1,
-    borderColor: palette.border.light,
+    borderColor: c.divider,
   },
   inputMultiline: {
     height: 88,
@@ -305,22 +309,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 52,
     borderRadius: radius.card,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
-    borderColor: palette.brand,
+    borderColor: c.brand,
     minWidth: 140,
   },
   pointsInput: {
     flex: 1,
     fontSize: 28,
     fontWeight: fontWeight.bold,
-    color: palette.brand,
+    color: c.brand,
     paddingVertical: 0,
   },
   pointsUnit: {
     fontSize: fontSize.base,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginLeft: 6,
   },
   presetRow: {
@@ -332,27 +336,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 16,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: palette.border.light,
+    borderColor: c.divider,
   },
   presetChipActive: {
-    backgroundColor: palette.brand,
-    borderColor: palette.brand,
+    backgroundColor: c.brand,
+    borderColor: c.brand,
   },
   presetText: {
     fontSize: 13,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
   presetTextActive: {
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: fontWeight.semibold,
   },
   tipBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFF7E6',
+    backgroundColor: c.tints.orange,
     borderRadius: radius.card,
     padding: spacing.sm,
     marginTop: spacing.md,
@@ -364,19 +368,19 @@ const styles = StyleSheet.create({
   tipText: {
     flex: 1,
     fontSize: 12,
-    color: '#8B5A00',
+    color: c.brandText,
     lineHeight: 18,
   },
   footer: {
     padding: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderTopWidth: 1,
-    borderTopColor: palette.border.light,
+    borderTopColor: c.divider,
   },
   submitBtn: {
     height: 48,
     borderRadius: radius.card,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -384,8 +388,10 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   submitText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

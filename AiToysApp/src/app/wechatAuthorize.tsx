@@ -16,11 +16,14 @@ import { useDeviceStore, alert, useBindingStore } from '@/store';
 import { LOGIN_PAGE } from '@/constants/messages';
 import { boxShadowOf } from '@/styles/shadow';
 
-const BG_COLOR = '#F2F4F7';
-const CARD_COLOR = '#FFFFFF';
-const WECHAT_GREEN = '#07C160';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
+import { wechatGreen } from '@/styles/decorTokens';
 
 export default function WechatAuthorizePage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
@@ -67,7 +70,7 @@ export default function WechatAuthorizePage() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+      <StatusBar barStyle="dark-content" backgroundColor={c.cardAlt} />
 
       {/* 顶部导航 */}
       <View style={styles.header}>
@@ -125,7 +128,7 @@ export default function WechatAuthorizePage() {
           activeOpacity={0.8}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" size="small" />
+            <ActivityIndicator color={c.textInverse} size="small" />
           ) : (
             <>
               <Text style={styles.wechatIcon}>💚</Text>
@@ -158,6 +161,8 @@ function PermissionItem({
   title: string;
   desc: string;
 }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.permissionItem}>
       <Text style={styles.permissionIcon}>{icon}</Text>
@@ -169,10 +174,10 @@ function PermissionItem({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG_COLOR,
+    backgroundColor: c.cardAlt,
   },
 
   // 顶部导航
@@ -192,14 +197,14 @@ const styles = StyleSheet.create({
   },
   backArrow: {
     fontSize: 32,
-    color: '#333',
+    color: c.textPrimary,
     fontWeight: '300',
     lineHeight: 32,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   headerRightPlaceholder: {
     width: 44,
@@ -221,13 +226,13 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 16,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
-      web: { boxShadow: '0 4px 16px rgba(7,193,96,0.25)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.success, opacity: 0.25 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: WECHAT_GREEN, opacity: 0.25 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: wechatGreen, opacity: 0.25 }),
         elevation: 4,
       },
     }),
@@ -238,15 +243,15 @@ const styles = StyleSheet.create({
 
   // 卡片
   card: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: 16,
     paddingVertical: 24,
     paddingHorizontal: 20,
     marginBottom: 28,
     ...Platform.select({
-      web: { boxShadow: '0 2px 12px rgba(0,0,0,0.06)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 6, color: c.textPrimary, opacity: 0.06 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.06 }),
+        boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.textPrimary, opacity: 0.06 }),
         elevation: 2,
       },
     }),
@@ -254,20 +259,20 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#1F2937',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 8,
   },
   cardDesc: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
     textAlign: 'center',
     marginBottom: 20,
   },
 
   // 权限列表
   permissionList: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.cardAlt,
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -279,7 +284,7 @@ const styles = StyleSheet.create({
   },
   permissionDivider: {
     height: 1,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.segmentBg,
     marginVertical: 14,
   },
   permissionIcon: {
@@ -293,19 +298,19 @@ const styles = StyleSheet.create({
   permissionTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1F2937',
+    color: c.textPrimary,
     marginBottom: 2,
   },
   permissionDesc: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.textSecondary,
     lineHeight: 18,
   },
 
   // 隐私声明
   privacyNote: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     lineHeight: 18,
     textAlign: 'center',
   },
@@ -317,12 +322,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: 52,
     borderRadius: 12,
-    backgroundColor: WECHAT_GREEN,
+    backgroundColor: wechatGreen,
     marginBottom: 16,
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(7,193,96,0.3)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.success, opacity: 0.3 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: WECHAT_GREEN, opacity: 0.3 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: wechatGreen, opacity: 0.3 }),
         elevation: 4,
       },
     }),
@@ -337,7 +342,7 @@ const styles = StyleSheet.create({
   authorizeBtnText: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#fff',
+    color: c.textInverse,
     letterSpacing: 0.5,
   },
 
@@ -348,6 +353,8 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 15,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

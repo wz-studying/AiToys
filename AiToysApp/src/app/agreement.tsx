@@ -1,16 +1,13 @@
 ﻿
 import React, { useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Platform,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Platform } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { boxShadowOf } from '@/styles/shadow';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 // ============ 内容定义 (内联 from pages/Agreement/content) ============
 
 export type AgreementSection = {
@@ -148,6 +145,8 @@ function isAgreementType(v: unknown): v is AgreementType {
 }
 
 export default function AgreementPage() {
+  const styles = useStyles();
+
   const router = useRouter();
   const params = useLocalSearchParams<{ type?: string }>();
 
@@ -215,10 +214,10 @@ export default function AgreementPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.cardAlt,
   },
   header: {
     flexDirection: 'row',
@@ -226,14 +225,14 @@ const styles = StyleSheet.create({
     height: 52,
     paddingHorizontal: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E5E7EB',
-    backgroundColor: '#fff',
+    borderBottomColor: c.border,
+    backgroundColor: c.card,
   },
   backBtn: {
     width: 36,
     fontSize: 30,
     lineHeight: 34,
-    color: '#0F172A',
+    color: c.textPrimary,
     textAlign: 'center',
   },
   headerTitle: {
@@ -241,7 +240,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 17,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   headerPlaceholder: { width: 36 },
 
@@ -252,14 +251,14 @@ const styles = StyleSheet.create({
   },
 
   heroBlock: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 20,
     marginBottom: 16,
     ...Platform.select({
-      web: { boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)' },
+      web: { boxShadow: boxShadowOf({ y: 3, blur: 9, color: c.textPrimary, opacity: 0.06 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 12, color: '#0F172A', opacity: 0.06 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 12, color: c.textPrimary, opacity: 0.06 }),
         elevation: 2,
       },
     }),
@@ -267,22 +266,22 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 6,
   },
   heroEffective: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.textSecondary,
     marginBottom: 12,
   },
   heroIntro: {
     fontSize: 14,
     lineHeight: 22,
-    color: '#475569',
+    color: c.textPrimary,
   },
 
   section: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 18,
     marginBottom: 12,
@@ -290,13 +289,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 10,
   },
   paragraph: {
     fontSize: 14,
     lineHeight: 24,
-    color: '#334155',
+    color: c.textPrimary,
     marginBottom: 8,
   },
 
@@ -307,8 +306,10 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: c.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

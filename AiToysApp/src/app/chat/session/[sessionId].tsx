@@ -5,31 +5,25 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  SafeAreaView,
-  Modal,
-  TextInput,
-  ActivityIndicator,
-  Alert,
-  Clipboard,
-  Platform,
-  Pressable,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, TouchableOpacity, SafeAreaView, Modal, TextInput, ActivityIndicator, Alert, Clipboard, Platform, Pressable, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
-import { detailStyles } from '../../../features/chat/styles';
+import { useDetailStyles } from '../../../features/chat/styles';
 import { useMessages } from '../../../features/chat/hooks/useMessages';
 import { MessageList } from '../../../features/chat/components/messageList';
 import { chatApi } from '../../../features/chat/api';
 import { subscribeAudioStop } from '../../../features/chat/hooks/useAudioPlayer';
 import { boxShadowOf } from '@/styles/shadow';
+import { shadowInk } from '@/styles/decorTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
+
 
 export default function SessionDetailScreen() {
+  const detailStyles = useDetailStyles();
+  const c = useSemanticColors();
+  const renameStyles = useRenameStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{ sessionId: string }>();
   const sessionId = params.sessionId ?? '';
@@ -315,7 +309,7 @@ export default function SessionDetailScreen() {
               value={renameText}
               onChangeText={setRenameText}
               placeholder="为这次对话起个名字"
-              placeholderTextColor="#9AA3B2"
+              placeholderTextColor={c.textTertiary}
               maxLength={30}
               autoFocus
               returnKeyType="done"
@@ -348,7 +342,7 @@ export default function SessionDetailScreen() {
                 disabled={renaming}
               >
                 {renaming ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={c.textInverse} size="small" />
                 ) : (
                   <Text style={renameStyles.btnConfirmText}>保存</Text>
                 )}
@@ -361,10 +355,10 @@ export default function SessionDetailScreen() {
   );
 }
 
-const renameStyles = StyleSheet.create({
+const makeRenameStyles = (c: SemanticColors) => StyleSheet.create({
   mask: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
@@ -372,13 +366,13 @@ const renameStyles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 20,
     ...Platform.select({
-      web: { boxShadow: '0 10px 40px rgba(0,0,0,0.2)' },
+      web: { boxShadow: boxShadowOf({ y: 5, blur: 20, color: c.textPrimary, opacity: 0.2 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 8, blur: 16, color: '#000', opacity: 0.2 }),
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: shadowInk, opacity: 0.2 }),
         elevation: 8,
       },
     }),
@@ -386,18 +380,18 @@ const renameStyles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 14,
   },
   input: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 15,
-    color: '#0F172A',
+    color: c.textPrimary,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
   },
   counterRow: {
     flexDirection: 'row',
@@ -407,11 +401,11 @@ const renameStyles = StyleSheet.create({
   },
   counter: {
     fontSize: 11,
-    color: '#9AA3B2',
+    color: c.textTertiary,
   },
   hint: {
     fontSize: 11,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     fontStyle: 'italic',
   },
   actions: {
@@ -426,22 +420,24 @@ const renameStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   btnCancel: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     marginRight: 8,
   },
   btnConfirm: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     marginLeft: 8,
   },
   btnDisabled: { opacity: 0.7 },
   btnCancelText: {
     fontSize: 15,
-    color: '#374151',
+    color: c.textPrimary,
     fontWeight: '500',
   },
   btnConfirmText: {
     fontSize: 15,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
 });
+
+const useRenameStyles = createThemedStyles(makeRenameStyles);

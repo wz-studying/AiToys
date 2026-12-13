@@ -3,6 +3,9 @@ import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { boxShadowOf } from '@/styles/shadow';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 interface Props {
   paragraphs: string[];
   /** 加载态 */
@@ -19,6 +22,7 @@ export function AISummaryCard({
   title = '周报总结',
   avatarEmoji = '🤖',
 }: Props) {
+  const styles = useStyles();
   if (loading) {
     return (
       <View style={styles.card}>
@@ -64,25 +68,25 @@ export function AISummaryCard({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   card: {
     flexDirection: 'row',
-    backgroundColor: '#F5F7FF',
+    backgroundColor: c.infoTint,
     marginHorizontal: 16,
     marginBottom: 12,
     borderRadius: 14,
     overflow: 'hidden',
     ...Platform.select({
-      web: { boxShadow: '0 2px 10px rgba(99, 102, 241, 0.08)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 5, color: c.accent, opacity: 0.08 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#6366F1', opacity: 0.08 }),
+        boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.accent, opacity: 0.08 }),
         elevation: 2,
       },
     }),
   },
   bar: {
     width: 4,
-    backgroundColor: '#6366F1',
+    backgroundColor: c.info,
   },
   body: {
     flex: 1,
@@ -98,7 +102,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#E0E7FF',
+    backgroundColor: c.infoTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -109,11 +113,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#4338CA',
+    color: c.info,
     flex: 1,
   },
   badge: {
-    backgroundColor: '#E0E7FF',
+    backgroundColor: c.infoTint,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 8,
@@ -121,21 +125,23 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#6366F1',
+    color: c.info,
   },
   content: {
     paddingLeft: 2,
   },
   paragraph: {
     fontSize: 14,
-    color: '#1E293B',
+    color: c.textPrimary,
     lineHeight: 22,
     marginBottom: 6,
   },
   loadingText: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.textSecondary,
     fontStyle: 'italic',
     paddingTop: 4,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

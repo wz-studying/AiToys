@@ -1,6 +1,7 @@
 
 import { create } from 'zustand';
 import { deviceApi, type DeviceListItem, type DeviceDetail } from '@/api/deviceApi';
+import type { BatteryTone } from '@/features/device/status';
 import {
   notifyDeviceLowBattery,
   notifyDeviceOffline,
@@ -44,7 +45,8 @@ interface DeviceState {
   getPrimaryDevice: () => DeviceListItem | null;
   getStatusText: () => string;
   getBatteryLevel: () => number;
-  getBatteryColor: () => string;
+  /** 电量档位，颜色映射交给表现层 */
+  getBatteryTone: () => BatteryTone;
 }
 
 export const useDeviceStore = create<DeviceState>()((set, get) => ({
@@ -329,11 +331,11 @@ export const useDeviceStore = create<DeviceState>()((set, get) => ({
     return Math.max(0, Math.min(100, dev.battery));
   },
 
-  /** 电量进度环颜色：>50 绿 / 20-50 黄 / 其它红 */
-  getBatteryColor: () => {
+  /** 电量档位：>50 high / 20-50 medium / <20 low */
+  getBatteryTone: (): BatteryTone => {
     const level = get().getBatteryLevel();
-    if (level >= 50) return '#34C759';
-    if (level >= 20) return '#FFB020';
-    return '#FF4D4F';
+    if (level >= 50) return 'high';
+    if (level >= 20) return 'medium';
+    return 'low';
   },
 }));

@@ -16,6 +16,8 @@ import {
   getAlertTypeIcon,
   getAlertLevelColor,
 } from '@/api/alertApi';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 /** 习惯类预警：可触发「去完成」按钮跳转到今日打卡页 */
 const HABIT_RELATED_TYPES = new Set(['HABIT_MISSING', 'POSTURE_WARNING']);
@@ -35,6 +37,9 @@ function getAlertLevelLabel(level: AlertLevel): string {
 }
 
 export default function AlertDetailPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { currentChild } = useChildStore();
@@ -99,7 +104,7 @@ export default function AlertDetailPage() {
           <View style={styles.headerRight} />
         </View>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#007AFF" />
+          <ActivityIndicator size="large" color={c.info} />
         </View>
       </View>
     );
@@ -168,7 +173,7 @@ export default function AlertDetailPage() {
             <Text style={styles.infoLabel}>处理状态</Text>
             <View style={styles.statusContainer}>
               <View style={[styles.statusDot, {
-                backgroundColor: alert.isHandled ? '#34C759' : alert.isRead ? '#FF9500' : '#FF3B30'
+                backgroundColor: alert.isHandled ? c.success : alert.isRead ? c.warning : c.danger
               }]} />
               <Text style={styles.statusText}>
                 {alert.isHandled ? '已处理' : alert.isRead ? '已读' : '未读'}
@@ -242,7 +247,7 @@ export default function AlertDetailPage() {
               disabled={marking}
             >
               {marking ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={c.textInverse} />
               ) : (
                 <Text style={styles.actionBtnText}>标记已读</Text>
               )}
@@ -255,7 +260,7 @@ export default function AlertDetailPage() {
               disabled={marking}
             >
               {marking ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={c.textInverse} />
               ) : (
                 <Text style={styles.actionBtnText}>标记已处理</Text>
               )}
@@ -267,10 +272,10 @@ export default function AlertDetailPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F4F7',
+    backgroundColor: c.cardAlt,
   },
   header: {
     flexDirection: 'row',
@@ -279,9 +284,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.divider,
   },
   backBtn: {
     width: 36,
@@ -291,14 +296,14 @@ const styles = StyleSheet.create({
   },
   backBtnText: {
     fontSize: 28,
-    color: '#0F172A',
+    color: c.textPrimary,
     fontWeight: '300',
     marginTop: -2,
   },
   headerTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   headerRight: {
     width: 36,
@@ -323,23 +328,23 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: '#6B7280',
+    color: c.textSecondary,
     marginBottom: 16,
   },
   retryBtn: {
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
   },
   retryBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 14,
     fontWeight: '600',
   },
   titleSection: {
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 24,
     marginBottom: 16,
@@ -363,17 +368,17 @@ const styles = StyleSheet.create({
   },
   levelText: {
     fontSize: 12,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
   alertTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     textAlign: 'center',
   },
   infoCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -386,16 +391,16 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
   infoValue: {
     fontSize: 14,
-    color: '#0F172A',
+    color: c.textPrimary,
     fontWeight: '500',
   },
   divider: {
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
   },
   statusContainer: {
     flexDirection: 'row',
@@ -409,11 +414,11 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 14,
-    color: '#0F172A',
+    color: c.textPrimary,
     fontWeight: '500',
   },
   contentCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -421,19 +426,19 @@ const styles = StyleSheet.create({
   contentTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 12,
   },
   contentText: {
     fontSize: 14,
-    color: '#4B5563',
+    color: c.textSecondary,
     lineHeight: 22,
   },
   // 「去完成」按钮
   completeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FF9500',
+    backgroundColor: c.warning,
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 14,
@@ -444,22 +449,22 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   completeBtnTitle: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 16,
     fontWeight: '700',
   },
   completeBtnSubtitle: {
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: c.textOnBrandMuted,
     fontSize: 12,
     marginTop: 2,
   },
   completeBtnArrow: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 22,
     fontWeight: '300',
   },
   recordCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -467,7 +472,7 @@ const styles = StyleSheet.create({
   recordTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 12,
   },
   recordItem: {
@@ -487,11 +492,11 @@ const styles = StyleSheet.create({
   },
   recordAction: {
     fontSize: 14,
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   recordTime: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
   },
   actionContainer: {
     flexDirection: 'row',
@@ -504,14 +509,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   readBtn: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
   },
   handleBtn: {
-    backgroundColor: '#34C759',
+    backgroundColor: c.success,
   },
   actionBtnText: {
     fontSize: 16,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

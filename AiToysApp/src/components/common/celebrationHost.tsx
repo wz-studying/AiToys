@@ -13,14 +13,10 @@ import {
   Pressable,
   Platform,
 } from 'react-native';
-import {
-  palette,
-  radius,
-  spacing,
-  fontSize,
-  fontWeight,
-  shadow,
-} from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { confetti } from '@/styles/decorTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 import {
   eventBus,
   HabitEvents,
@@ -40,14 +36,7 @@ const CONFETTI_COUNT = 28;
 const CONFETTI_DURATION = 1800; // ms
 const VISIBLE_DURATION = 2400; // 弹窗整体停留 ms
 
-const CONFETTI_COLORS = [
-  '#FF85A2', // 粉
-  '#FF8A65', // 橙
-  '#FFB74D', // 黄
-  '#4DB6AC', // 青
-  '#7E57C2', // 紫
-  '#42A5F5', // 蓝
-];
+const CONFETTI_COLORS = confetti;
 
 interface ConfettiPieceProps {
   index: number;
@@ -56,6 +45,7 @@ interface ConfettiPieceProps {
 }
 
 function ConfettiPiece({ index, startX, color }: ConfettiPieceProps) {
+  const styles = useStyles();
   const translateY = useRef(new Animated.Value(0)).current;
   const translateX = useRef(new Animated.Value(0)).current;
   const rotate = useRef(new Animated.Value(0)).current;
@@ -133,6 +123,7 @@ interface HabitCelebrationProps {
 }
 
 function HabitCelebrationContent(props: HabitCelebrationProps) {
+  const styles = useStyles();
   const { data, onDismiss } = props;
   return (
     <>
@@ -185,6 +176,7 @@ interface MedalCelebrationProps {
 }
 
 function MedalCelebrationContent(props: MedalCelebrationProps) {
+  const styles = useStyles();
   const { data, onDismiss } = props;
   const count = data.medals.length;
   return (
@@ -239,6 +231,7 @@ function MedalCelebrationContent(props: MedalCelebrationProps) {
 
 // ============== 主 Host 组件 ==============
 export function CelebrationHost() {
+  const styles = useStyles();
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [current, setCurrent] = useState<QueueItem | null>(null);
 
@@ -433,15 +426,16 @@ export function CelebrationHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: c.overlay,
     justifyContent: 'flex-end',
   },
 
   sheet: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingTop: spacing.xl,
@@ -465,7 +459,7 @@ const styles = StyleSheet.create({
   },
   closeIcon: {
     fontSize: 24,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     fontWeight: fontWeight.medium,
     lineHeight: 26,
   },
@@ -474,14 +468,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.md,
     left: spacing.md,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radius.pill,
     zIndex: 10,
   },
   queueBadgeText: {
-    color: palette.text.inverse,
+    color: c.textInverse,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
   },
@@ -490,7 +484,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: palette.brandLight,
+    backgroundColor: c.brandTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.sm,
@@ -503,7 +497,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontSize.xxl + 4,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.lg,
     letterSpacing: 2,
   },
@@ -514,7 +508,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 22,
     textAlign: 'center',
     marginBottom: spacing.sm,
@@ -522,12 +516,12 @@ const styles = StyleSheet.create({
   childName: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
-    color: palette.primary,
+    color: c.brand,
   },
   habitPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
@@ -539,7 +533,7 @@ const styles = StyleSheet.create({
   habitName: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.primaryDark,
+    color: c.brandText,
   },
 
   metaRow: {
@@ -550,7 +544,7 @@ const styles = StyleSheet.create({
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
@@ -561,26 +555,26 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
   },
 
   actionBtn: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.md,
     borderRadius: radius.pill,
     ...shadow.brand,
   },
   actionBtnText: {
-    color: palette.text.inverse,
+    color: c.textInverse,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
   },
 
   hint: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: spacing.md,
   },
 
@@ -600,7 +594,7 @@ const styles = StyleSheet.create({
   medalTitle: {
     fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.lg,
     letterSpacing: 1,
   },
@@ -619,29 +613,29 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#FFF7E8',
+    backgroundColor: c.tints.orange,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
     borderWidth: 2,
-    borderColor: '#FFD700',
+    borderColor: c.warning,
   },
   medalGridBadgeMore: {
-    backgroundColor: '#F0F0F0',
-    borderColor: '#D0D0D0',
+    backgroundColor: c.cardAlt,
+    borderColor: c.border,
   },
   medalGridIcon: {
     fontSize: 26,
   },
   medalGridName: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     fontWeight: fontWeight.medium,
   },
   medalEncourage: {
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
     lineHeight: 22,
@@ -649,3 +643,5 @@ const styles = StyleSheet.create({
 });
 
 export default CelebrationHost;
+
+const useStyles = createThemedStyles(makeStyles);

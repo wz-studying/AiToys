@@ -167,11 +167,12 @@ func main() {
 	userSvc := service.NewUserService(userRepo)
 	childSvc := service.NewChildInfoService(childRepo, pointsRepo)
 	deviceSvc := service.NewDeviceService(deviceRepo)
-	sessionSvc := service.NewChatSessionService(sessionRepo)
+	sessionSvc := service.NewChatSessionService(sessionRepo, deviceRepo)
 	messageSvc := service.NewChatMessageService(messageRepo)
 	taskSvc := service.NewHabitTaskService(taskRepo)
 	recordSvc := service.NewHabitRecordService(db, recordRepo, taskRepo, pointsRepo, pointsTransRepo)
 	pointsSvc := service.NewChildPointsService(db, pointsRepo, pointsTransRepo)
+	chatAISvc := service.NewChatAIService(messageRepo, sessionSvc, childSvc, pointsSvc, taskSvc)
 	alertSvc := service.NewChildAlertService(alertRepo)
 	emotionSvc := service.NewEmotionService(emotionRepo, phraseRepo, alertRepo)
 	achievementSvc := service.NewAchievementService(achievementRepo, userAchRepo)
@@ -211,6 +212,7 @@ func main() {
 		Device:      deviceSvc,
 		Session:     sessionSvc,
 		Message:     messageSvc,
+		ChatAI:      chatAISvc,
 		Task:        taskSvc,
 		Record:      recordSvc,
 		Points:      pointsSvc,

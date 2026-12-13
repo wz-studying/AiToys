@@ -1,20 +1,13 @@
 ﻿
 import React, { useEffect, useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useChildStore } from '@/store';
 import { useWeeklyReportStore } from '../../features/reports/weeklyStore/store';
 import type { WeeklyReport } from '../../features/reports/weeklyStore/types';
-import { weekKeyOf, formatRange, weekEndKeyOf } from '../../features/reports/weeklyStore/utils/date';
-import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+
+import { radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
 
 interface ReportItem {
   report: WeeklyReport;
@@ -22,6 +15,7 @@ interface ReportItem {
 }
 
 export default function WeeklyReportHistoryPage() {
+  const styles = useStyles();
   const router = useRouter();
   const { childId: childIdParam } = useLocalSearchParams<{ childId?: string }>();
   const { currentChild } = useChildStore();
@@ -179,10 +173,12 @@ export default function WeeklyReportHistoryPage() {
   );
 }
 
-const styles = StyleSheet.create({
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   header: {
     flexDirection: 'row',
@@ -190,9 +186,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   backBtn: {
     paddingVertical: spacing.xs,
@@ -200,20 +196,20 @@ const styles = StyleSheet.create({
   },
   backBtnText: {
     fontSize: fontSize.md,
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.medium,
   },
   headerTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   placeholder: {
     width: 60,
   },
   overview: {
     flexDirection: 'row',
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     margin: spacing.md,
     padding: spacing.md,
     borderRadius: radius.xl,
@@ -226,23 +222,23 @@ const styles = StyleSheet.create({
   overviewValue: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
-    color: palette.brand,
+    color: c.brand,
     marginBottom: 4,
   },
   overviewLabel: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   overviewDivider: {
     width: 1,
-    backgroundColor: palette.border.light,
+    backgroundColor: c.divider,
   },
   listContent: {
     padding: spacing.md,
     paddingTop: 0,
   },
   reportCard: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.xl,
     padding: spacing.lg,
     marginBottom: spacing.md,
@@ -260,15 +256,15 @@ const styles = StyleSheet.create({
   reportWeek: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   reportDate: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
   unreadBadge: {
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
     borderRadius: radius.small,
@@ -276,11 +272,11 @@ const styles = StyleSheet.create({
   unreadBadgeText: {
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
-    color: '#FFFFFF',
+    color: c.textInverse,
   },
   reportHighlight: {
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 22,
     marginBottom: spacing.md,
   },
@@ -291,7 +287,7 @@ const styles = StyleSheet.create({
   statBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radius.pill,
@@ -304,7 +300,7 @@ const styles = StyleSheet.create({
   },
   statBadgeText: {
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
   },
   separator: {
@@ -314,7 +310,7 @@ const styles = StyleSheet.create({
     transform: [{ translateX: -40 }],
     width: 80,
     height: 2,
-    backgroundColor: palette.border.light,
+    backgroundColor: c.divider,
     borderRadius: 1,
   },
   emptyState: {
@@ -328,24 +324,27 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.sm,
   },
   emptyHint: {
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   generateBtn: {
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     borderRadius: radius.pill,
   },
   generateBtnText: {
     fontSize: fontSize.md,
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontWeight: fontWeight.semibold,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);
+

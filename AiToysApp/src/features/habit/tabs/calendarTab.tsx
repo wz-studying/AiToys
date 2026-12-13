@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, Text, ScrollView, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
 import { useMonthCalendar } from '../hooks/useMonthCalendar';
 import {
   MonthCalendarView,
@@ -12,11 +12,14 @@ import { SkeletonList } from '@/components/common/skeleton';
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
 import { HABIT } from '@/constants/messages';
 
+import { useSemanticColors } from '@/styles/useThemedStyles';
 export interface CalendarTabProps {
   childId?: number | null;
 }
 
 export function CalendarTab({ childId }: CalendarTabProps) {
+  const habitStyles = useHabitStyles();
+  const c = useSemanticColors();
   const router = useRouter();
   const { data, loading, refreshing, error, goPrevMonth, goNextMonth, refresh } =
     useMonthCalendar(childId);
@@ -36,7 +39,7 @@ export function CalendarTab({ childId }: CalendarTabProps) {
       <View style={habitStyles.container}>
         <ScenarioEmpty
           icon="📅"
-          iconBg="#FF8A65"
+          tone="brand"
           title="日历加载失败"
           description="下拉刷新试试，或稍后再来"
           actionText="重新加载"

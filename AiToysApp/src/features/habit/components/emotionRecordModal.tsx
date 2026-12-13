@@ -11,7 +11,8 @@ import {
   ActivityIndicator,
   Pressable,
 } from 'react-native';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
+import { useSemanticColors } from '@/styles/useThemedStyles';
 import { EMOTION_META, type EmotionType } from './emotionMeta';
 import { HABIT } from '@/constants/messages';
 import { toast } from '@/store/useToastStore';
@@ -37,6 +38,8 @@ export const EmotionRecordModal = React.memo(function EmotionRecordModal({
   onClose,
   onSubmit,
 }: Props) {
+  const habitStyles = useHabitStyles();
+  const c = useSemanticColors();
   const [selected, setSelected] = useState<EmotionType | null>(null);
   const [note, setNote] = useState('');
 
@@ -118,7 +121,7 @@ export const EmotionRecordModal = React.memo(function EmotionRecordModal({
             <TextInput
               style={habitStyles.emotionNoteInput}
               placeholder={HABIT.EmotionPlaceholder}
-              placeholderTextColor="#9AA3B2"
+              placeholderTextColor={c.textTertiary}
               multiline
               value={note}
               onChangeText={setNote}
@@ -144,7 +147,7 @@ export const EmotionRecordModal = React.memo(function EmotionRecordModal({
                 disabled={!canSubmit}
               >
                 {submitting ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={c.textInverse} size="small" />
                 ) : (
                   <Text style={habitStyles.modalSubmitBtnText}>{HABIT.Submit}</Text>
                 )}

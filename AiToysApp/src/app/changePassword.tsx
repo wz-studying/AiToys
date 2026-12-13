@@ -14,11 +14,10 @@ import {
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store';
 import { toast } from '@/store/useToastStore';
-import { Button } from '@/components/ui';
-import { PageHeader } from '@/components/ui';
+import { Button } from '@/components/common';
+import { PageHeader } from '@/components/common';
 import { MSG } from '@/constants/messages';
 import {
-  palette,
   radius,
   spacing,
   fontSize,
@@ -26,6 +25,8 @@ import {
 } from '@/styles/designTokens';
 
 export default function ChangePasswordPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
   const router = useRouter();
   const { changePassword, isLoading } = useAuthStore();
 
@@ -88,7 +89,7 @@ export default function ChangePasswordPage() {
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}
-          placeholderTextColor={palette.text.tertiary}
+          placeholderTextColor={c.textTertiary}
           secureTextEntry={secure}
           autoComplete={autoComplete as any}
           autoCapitalize="none"
@@ -192,10 +193,12 @@ export default function ChangePasswordPage() {
   );
 }
 
-const styles = StyleSheet.create({
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   keyboardView: {
     flex: 1,
@@ -215,7 +218,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
@@ -226,19 +229,19 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.xxs,
   },
   heroDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
   },
 
   // 表单
   form: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     padding: spacing.md,
     marginBottom: spacing.lg,
@@ -249,25 +252,25 @@ const styles = StyleSheet.create({
   label: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.xs,
   },
   inputWrap: {
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     borderRadius: radius.button,
     borderWidth: 1,
-    borderColor: palette.border.default,
+    borderColor: c.border,
     overflow: 'hidden',
   },
   input: {
     height: 48,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   fieldError: {
     fontSize: fontSize.sm,
-    color: palette.danger,
+    color: c.danger,
     marginTop: -spacing.xs,
     marginBottom: spacing.sm,
     textAlign: 'center',
@@ -275,7 +278,7 @@ const styles = StyleSheet.create({
 
   // 提示
   tips: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     padding: spacing.md,
   },
@@ -286,22 +289,25 @@ const styles = StyleSheet.create({
   },
   tipIcon: {
     fontSize: fontSize.sm,
-    color: palette.success,
+    color: c.success,
     marginRight: spacing.xs,
     width: 16,
     textAlign: 'center',
   },
   tipText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
 
   // 底部
   footer: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.border.light,
+    borderTopColor: c.divider,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);
+

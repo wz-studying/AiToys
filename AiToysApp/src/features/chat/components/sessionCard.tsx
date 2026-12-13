@@ -1,7 +1,7 @@
 ﻿
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { sessionCardStyles } from '../styles';
+import { useSessionCardStyles } from '../styles';
 import { formatSessionTime } from '../utils';
 import type { ChatSession } from '../api';
 
@@ -26,6 +26,7 @@ export const SessionCard = React.memo(function SessionCard({
   onPress,
   onLongPress,
 }: Props) {
+  const sessionCardStyles = useSessionCardStyles();
   const isUntitled = !session.title;
   const title = session.title || '未命名对话';
   const time = formatSessionTime(session.createdAt);

@@ -18,17 +18,31 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useTheme } from '@/contexts/themeContext';
+import { useTheme, type Theme, type RealTheme, type ThemeMode } from '@/contexts/themeContext';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
+interface ModeOption {
+  value: ThemeMode;
+  label: string;
+  icon: string;
+  description: string;
+}
 
-const MODE_OPTIONS = [
+const MODE_OPTIONS: ModeOption[] = [
   { value: 'system', label: '跟随系统', icon: '📱', description: '自动匹配手机系统的深色/浅色模式' },
   { value: 'light', label: '浅色模式', icon: '☀️', description: '始终使用浅色主题' },
   { value: 'dark', label: '深色模式', icon: '🌙', description: '始终使用深色主题，适合夜间使用' },
 ];
 
+interface ThemePreviewProps {
+  theme: Theme;
+  effectiveTheme: RealTheme;
+}
 
-function ThemePreview({ theme, effectiveTheme }) {
+function ThemePreview({ theme, effectiveTheme }: ThemePreviewProps) {
+  const styles = useStyles();
+
   const { colors } = theme;
   return (
     <View style={[styles.previewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -59,8 +73,16 @@ function ThemePreview({ theme, effectiveTheme }) {
   );
 }
 
+interface RadioOptionProps {
+  option: ModeOption;
+  selected: boolean;
+  onSelect: (value: ThemeMode) => void;
+  theme: Theme;
+}
 
-function RadioOption({ option, selected, onSelect, theme }) {
+function RadioOption({ option, selected, onSelect, theme }: RadioOptionProps) {
+  const styles = useStyles();
+
   const { colors } = theme;
   return (
     <TouchableOpacity
@@ -105,10 +127,18 @@ function RadioOption({ option, selected, onSelect, theme }) {
   );
 }
 
+interface HourInputProps {
+  label: string;
+  value: string;
+  onChange: (text: string) => void;
+  theme: Theme;
+}
 
-function HourInput({ label, value, onChange, theme }) {
+function HourInput({ label, value, onChange, theme }: HourInputProps) {
+  const styles = useStyles();
+
   const { colors } = theme;
-  const handleChange = (text) => {
+  const handleChange = (text: string) => {
     const filtered = text.replace(/[^0-9]/g, '');
     if (filtered.length === 0) {
       return;
@@ -143,8 +173,9 @@ function HourInput({ label, value, onChange, theme }) {
   );
 }
 
-
 export default function ThemeSettingsScreen() {
+  const styles = useStyles();
+
   const router = useRouter();
 
   const ctx = useTheme() as any;
@@ -165,17 +196,7 @@ export default function ThemeSettingsScreen() {
   // derived state
   const effectiveTheme = realTheme === 'dark' ? 'dark' : 'light';
 
-  // colors 防御兜底
-  const colors = theme?.colors ?? {
-    background: '#ffffff',
-    surface: '#f5f5f5',
-    border: '#e5e5e5',
-    text: '#1a1a1a',
-    textSecondary: '#666666',
-    textTertiary: '#999999',
-    primary: '#2563eb',
-    primaryLight: '#dbeafe',
-  };
+  const colors = theme.colors;
 
   // 配置兜底默认值
   const currentMode = mode ?? 'system';
@@ -295,7 +316,6 @@ export default function ThemeSettingsScreen() {
       Alert.alert('重置失败', String(error));
     }
   }, [setMode, setAutoTimeConfig]);
-
 
   return (
     <SafeAreaView
@@ -443,8 +463,7 @@ export default function ThemeSettingsScreen() {
   );
 }
 
-
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -512,7 +531,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   previewButtonText: {
-    color: '#ffffff',
+    color: c.textInverse,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -650,14 +669,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   saveButtonText: {
-    color: '#ffffff',
+    color: c.textInverse,
     fontSize: 15,
     fontWeight: '600',
   },
 
   // 临时红色调试按钮
   debugRedButton: {
-    backgroundColor: '#dc2626',
+    backgroundColor: c.danger,
     height: 48,
     borderRadius: 24,
     justifyContent: 'center',
@@ -665,7 +684,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   debugRedButtonText: {
-    color: '#ffffff',
+    color: c.textInverse,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -710,9 +729,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   saveMainButtonText: {
-    color: '#ffffff',
+    color: c.textInverse,
     fontSize: 15,
     fontWeight: '700',
   },
 
 });
+
+const useStyles = createThemedStyles(makeStyles);

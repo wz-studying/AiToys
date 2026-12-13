@@ -4,23 +4,16 @@
  */
 
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Keyboard,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, Keyboard, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Card } from '@/components/ui';
+import { Button, Card } from '@/components/common';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 export default function ResetPasswordPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -97,7 +90,7 @@ export default function ResetPasswordPage() {
               <TextInput
                 style={styles.input}
                 placeholder="输入注册邮箱"
-                placeholderTextColor="#9AA3B2"
+                placeholderTextColor={c.textTertiary}
                 value={email}
                 onChangeText={(v) => {
                   setEmail(v);
@@ -144,10 +137,10 @@ export default function ResetPasswordPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F4F7',
+    backgroundColor: c.cardAlt,
   },
   kav: { flex: 1 },
   scroll: {
@@ -166,26 +159,26 @@ const styles = StyleSheet.create({
   },
   backIcon: {
     fontSize: 28,
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '300',
     marginRight: 2,
     lineHeight: 28,
   },
   backText: {
     fontSize: 16,
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '500',
   },
 
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 15,
-    color: '#6B7280',
+    color: c.textSecondary,
     marginBottom: 28,
   },
 
@@ -193,26 +186,26 @@ const styles = StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.cardAlt,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
     paddingHorizontal: 14,
     height: 52,
   },
   fieldError: {
-    borderColor: '#FF3B30',
-    backgroundColor: '#FFF5F5',
+    borderColor: c.danger,
+    backgroundColor: c.tints.rose,
   },
   fieldIcon: { fontSize: 18, marginRight: 10 },
   input: {
     flex: 1,
     fontSize: 16,
-    color: '#0F172A',
+    color: c.textPrimary,
     paddingVertical: 0,
   },
   errorText: {
-    color: '#FF3B30',
+    color: c.danger,
     fontSize: 13,
     marginTop: 8,
     minHeight: 18,
@@ -224,7 +217,7 @@ const styles = StyleSheet.create({
   hint: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0F9FF',
+    backgroundColor: c.infoTint,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -234,7 +227,9 @@ const styles = StyleSheet.create({
   hintText: {
     flex: 1,
     fontSize: 13,
-    color: '#3B82F6',
+    color: c.info,
     lineHeight: 18,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

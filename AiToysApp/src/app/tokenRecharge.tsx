@@ -14,6 +14,8 @@ import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store';
 import { toastSuccess, toastError } from '@/utils/toastUtils';
 import { boxShadowOf } from '@/styles/shadow';
+import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
+import { rechargeAccent } from '@/styles/decorTokens';
 import {
   tokenApi,
   RECHARGE_PACKAGES,
@@ -21,13 +23,14 @@ import {
   type RechargeOrder,
   type TokenWallet,
 } from '@/api/tokenApi';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
-const BG_COLOR = '#FFF7E6';
-const CARD_COLOR = '#FFFFFF';
-const DIVIDER_COLOR = '#EEEEEE';
-const ACCENT_COLOR = '#FF6B35';
 
 export default function TokenRechargePage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { user } = useAuthStore();
 
@@ -104,7 +107,7 @@ export default function TokenRechargePage() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+      <StatusBar barStyle="dark-content" backgroundColor={c.tints.orange} />
 
       {/* ===== 顶部导航：左返回 + 中标题 + 右充值记录 ===== */}
       <View style={styles.header}>
@@ -214,7 +217,7 @@ export default function TokenRechargePage() {
         {/* 实时支付确认信息 */}
         {pendingOrder ? (
           <View style={styles.pendingOrderBox}>
-            <ActivityIndicator size="small" color={ACCENT_COLOR} />
+            <ActivityIndicator size="small" color={rechargeAccent} />
             <Text style={styles.pendingOrderText}>
               订单 {pendingOrder.id} 支付中…
             </Text>
@@ -326,10 +329,10 @@ export default function TokenRechargePage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG_COLOR,
+    backgroundColor: c.tints.orange,
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -343,7 +346,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     height: 44,
     paddingHorizontal: 4,
-    backgroundColor: BG_COLOR,
+    backgroundColor: c.tints.orange,
   },
   backBtn: {
     width: 44,
@@ -354,14 +357,14 @@ const styles = StyleSheet.create({
   },
   backArrow: {
     fontSize: 32,
-    color: '#333',
+    color: c.textPrimary,
     fontWeight: '300',
     lineHeight: 32,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   historyBtn: {
     paddingHorizontal: 12,
@@ -369,22 +372,22 @@ const styles = StyleSheet.create({
   },
   historyBtnText: {
     fontSize: 14,
-    color: ACCENT_COLOR,
+    color: rechargeAccent,
     fontWeight: '500',
   },
 
   // ===== 余额卡片 =====
   balanceCard: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 20,
     marginBottom: 20,
-    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.04 }),
+    boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.textPrimary, opacity: 0.04 }),
     elevation: 2,
   },
   balanceLabel: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     marginBottom: 6,
   },
   balanceRow: {
@@ -395,16 +398,16 @@ const styles = StyleSheet.create({
   balanceValue: {
     fontSize: 40,
     fontWeight: '700',
-    color: ACCENT_COLOR,
+    color: rechargeAccent,
   },
   balanceUnit: {
     fontSize: 16,
-    color: '#8B5A00',
+    color: c.brandText,
     marginLeft: 6,
   },
   balanceStats: {
     flexDirection: 'row',
-    backgroundColor: '#FFF7E6',
+    backgroundColor: c.tints.orange,
     borderRadius: 10,
     paddingVertical: 12,
     marginBottom: 12,
@@ -415,21 +418,21 @@ const styles = StyleSheet.create({
   },
   balanceStatDivider: {
     width: 1,
-    backgroundColor: 'rgba(139, 90, 0, 0.2)',
+    backgroundColor: c.warmBorder,
   },
   balanceStatValue: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 2,
   },
   balanceStatLabel: {
     fontSize: 11,
-    color: '#8B5A00',
+    color: c.brandText,
   },
   balanceHint: {
     fontSize: 11,
-    color: '#999',
+    color: c.textTertiary,
     lineHeight: 16,
   },
 
@@ -437,7 +440,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 12,
     marginLeft: 4,
   },
@@ -449,7 +452,7 @@ const styles = StyleSheet.create({
   },
   packageCard: {
     width: '48%',
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: 'transparent',
@@ -460,51 +463,51 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   packageCardActive: {
-    backgroundColor: '#FFF1E6',
-    borderColor: ACCENT_COLOR,
+    backgroundColor: c.tints.orange,
+    borderColor: rechargeAccent,
   },
   packageTag: {
     position: 'absolute',
     top: -8,
     right: 8,
-    backgroundColor: '#FF9500',
+    backgroundColor: c.warning,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 8,
   },
   packageTagActive: {
-    backgroundColor: ACCENT_COLOR,
+    backgroundColor: rechargeAccent,
   },
   packageTagText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 10,
     fontWeight: '600',
   },
   packageTagTextActive: {
-    color: '#fff',
+    color: c.textInverse,
   },
   packageTokens: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 2,
   },
   packageTokensActive: {
-    color: ACCENT_COLOR,
+    color: rechargeAccent,
   },
   packageBonus: {
     fontSize: 11,
-    color: ACCENT_COLOR,
+    color: rechargeAccent,
     marginBottom: 6,
     height: 14,
   },
   packagePrice: {
     fontSize: 14,
-    color: '#666',
+    color: c.textSecondary,
     fontWeight: '500',
   },
   packagePriceActive: {
-    color: ACCENT_COLOR,
+    color: rechargeAccent,
     fontWeight: '700',
   },
 
@@ -513,20 +516,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFF1E6',
+    backgroundColor: c.tints.orange,
     padding: 10,
     borderRadius: 8,
     marginBottom: 12,
   },
   pendingOrderText: {
     fontSize: 12,
-    color: '#8B5A00',
+    color: c.brandText,
     marginLeft: 8,
   },
 
   // ===== 支付按钮 =====
   payButton: {
-    backgroundColor: ACCENT_COLOR,
+    backgroundColor: rechargeAccent,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -535,13 +538,13 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   payButtonText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 16,
     fontWeight: '600',
   },
   terms: {
     fontSize: 11,
-    color: '#999',
+    color: c.textTertiary,
     textAlign: 'center',
     marginTop: 12,
     lineHeight: 16,
@@ -554,7 +557,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: c.overlay,
     justifyContent: 'flex-end',
   },
   historyBackdrop: {
@@ -565,7 +568,7 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   historySheet: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
@@ -576,14 +579,14 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: DIVIDER_COLOR,
+    backgroundColor: c.segmentBg,
     alignSelf: 'center',
     marginBottom: 12,
   },
   historyTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 12,
   },
@@ -600,7 +603,7 @@ const styles = StyleSheet.create({
   },
   historyEmptyText: {
     fontSize: 14,
-    color: '#999',
+    color: c.textTertiary,
   },
   historyItem: {
     flexDirection: 'row',
@@ -608,32 +611,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F5',
+    borderBottomColor: c.divider,
   },
   historyItemLeft: {
     flex: 1,
   },
   historyItemPackage: {
     fontSize: 14,
-    color: '#333',
+    color: c.textPrimary,
     fontWeight: '500',
     marginBottom: 4,
   },
   historyItemId: {
     fontSize: 11,
-    color: '#BBB',
+    color: c.textTertiary,
     marginBottom: 2,
   },
   historyItemDate: {
     fontSize: 11,
-    color: '#999',
+    color: c.textTertiary,
   },
   historyItemRight: {
     alignItems: 'flex-end',
   },
   historyItemAmount: {
     fontSize: 16,
-    color: '#333',
+    color: c.textPrimary,
     fontWeight: '600',
     marginBottom: 4,
   },
@@ -642,23 +645,25 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   historyStatusPaid: {
-    color: '#34C759',
+    color: c.success,
   },
   historyStatusPending: {
-    color: '#FF9500',
+    color: c.warning,
   },
   historyStatusFailed: {
-    color: '#FF3B30',
+    color: c.danger,
   },
   historyCloseBtn: {
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
     borderRadius: 8,
     marginTop: 12,
   },
   historyCloseText: {
-    color: '#666',
+    color: c.textSecondary,
     fontSize: 15,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -8,14 +8,15 @@ import {
   StatusBar,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/common';
 import { useChildStore } from '@/store';
-import { habitStyles } from '../../features/habit/styles';
+import { useHabitStyles } from '../../features/habit/styles';
 import { HABIT } from '@/constants/messages';
 import { TodayTab } from '../../features/habit/tabs/todayTab';
 import { CalendarTab } from '../../features/habit/tabs/calendarTab';
 import { EmotionTab } from '../../features/habit/tabs/emotionTab';
-import { palette } from '@/styles/designTokens';
+import { useSemanticColors } from '@/styles/useThemedStyles';
+import { useTheme } from '@/hooks/useTheme';
 
 type TabKey = 'today' | 'calendar' | 'emotion';
 
@@ -26,6 +27,9 @@ const TABS: { key: TabKey; label: string }[] = [
 ];
 
 export default function HabitMainPage() {
+  const habitStyles = useHabitStyles();
+  const c = useSemanticColors();
+  const { isDark } = useTheme();
   const router = useRouter();
   const { fromAlertId, tab: tabParam } = useLocalSearchParams<{
     fromAlertId?: string;
@@ -69,7 +73,10 @@ export default function HabitMainPage() {
 
   return (
     <SafeAreaView style={habitStyles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={palette.bg.card} />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={c.card}
+      />
 
       {/* 顶部标题：从预警页跳转时显示返回按钮 */}
       <PageHeader

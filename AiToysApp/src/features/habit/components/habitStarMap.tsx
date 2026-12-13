@@ -1,7 +1,9 @@
-﻿
-import React from 'react';
+﻿import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { palette, spacing, radius, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { spacing, radius, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
+import { taskStar } from '@/styles/decorTokens';
 
 interface TaskItem {
   id: number;
@@ -16,32 +18,23 @@ interface Props {
   onPress?: () => void;
 }
 
-const STAR_COLORS = [
-  '#FF8A65', // 橙
-  '#4FC3F7', // 蓝
-  '#AED581', // 绿
-  '#FFD54F', // 黄
-  '#F06292', // 粉
-  '#BA68C8', // 紫
-  '#4DB6AC', // 青
-  '#FFB74D', // 琥珀
-];
-
 function HabitStar({ task, color }: { task: TaskItem; color: string }) {
+  const styles = useStyles();
   const isDone = task.checkInStatus === 'completed';
   return (
-    <View style={[starStyles.starWrap, isDone && starStyles.starWrapDone]}>
+    <View style={styles.starWrap}>
       <View
         style={[
-          starStyles.star,
-          { backgroundColor: isDone ? color : '#F3F4F6' },
-          isDone && starStyles.starDone,
+          styles.star,
+          { backgroundColor: isDone ? color : undefined },
+          !isDone && styles.starPending,
+          isDone && styles.starDone,
         ]}
       >
-        <Text style={starStyles.starIcon}>{isDone ? '✨' : (task.icon ?? '🌙')}</Text>
+        <Text style={styles.starIcon}>{isDone ? '✨' : (task.icon ?? '🌙')}</Text>
       </View>
       <Text
-        style={[starStyles.starLabel, isDone ? starStyles.starLabelDone : starStyles.starLabelPending]}
+        style={[styles.starLabel, isDone ? styles.starLabelDone : styles.starLabelPending]}
         numberOfLines={1}
       >
         {task.taskName}
@@ -51,6 +44,8 @@ function HabitStar({ task, color }: { task: TaskItem; color: string }) {
 }
 
 export function HabitStarMap({ tasks, onPress }: Props) {
+  const styles = useStyles();
+  const c = useSemanticColors();
   if (tasks.length === 0) return null;
 
   const completed = tasks.filter((t) => t.checkInStatus === 'completed').length;
@@ -59,40 +54,37 @@ export function HabitStarMap({ tasks, onPress }: Props) {
 
   return (
     <TouchableOpacity
-      style={starStyles.container}
+      style={styles.container}
       activeOpacity={onPress ? 0.8 : 1}
       onPress={onPress}
     >
-      {/* 标题行 */}
-      <View style={starStyles.header}>
-        <Text style={starStyles.title}>🌟 今日星球</Text>
-        <View style={starStyles.badge}>
-          <Text style={starStyles.badgeText}>{completed}/{total}</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>🌟 今日星球</Text>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{completed}/{total}</Text>
         </View>
       </View>
 
-      {/* 星球网格 */}
-      <View style={starStyles.grid}>
+      <View style={styles.grid}>
         {tasks.map((task, i) => (
           <HabitStar
             key={task.id}
             task={task}
-            color={STAR_COLORS[i % STAR_COLORS.length]}
+            color={taskStar[i % taskStar.length]}
           />
         ))}
       </View>
 
-      {/* 底部进度条 */}
-      <View style={starStyles.progressTrack}>
+      <View style={styles.progressTrack}>
         <View
           style={[
-            starStyles.progressFill,
+            styles.progressFill,
             { width: `${percent}%` },
-            percent === 100 && starStyles.progressFillFull,
+            percent === 100 && { backgroundColor: c.warning },
           ]}
         />
       </View>
-      <Text style={starStyles.hint}>
+      <Text style={styles.hint}>
         {percent === 100
           ? '🎉 今日星球全部点亮！'
           : `还有 ${total - completed} 颗星球等待点亮 ›`}
@@ -101,11 +93,11 @@ export function HabitStarMap({ tasks, onPress }: Props) {
   );
 }
 
-const starStyles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     padding: spacing.md,
     ...shadow.light,
@@ -119,10 +111,10 @@ const starStyles = StyleSheet.create({
   title: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   badge: {
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -130,7 +122,7 @@ const starStyles = StyleSheet.create({
   badgeText: {
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
-    color: '#FFFFFF',
+    color: c.textInverse,
   },
   grid: {
     flexDirection: 'row',
@@ -142,9 +134,6 @@ const starStyles = StyleSheet.create({
     alignItems: 'center',
     width: 72,
   },
-  starWrapDone: {
-    // 完成时有微微发光效果（阴影）
-  },
   star: {
     width: 44,
     height: 44,
@@ -153,10 +142,13 @@ const starStyles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 4,
   },
+  starPending: {
+    backgroundColor: c.cardAlt,
+  },
   starDone: {
     ...shadow.light,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.6)',
+    borderColor: c.card,
   },
   starIcon: {
     fontSize: 20,
@@ -167,30 +159,29 @@ const starStyles = StyleSheet.create({
     lineHeight: 16,
   },
   starLabelDone: {
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.semibold,
   },
   starLabelPending: {
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
   progressTrack: {
     height: 4,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.cardAlt,
     borderRadius: 2,
     overflow: 'hidden',
     marginBottom: 8,
   },
   progressFill: {
     height: '100%',
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     borderRadius: 2,
-  },
-  progressFillFull: {
-    backgroundColor: '#FFD700',
   },
   hint: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

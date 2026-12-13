@@ -2,6 +2,7 @@
 import { apiClient, ApiError } from './clientApi';
 import type { ApiResponse } from '@/types';
 import { formatDate } from '@/utils/dateUtils';
+import { mood } from '@/styles/decorTokens';
 
 // ---------- 情绪枚举映射 ----------
 export type EmotionKey = 1 | 2 | 3 | 4 | 5;
@@ -9,11 +10,11 @@ export const EMOTION_KEY_MAP: Record<
   EmotionKey,
   { label: string; emoji: string; color: string }
 > = {
-  1: { label: '开心', emoji: '😊', color: '#FFD93D' },
-  2: { label: '平静', emoji: '😐', color: '#74B9FF' },
-  3: { label: '难过', emoji: '😢', color: '#A29BFE' },
-  4: { label: '生气', emoji: '😡', color: '#FF7675' },
-  5: { label: '害怕', emoji: '😨', color: '#B2BEC3' },
+  1: { label: '开心', emoji: '😊', color: mood.happy },
+  2: { label: '平静', emoji: '😐', color: mood.calm },
+  3: { label: '难过', emoji: '😢', color: mood.sad },
+  4: { label: '生气', emoji: '😡', color: mood.angry },
+  5: { label: '害怕', emoji: '😨', color: mood.scared },
 };
 
 // ---------- 类型 ----------

@@ -1,5 +1,6 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { mood } from '@/styles/decorTokens';
 
 export type EmotionTag =
   | 'happy'
@@ -22,13 +23,13 @@ export const EMOTION_META: Record<
   EmotionTag,
   { label: string; emoji: string; color: string }
 > = {
-  happy: { label: '开心', emoji: '😊', color: '#FFD93D' },
-  calm: { label: '平静', emoji: '😐', color: '#74B9FF' },
-  sad: { label: '难过', emoji: '😢', color: '#A29BFE' },
-  angry: { label: '生气', emoji: '😡', color: '#FF7675' },
-  scared: { label: '害怕', emoji: '😨', color: '#B2BEC3' },
-  excited: { label: '兴奋', emoji: '🤩', color: '#FF9F43' },
-  tired: { label: '疲惫', emoji: '😴', color: '#B0BEC5' },
+  happy: { label: '开心', emoji: '😊', color: mood.happy },
+  calm: { label: '平静', emoji: '😐', color: mood.calm },
+  sad: { label: '难过', emoji: '😢', color: mood.sad },
+  angry: { label: '生气', emoji: '😡', color: mood.angry },
+  scared: { label: '害怕', emoji: '😨', color: mood.scared },
+  excited: { label: '兴奋', emoji: '🤩', color: mood.excited },
+  tired: { label: '疲惫', emoji: '😴', color: mood.tired },
 };
 
 export const EMOTION_LIST: {

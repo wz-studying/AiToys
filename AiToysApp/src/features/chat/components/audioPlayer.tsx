@@ -1,7 +1,7 @@
 ﻿
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { audioStyles } from '../styles';
+import { useAudioStyles } from '../styles';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
 
 interface Props {
@@ -15,6 +15,7 @@ export const AudioPlayer = React.memo(function AudioPlayer({
   audioDuration,
   isUser,
 }: Props) {
+  const audioStyles = useAudioStyles();
   const src = audioUrl ?? null;
   const { playing, toggle } = useAudioPlayer(src);
 

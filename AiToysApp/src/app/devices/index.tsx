@@ -21,13 +21,18 @@ import {
   type DeviceListItem,
   getDeviceTypeLabel,
 } from '@/api/deviceApi';
-import { ScenarioEmpty, EMPTY_SCENARIOS } from '@/components/common/scenarioEmpty';
+import {
+   ScenarioEmpty,
+  EMPTY_SCENARIOS,
+} from '@/components/common/scenarioEmpty';
 import { SkeletonList } from '@/components/common/skeleton';
 import { PAGE_TITLE, MSG, BTN } from '@/constants/messages';
-import { Button, PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/common';
 import type { ChildListItem } from '@/api/childApi';
 import { boxShadowOf } from '@/styles/shadow';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 const DEVICE_TYPE_EMOJI: Record<string, string> = {
   plush_toy: '🧸',
   robot: '🤖',
@@ -37,6 +42,9 @@ const DEVICE_TYPE_EMOJI: Record<string, string> = {
 const POLL_INTERVAL = 30_000;
 
 export default function DevicesPage() {
+  const c = useSemanticColors();
+  const styles = useStyles();
+
   const router = useRouter();
   const { devices, isLoading, fetchDevices, unbindDevice, updateDevice } = useDeviceStore();
   const { children, currentChild, fetchChildren, selectChild } = useChildStore();
@@ -191,7 +199,7 @@ export default function DevicesPage() {
     const childName = item.childName || findChildName(item.childId);
     const hour = new Date().getHours();
     const modeLabel = hour >= 6 && hour < 19 ? '☀️ 日间' : '🌙 夜间';
-    const modeColor = hour >= 6 && hour < 19 ? '#FF9500' : '#5856D6';
+    const modeColor = hour >= 6 && hour < 19 ? c.warning : c.accent;
 
     return (
       <TouchableOpacity
@@ -228,19 +236,19 @@ export default function DevicesPage() {
             <View
               style={[
                 styles.onlineBadge,
-                { backgroundColor: isOnline ? '#DFF7E0' : '#FFE5E5' },
+                { backgroundColor: isOnline ? c.successTint : c.dangerTint },
               ]}
             >
               <View
                 style={[
                   styles.onlineDot,
-                  { backgroundColor: isOnline ? '#34C759' : '#FF3B30' },
+                  { backgroundColor: isOnline ? c.success : c.danger },
                 ]}
               />
               <Text
                 style={[
                   styles.onlineText,
-                  { color: isOnline ? '#1F7A2A' : '#A6201A' },
+                  { color: isOnline ? c.successText : c.dangerText },
                 ]}
               >
                 {isOnline ? '在线' : '离线'}
@@ -403,7 +411,7 @@ export default function DevicesPage() {
                 value={renameText}
                 onChangeText={setRenameText}
                 placeholder={MSG.DeviceRenamePlaceholder}
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={c.textTertiary}
                 maxLength={30}
                 editable={!renameSubmitting}
                 autoFocus
@@ -442,19 +450,19 @@ export default function DevicesPage() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F4F7' },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.cardAlt },
 
   addBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 22,
     lineHeight: 24,
     fontWeight: '300',
@@ -470,19 +478,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     marginRight: 8,
     marginVertical: 4,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
   },
   filterChipActive: {
-    backgroundColor: '#E8F2FF',
-    borderColor: '#007AFF',
+    backgroundColor: c.tints.blue,
+    borderColor: c.info,
   },
   filterChipAll: {},
-  filterText: { fontSize: 13, color: '#6B7280' },
-  filterTextActive: { color: '#007AFF', fontWeight: '600' },
+  filterText: { fontSize: 13, color: c.textSecondary },
+  filterTextActive: { color: c.info, fontWeight: '600' },
 
   list: {
     padding: 16,
@@ -490,14 +498,14 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.textPrimary, opacity: 0.05 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#0F172A', opacity: 0.05 }),
+        boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.textPrimary, opacity: 0.05 }),
         elevation: 2,
       },
     }),
@@ -508,7 +516,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#FFF1E8',
+    backgroundColor: c.tints.peach,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -519,17 +527,17 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 2,
   },
   sn: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     marginBottom: 2,
   },
   childLine: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
 
   statusCol: {
@@ -548,11 +556,11 @@ const styles = StyleSheet.create({
   onlineText: { fontSize: 11, fontWeight: '600' },
   battery: {
     fontSize: 12,
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 4,
     fontWeight: '600',
   },
-  batteryLow: { color: '#FF3B30' },
+  batteryLow: { color: c.danger },
   modeChip: {
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -562,7 +570,7 @@ const styles = StyleSheet.create({
 
   divider: {
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     marginVertical: 12,
   },
   actionRow: {
@@ -576,17 +584,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginHorizontal: 4,
   },
-  editBtn: { backgroundColor: '#F3F4F6' },
-  editBtnText: { color: '#0F172A', fontSize: 14, fontWeight: '600' },
-  renameBtn: { backgroundColor: '#E8F2FF' },
-  renameBtnText: { color: '#007AFF', fontSize: 14, fontWeight: '600' },
-  unbindBtn: { backgroundColor: '#FFF1F1' },
-  unbindBtnText: { color: '#FF3B30', fontSize: 14, fontWeight: '600' },
+  editBtn: { backgroundColor: c.divider },
+  editBtnText: { color: c.textPrimary, fontSize: 14, fontWeight: '600' },
+  renameBtn: { backgroundColor: c.tints.blue },
+  renameBtnText: { color: c.info, fontSize: 14, fontWeight: '600' },
+  unbindBtn: { backgroundColor: c.dangerTint },
+  unbindBtnText: { color: c.danger, fontSize: 14, fontWeight: '600' },
 
   // 重命名弹窗
   renameMask: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -597,36 +605,36 @@ const styles = StyleSheet.create({
   renamePanel: {
     width: '85%',
     maxWidth: 340,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 20,
     padding: 22,
   },
   renameTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 4,
   },
   renameSubtitle: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'center',
     marginBottom: 16,
   },
   renameInput: {
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     paddingHorizontal: 14,
     fontSize: 15,
-    color: '#0F172A',
+    color: c.textPrimary,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   renameCounter: {
     fontSize: 11,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'right',
     marginTop: 6,
     marginBottom: 18,
@@ -643,21 +651,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   renameCancelBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
   },
   renameCancelText: {
-    color: '#6B7280',
+    color: c.textSecondary,
     fontSize: 15,
     fontWeight: '600',
   },
   renameConfirmBtn: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
   },
   renameConfirmBtnDisabled: {
     opacity: 0.6,
   },
   renameConfirmText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -665,7 +673,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 14,
     borderRadius: 4,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     marginVertical: 4,
     width: '85%',
   },
@@ -675,37 +683,39 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 8,
   },
   emptyDesc: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 24,
   },
   bindBtn: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(0, 122, 255, 0.3)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.info, opacity: 0.3 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#007AFF', opacity: 0.3 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: c.info, opacity: 0.3 }),
         elevation: 4,
       },
     }),
   },
-  bindBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  bindBtnText: { color: c.textInverse, fontSize: 16, fontWeight: '600' },
 
   bottomBar: {
     paddingVertical: 12,
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
-    backgroundColor: '#fff',
+    borderTopColor: c.border,
+    backgroundColor: c.card,
   },
-  bottomLink: { fontSize: 14, color: '#007AFF', fontWeight: '500' },
+  bottomLink: { fontSize: 14, color: c.info, fontWeight: '500' },
 });
+
+const useStyles = createThemedStyles(makeStyles);

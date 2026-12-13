@@ -1,158 +1,117 @@
-﻿/**
- * 通用按钮组件
- */
-
 import React from 'react';
 import {
-  View,
   TouchableOpacity,
   Text,
   StyleSheet,
   ActivityIndicator,
+  StyleProp,
   ViewStyle,
   TextStyle,
 } from 'react-native';
+import { radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
-interface ButtonProps {
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'brand';
+export type ButtonSize = 'sm' | 'md' | 'lg';
+
+interface Props {
   title: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'text';
-  size?: 'small' | 'medium' | 'large';
-  disabled?: boolean;
+  onPress?: () => void;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  block?: boolean;
   loading?: boolean;
-  /** 加载中显示的文本，默认"加载中..." */
-  loadingText?: string;
-  icon?: React.ReactNode;
-  style?: ViewStyle;
-  textStyle?: TextStyle;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+  leftIcon?: React.ReactNode;
 }
 
-export const Button: React.FC<ButtonProps> = ({
+const SIZE_MAP: Record<ButtonSize, { h: number; px: number; fs: number }> = {
+  sm: { h: 32, px: spacing.sm, fs: fontSize.xs },
+  md: { h: 44, px: spacing.md, fs: fontSize.sm },
+  lg: { h: 52, px: spacing.lg, fs: fontSize.base },
+};
+
+function variantOf(c: SemanticColors, variant: ButtonVariant) {
+  switch (variant) {
+    case 'secondary':
+      return { bg: c.cardAlt, fg: c.textPrimary, border: c.border };
+    case 'ghost':
+      return { bg: 'transparent', fg: c.brand, border: undefined };
+    case 'danger':
+      return { bg: c.danger, fg: c.textInverse, border: undefined };
+    case 'brand':
+      return { bg: c.brand, fg: c.textInverse, border: undefined };
+    default:
+      return { bg: c.brand, fg: c.textInverse, border: undefined };
+  }
+}
+
+export function Button({
   title,
   onPress,
   variant = 'primary',
-  size = 'medium',
-  disabled = false,
-  loading = false,
-  loadingText = '加载中...',
-  icon,
+  size = 'md',
+  block,
+  loading,
+  disabled,
   style,
   textStyle,
-}) => {
+  leftIcon,
+}: Props) {
+  const styles = useStyles();
+  const c = useSemanticColors();
+  const sz = SIZE_MAP[size] ?? SIZE_MAP.md;
+  const v = variantOf(c, variant);
   const isDisabled = disabled || loading;
-
-  const containerStyle = [
-    styles.base,
-    styles[`${variant}Container`],
-    styles[`${size}Container`],
-    isDisabled && styles.disabledContainer,
-    style,
-  ];
-
-  const labelStyle = [
-    styles.label,
-    styles[`${variant}Label`],
-    styles[`${size}Label`],
-    isDisabled && styles.disabledLabel,
-    textStyle,
-  ];
 
   return (
     <TouchableOpacity
-      style={containerStyle}
+      style={[
+        styles.base,
+        {
+          height: sz.h,
+          paddingHorizontal: sz.px,
+          backgroundColor: v.bg,
+          borderWidth: v.border ? 1 : 0,
+          borderColor: v.border,
+          opacity: isDisabled ? 0.5 : 1,
+          alignSelf: block ? 'stretch' : 'auto',
+        },
+        variant === 'primary' && !isDisabled && shadow.brand,
+        style,
+      ]}
       onPress={onPress}
       disabled={isDisabled}
-      activeOpacity={0.7}
+      activeOpacity={0.8}
     >
       {loading ? (
-        <View style={styles.content}>
-          <ActivityIndicator
-            color={variant === 'primary' ? '#fff' : '#007AFF'}
-            size="small"
-          />
-          <Text style={labelStyle}>{loadingText}</Text>
-        </View>
+        <ActivityIndicator color={v.fg} size="small" />
       ) : (
-        <View style={styles.content}>
-          {icon}
-          <Text style={labelStyle}>{title}</Text>
-        </View>
+        <>
+          {leftIcon}
+          <Text style={[styles.text, { fontSize: sz.fs, color: v.fg }, textStyle]}>
+            {title}
+          </Text>
+        </>
       )}
     </TouchableOpacity>
   );
-};
+}
 
-const styles = StyleSheet.create({
-  base: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 8,
-  },
-  content: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  // Variant containers
-  primaryContainer: {
-    backgroundColor: '#007AFF',
-  },
-  secondaryContainer: {
-    backgroundColor: '#F2F2F7',
-  },
-  outlineContainer: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#007AFF',
-  },
-  textContainer: {
-    backgroundColor: 'transparent',
-  },
-  // Size containers
-  smallContainer: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  mediumContainer: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  largeContainer: {
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-  },
-  // Labels
-  label: {
-    fontWeight: '600',
-  },
-  primaryLabel: {
-    color: '#FFFFFF',
-  },
-  secondaryLabel: {
-    color: '#000000',
-  },
-  outlineLabel: {
-    color: '#007AFF',
-  },
-  textLabel: {
-    color: '#007AFF',
-  },
-  smallLabel: {
-    fontSize: 14,
-  },
-  mediumLabel: {
-    fontSize: 16,
-  },
-  largeLabel: {
-    fontSize: 18,
-  },
-  // Disabled states
-  disabledContainer: {
-    opacity: 0.5,
-  },
-  disabledLabel: {
-    color: '#999',
-  },
-});
+const makeStyles = (_c: SemanticColors) =>
+  StyleSheet.create({
+    base: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.button,
+    },
+    text: {
+      fontWeight: fontWeight.semibold,
+    },
+  });
+
+const useStyles = createThemedStyles(makeStyles);

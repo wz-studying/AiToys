@@ -259,7 +259,7 @@ class BLEManagerClass {
     }
 
     const characteristic = service.characteristics?.find(
-      c => c.uuid === BLE_CHARACTERISTIC_UUIDS.POSTURE_DATA
+      (c: { uuid: string }) => c.uuid === BLE_CHARACTERISTIC_UUIDS.POSTURE_DATA
     );
 
     if (!characteristic) {
@@ -267,7 +267,7 @@ class BLEManagerClass {
       return;
     }
 
-    const subscription = characteristic.monitor((error, char) => {
+    const subscription = characteristic.monitor((error: Error | null, char: { value?: DataView } | null) => {
       if (error) {
         console.error('[BLE] Monitor error:', error);
         return;
@@ -283,10 +283,13 @@ class BLEManagerClass {
     this.subscriptions.push(subscription);
   }
 
-  /** 解析姿态数据 */
-  private parsePostureData(base64Value: string): BLEPostureData {
+  /** 解析姿态数据（入参为 DataView，按字节读取） */
+  private parsePostureData(value: DataView): BLEPostureData {
     try {
-      const bytes = this.base64ToBytes(base64Value);
+      const bytes: number[] = [];
+      for (let i = 0; i < value.byteLength; i++) {
+        bytes.push(value.getUint8(i));
+      }
       
       if (bytes.length >= 4) {
         const statusValue = bytes[0];
@@ -318,32 +321,6 @@ class BLEManagerClass {
     }
   }
 
-  /** Base64转字节数组 */
-  private base64ToBytes(base64: string): number[] {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-    const bytes: number[] = [];
-    
-    let buffer = 0;
-    let bits = 0;
-    
-    for (const char of base64) {
-      if (char === '=') break;
-      
-      const index = chars.indexOf(char);
-      if (index === -1) continue;
-      
-      buffer = (buffer << 6) | index;
-      bits += 6;
-      
-      if (bits >= 8) {
-        bits -= 8;
-        bytes.push((buffer >> bits) & 0xFF);
-      }
-    }
-    
-    return bytes;
-  }
-
   /** 发送指令到设备 */
   async sendCommand(command: number[], deviceId?: string): Promise<void> {
     const targetDevice = deviceId
@@ -355,7 +332,7 @@ class BLEManagerClass {
     }
 
     const service = targetDevice.services?.find(
-      s => s.uuid === BLE_SERVICE_UUIDS.CUSTOM_SERVICE
+      (s: { uuid: string }) => s.uuid === BLE_SERVICE_UUIDS.CUSTOM_SERVICE
     );
 
     if (!service) {
@@ -363,7 +340,7 @@ class BLEManagerClass {
     }
 
     const characteristic = service.characteristics?.find(
-      c => c.uuid === BLE_CHARACTERISTIC_UUIDS.COMMAND_WRITE
+      (c: { uuid: string }) => c.uuid === BLE_CHARACTERISTIC_UUIDS.COMMAND_WRITE
     );
 
     if (!characteristic) {

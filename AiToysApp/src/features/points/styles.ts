@@ -2,10 +2,12 @@
  * Points - 共享样式
  */
 
-import { StyleSheet, Platform } from 'react-native';
+import {
+   StyleSheet,
+  Platform,
+} from 'react-native';
 import { boxShadowOf } from '@/styles/shadow';
 import {
-  palette,
   radius,
   spacing,
   fontSize,
@@ -13,10 +15,13 @@ import {
   shadow,
 } from '@/styles/designTokens';
 
-export const commonStyles = StyleSheet.create({
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
+
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   // ===== 顶部导航 =====
   header: {
@@ -26,16 +31,16 @@ export const commonStyles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
     paddingBottom: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
   },
   headerTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   headerRight: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
   backBtn: {
@@ -46,7 +51,7 @@ export const commonStyles = StyleSheet.create({
   },
   backIcon: {
     fontSize: 24,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
 
   // ===== 大积分卡（顶部） =====
@@ -58,18 +63,18 @@ export const commonStyles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     ...Platform.select({
-      web: { boxShadow: '0 8px 24px rgba(255, 138, 101, 0.30)' },
+      web: { boxShadow: boxShadowOf({ y: 8, blur: 24, color: c.brand, opacity: 0.30 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 8, blur: 16, color: palette.brand, opacity: 0.30 }),
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: c.brand, opacity: 0.30 }),
         elevation: 8,
       },
     }),
   },
   heroLabel: {
     fontSize: fontSize.sm,
-    color: 'rgba(255,255,255,0.85)',
+    color: c.textOnBrandMuted,
     marginBottom: 4,
   },
   heroValueRow: {
@@ -85,13 +90,13 @@ export const commonStyles = StyleSheet.create({
   heroValue: {
     fontSize: 56,
     fontWeight: fontWeight.bold,
-    color: '#fff',
+    color: c.textInverse,
     lineHeight: 64,
     letterSpacing: -1,
   },
   heroUnit: {
     fontSize: fontSize.md,
-    color: 'rgba(255,255,255,0.85)',
+    color: c.textOnBrandMuted,
     marginLeft: 4,
     marginBottom: 6,
     fontWeight: fontWeight.medium,
@@ -99,7 +104,7 @@ export const commonStyles = StyleSheet.create({
   // 总积分下方"≈ X 次打卡"换算小字
   heroEqualHint: {
     fontSize: fontSize.xs,
-    color: 'rgba(255,255,255,0.85)',
+    color: c.textOnBrandMuted,
     marginTop: -8,
     marginBottom: spacing.sm,
   },
@@ -113,9 +118,9 @@ export const commonStyles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.card,
-    backgroundColor: '#FFF3E0',
+    backgroundColor: c.tints.amber,
     borderLeftWidth: 3,
-    borderLeftColor: palette.brand,
+    borderLeftColor: c.brand,
   },
   guideBannerEmoji: {
     fontSize: 22,
@@ -124,26 +129,26 @@ export const commonStyles = StyleSheet.create({
   guideBannerText: {
     flex: 1,
     fontSize: fontSize.sm,
-    color: '#5D4037',
+    color: c.brandText,
     fontWeight: fontWeight.medium,
   },
   guideBannerLink: {
     fontSize: fontSize.xs,
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.semibold,
     marginLeft: spacing.sm,
   },
 
   // 三卡用色：可兑换 / 已使用（用于 heroSubValue 派生样式）
   heroSubValueRedeem: {
-    color: '#A5D6A7', // 绿色（突出"可兑换"）
+    color: c.successText, // 绿色（突出"可兑换"）
   },
   heroSubValueUsed: {
-    color: 'rgba(255,255,255,0.75)', // 灰白色（在橙色卡上仍可见但表示"已消耗"）
+    color: c.textOnBrandMuted, // 灰白色（在橙色卡上仍可见但表示"已消耗"）
   },
   heroSubRow: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: c.brandGlass,
     borderRadius: radius.largeCard,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xl,
@@ -156,28 +161,28 @@ export const commonStyles = StyleSheet.create({
   },
   heroSubDivider: {
     width: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255,255,255,0.30)',
+    backgroundColor: c.brandGlassStrong,
     alignSelf: 'stretch',
   },
   heroSubLabel: {
     fontSize: fontSize.xs,
-    color: 'rgba(255,255,255,0.85)',
+    color: c.textOnBrandMuted,
     marginBottom: 2,
   },
   heroSubValue: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: '#fff',
+    color: c.textInverse,
   },
   heroSubUnit: {
     fontSize: fontSize.xs,
-    color: 'rgba(255,255,255,0.75)',
+    color: c.textOnBrandMuted,
     marginLeft: 2,
   },
 
   // ===== 卡片（白色） =====
   card: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
@@ -193,13 +198,13 @@ export const commonStyles = StyleSheet.create({
   cardTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
 
   // ===== 筛选 Tab =====
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     borderRadius: radius.pill,
     padding: 4,
   },
@@ -211,16 +216,16 @@ export const commonStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabItemActive: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     ...shadow.light,
   },
   tabText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
   tabTextActive: {
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.semibold,
   },
 
@@ -241,7 +246,7 @@ export const commonStyles = StyleSheet.create({
   },
   chartValue: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginBottom: 4,
     minHeight: 14,
   },
@@ -255,23 +260,23 @@ export const commonStyles = StyleSheet.create({
     width: '100%',
     borderTopLeftRadius: 6,
     borderTopRightRadius: 6,
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
     minHeight: 4,
   },
   chartBarToday: {
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
   },
   chartBarEmpty: {
-    backgroundColor: palette.border.default,
+    backgroundColor: c.segmentBg,
     minHeight: 4,
   },
   chartLabel: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: 6,
   },
   chartLabelToday: {
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.bold,
   },
 
@@ -281,7 +286,7 @@ export const commonStyles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   recordIcon: {
     width: 40,
@@ -299,13 +304,13 @@ export const commonStyles = StyleSheet.create({
   },
   recordTitle: {
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
     marginBottom: 2,
   },
   recordTag: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
   recordRight: {
     alignItems: 'flex-end',
@@ -316,14 +321,14 @@ export const commonStyles = StyleSheet.create({
     marginBottom: 2,
   },
   recordAmountIn: {
-    color: palette.success,
+    color: c.success,
   },
   recordAmountOut: {
-    color: palette.danger,
+    color: c.danger,
   },
   recordTime: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
 
   // ===== 空态 =====
@@ -341,16 +346,16 @@ export const commonStyles = StyleSheet.create({
 
   // ===== 底部按钮条 =====
   bottomBar: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.border.light,
+    borderTopColor: c.divider,
   },
   rulesText: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     textAlign: 'center',
     marginTop: spacing.xs,
     lineHeight: 16,
@@ -359,7 +364,7 @@ export const commonStyles = StyleSheet.create({
   // ===== 规则 Modal =====
   rulesModalMask: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
@@ -367,7 +372,7 @@ export const commonStyles = StyleSheet.create({
   rulesModalCard: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
@@ -385,12 +390,12 @@ export const commonStyles = StyleSheet.create({
   rulesModalTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   rulesModalClose: {
     marginLeft: 'auto',
     fontSize: 22,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     paddingHorizontal: spacing.xs,
   },
   rulesModalItem: {
@@ -398,7 +403,7 @@ export const commonStyles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.bg.subtle,
+    borderBottomColor: c.divider,
   },
   rulesModalItemEmoji: {
     fontSize: 22,
@@ -410,12 +415,12 @@ export const commonStyles = StyleSheet.create({
   rulesModalItemTitle: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   rulesModalItemDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 20,
   },
 
@@ -432,7 +437,7 @@ export const commonStyles = StyleSheet.create({
   },
   emptyChartTitle: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
 
@@ -444,9 +449,9 @@ export const commonStyles = StyleSheet.create({
     marginBottom: spacing.md,
     padding: spacing.md,
     borderRadius: radius.card,
-    backgroundColor: '#E8F5E9',
+    backgroundColor: c.tints.green,
     borderLeftWidth: 3,
-    borderLeftColor: '#66BB6A',
+    borderLeftColor: c.success,
   },
   redeemTipEmoji: {
     fontSize: 26,
@@ -455,7 +460,7 @@ export const commonStyles = StyleSheet.create({
   redeemTipText: {
     flex: 1,
     fontSize: fontSize.sm,
-    color: '#1B5E20',
+    color: c.successText,
     fontWeight: fontWeight.medium,
   },
   redeemRuleBtn: {
@@ -465,11 +470,11 @@ export const commonStyles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingVertical: 8,
     borderRadius: radius.pill,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
   },
   redeemRuleBtnText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
 
@@ -484,7 +489,7 @@ export const commonStyles = StyleSheet.create({
     width: '47%',
     marginHorizontal: '1.5%',
     marginBottom: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     alignItems: 'center',
@@ -494,7 +499,7 @@ export const commonStyles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
@@ -505,13 +510,13 @@ export const commonStyles = StyleSheet.create({
   productName: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.xxs,
     textAlign: 'center',
   },
   productCost: {
     fontSize: fontSize.sm,
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.bold,
     marginBottom: spacing.sm,
   },
@@ -523,7 +528,7 @@ export const commonStyles = StyleSheet.create({
   // ===== 确认弹窗 =====
   modalMask: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.45)',
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
@@ -531,7 +536,7 @@ export const commonStyles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
@@ -545,13 +550,13 @@ export const commonStyles = StyleSheet.create({
   modalTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.xs,
     textAlign: 'center',
   },
   modalDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
     lineHeight: 22,
@@ -572,14 +577,14 @@ export const commonStyles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
     padding: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     ...shadow.light,
   },
   redeemHistoryTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.sm,
   },
   redeemRow: {
@@ -588,7 +593,7 @@ export const commonStyles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   redeemRowLast: {
     borderBottomWidth: 0,
@@ -599,17 +604,19 @@ export const commonStyles = StyleSheet.create({
   },
   redeemRowTitle: {
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
   },
   redeemRowTime: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: 2,
   },
   redeemRowCost: {
     fontSize: fontSize.md,
-    color: palette.danger,
+    color: c.danger,
     fontWeight: fontWeight.bold,
   },
 });
+
+export const usePointsStyles = createThemedStyles(makeStyles);

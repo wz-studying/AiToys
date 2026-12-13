@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
 
 interface Props {
   taskId?: number;
@@ -50,6 +50,7 @@ export const TaskItem = React.memo(function TaskItem({
   onCheckin,
   checking,
 }: Props) {
+  const habitStyles = useHabitStyles();
   const router = useRouter();
   const [pressed, setPressed] = useState(false);
 

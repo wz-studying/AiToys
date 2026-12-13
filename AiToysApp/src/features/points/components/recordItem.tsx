@@ -1,7 +1,7 @@
 ﻿
 import React from 'react';
 import { View, Text } from 'react-native';
-import { commonStyles } from '../styles';
+import { usePointsStyles } from '../styles';
 import { formatRecordTime, typeLabel, typeIcon, typeBg, typeTextColor } from '../utils';
 import type { PointsRecord } from '../api';
 
@@ -15,6 +15,7 @@ export const RecordItem = React.memo(function RecordItem({
   record,
   isLast,
 }: Props) {
+  const styles = usePointsStyles();
   const isIncome = record.amount > 0;
   const sign = isIncome ? '+' : '';
   const bg = typeBg(record.type);
@@ -22,35 +23,35 @@ export const RecordItem = React.memo(function RecordItem({
   return (
     <View
       style={[
-        commonStyles.recordItem,
+        styles.recordItem,
         isLast && { borderBottomWidth: 0 },
       ]}
     >
-      <View style={[commonStyles.recordIcon, { backgroundColor: bg }]}>
-        <Text style={commonStyles.recordIconText}>{typeIcon(record.type)}</Text>
+      <View style={[styles.recordIcon, { backgroundColor: bg }]}>
+        <Text style={styles.recordIconText}>{typeIcon(record.type)}</Text>
       </View>
-      <View style={commonStyles.recordMid}>
-        <Text style={commonStyles.recordTitle} numberOfLines={1}>
+      <View style={styles.recordMid}>
+        <Text style={styles.recordTitle} numberOfLines={1}>
           {record.title || typeLabel(record.type)}
         </Text>
-        <Text style={commonStyles.recordTag} numberOfLines={1}>
+        <Text style={styles.recordTag} numberOfLines={1}>
           {typeLabel(record.type)}
           {record.remark ? ` · ${record.remark}` : ''}
         </Text>
       </View>
-      <View style={commonStyles.recordRight}>
+      <View style={styles.recordRight}>
         <Text
           style={[
-            commonStyles.recordAmount,
+            styles.recordAmount,
             isIncome
-              ? commonStyles.recordAmountIn
-              : commonStyles.recordAmountOut,
+              ? styles.recordAmountIn
+              : styles.recordAmountOut,
           ]}
         >
           {sign}
           {Math.abs(record.amount)} 分
         </Text>
-        <Text style={commonStyles.recordTime}>
+        <Text style={styles.recordTime}>
           {formatRecordTime(record.createdAt)}
         </Text>
       </View>

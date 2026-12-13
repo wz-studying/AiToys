@@ -1,31 +1,24 @@
 ﻿
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Keyboard,
-  Pressable,
-} from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, Keyboard, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useAuthStore, alert } from '@/store';
+import { useAuthStore } from '@/store';
 import { MSG, BTN, PAGE_TITLE, LOGIN_PAGE } from '@/constants/messages';
-import { Button, Card } from '@/components/ui';
-import { palette, spacing } from '@/styles/designTokens';
+import { Button, Card } from '@/components/common';
+
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 const REMEMBER_KEY = 'login.rememberedAccount';
 
 type FieldKey = 'account' | 'password';
 
 export default function LoginPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { login, isLoading } = useAuthStore();
 
@@ -150,7 +143,7 @@ export default function LoginPage() {
               <TextInput
                 style={styles.input}
                 placeholder={LOGIN_PAGE.placeholderAccount}
-                placeholderTextColor="#9AA3B2"
+                placeholderTextColor={c.textTertiary}
                 value={account}
                 onChangeText={onAccountChange}
                 onFocus={() => setFocused('account')}
@@ -178,7 +171,7 @@ export default function LoginPage() {
                 ref={passwordRef}
                 style={styles.input}
                 placeholder={LOGIN_PAGE.placeholderPassword}
-                placeholderTextColor="#9AA3B2"
+                placeholderTextColor={c.textTertiary}
                 value={password}
                 onChangeText={onPasswordChange}
                 onFocus={() => setFocused('password')}
@@ -278,10 +271,10 @@ export default function LoginPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F4F7',
+    backgroundColor: c.cardAlt,
   },
   kav: { flex: 1 },
   scroll: {
@@ -299,14 +292,14 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: '#E8F0FF',
+    backgroundColor: c.tints.blue,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
     ...Platform.select({
-      web: { boxShadow: '0 6px 20px rgba(0,122,255,0.18)' },
+      web: { boxShadow: boxShadowOf({ y: 3, blur: 10, color: c.info, opacity: 0.18 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 6, blur: 12, color: '#007AFF', opacity: 0.2 }),
+        boxShadow: boxShadowOf({ y: 6, blur: 12, color: c.info, opacity: 0.2 }),
         elevation: 6,
       },
     }),
@@ -315,13 +308,13 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1F2937',
+    color: c.textPrimary,
     letterSpacing: 1,
     marginBottom: 6,
   },
   slogan: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.textSecondary,
     letterSpacing: 0.5,
   },
 
@@ -329,43 +322,43 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 4,
   },
   cardSubtitle: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
     marginBottom: 20,
   },
 
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.cardAlt,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
     paddingHorizontal: 14,
     height: 52,
     marginBottom: 14,
   },
   fieldFocused: {
-    backgroundColor: '#fff',
-    borderColor: '#007AFF',
+    backgroundColor: c.card,
+    borderColor: c.info,
     ...Platform.select({
-      web: { boxShadow: '0 0 0 3px rgba(0,122,255,0.12)' },
+      web: { boxShadow: boxShadowOf({ blur: 0, color: c.info, opacity: 0.12 }) },
       default: {},
     }),
   },
   fieldError: {
-    borderColor: '#FF3B30',
-    backgroundColor: '#FFF5F5',
+    borderColor: c.danger,
+    backgroundColor: c.tints.rose,
   },
   fieldIcon: { fontSize: 18, marginRight: 10 },
   input: {
     flex: 1,
     fontSize: 16,
-    color: '#0F172A',
+    color: c.textPrimary,
     paddingVertical: 0,
   },
   eyeBtn: { padding: 6 },
@@ -387,33 +380,33 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 4,
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#fff',
+    borderColor: c.borderStrong,
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
   },
   checkboxOn: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
+    backgroundColor: c.info,
+    borderColor: c.info,
   },
   checkmark: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 14,
   },
   checkLabel: {
     fontSize: 14,
-    color: '#475569',
+    color: c.textPrimary,
   },
   forgotText: {
     fontSize: 14,
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '500',
   },
   errorText: {
-    color: '#FF3B30',
+    color: c.danger,
     fontSize: 13,
     marginBottom: 6,
     minHeight: 18,
@@ -425,7 +418,7 @@ const styles = StyleSheet.create({
   legal: {
     marginTop: 24,
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'center',
   },
   legalRow: {
@@ -437,23 +430,23 @@ const styles = StyleSheet.create({
   },
   legalLink: {
     fontSize: 12,
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '500',
   },
 
   // ===== 注销成功 Banner（任务规范）=====
   deactivatedBanner: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: c.tints.sky,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#7DD3FC',
+    borderColor: c.borderStrong,
   },
   deactivatedBannerText: {
     fontSize: 13,
-    color: '#0369A1',
+    color: c.infoText,
     textAlign: 'center',
   },
   footer: {
@@ -464,12 +457,14 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
   registerLink: {
     fontSize: 14,
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '600',
     marginLeft: 6,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

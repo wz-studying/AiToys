@@ -6,7 +6,10 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import type { TaskListItem, CheckInStatus } from '@/api/habitTypes';
 import { boxShadowOf } from '@/styles/shadow';
+import { habitAccent } from '@/styles/decorTokens';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 interface HabitCardProps {
   task: TaskListItem;
   checkInStatus?: CheckInStatus;
@@ -15,22 +18,18 @@ interface HabitCardProps {
   style?: ViewStyle;
 }
 
-const TYPE_COLORS: Record<number, string> = {
-  0: '#6C5CE7', // 默认紫色
-};
-
 const TYPE_ICONS: Record<number, string> = {
   0: '📋',
 };
 
 function getTypeColor(taskName: string): string {
   const lower = taskName.toLowerCase();
-  if (lower.includes('睡') || lower.includes('早起')) return '#6C5CE7';
-  if (lower.includes('洗') || lower.includes('刷牙')) return '#00B894';
-  if (lower.includes('读') || lower.includes('学习') || lower.includes('书')) return '#0984E3';
-  if (lower.includes('跳') || lower.includes('运动') || lower.includes('跑')) return '#FDCB6E';
-  if (lower.includes('眼') || lower.includes('坐姿') || lower.includes('远眺')) return '#E17055';
-  return '#6C5CE7';
+  if (lower.includes('睡') || lower.includes('早起')) return habitAccent.sleep;
+  if (lower.includes('洗') || lower.includes('刷牙')) return habitAccent.brush;
+  if (lower.includes('读') || lower.includes('学习') || lower.includes('书')) return habitAccent.study;
+  if (lower.includes('跳') || lower.includes('运动') || lower.includes('跑')) return habitAccent.sport;
+  if (lower.includes('眼') || lower.includes('坐姿') || lower.includes('远眺')) return habitAccent.eyeCare;
+  return habitAccent.default;
 }
 
 function getTypeIcon(taskName: string): string {
@@ -43,11 +42,19 @@ function getTypeIcon(taskName: string): string {
   return '📋';
 }
 
-const STATUS_CONFIG: Record<string, { text: string; color: string; bgColor: string }> = {
-  completed: { text: '已完成', color: '#4CAF50', bgColor: '#E8F5E9' },
-  missed:    { text: '未完成', color: '#999',   bgColor: '#F5F5F5' },
-  pending:   { text: '待打卡', color: '#FF9800', bgColor: '#FFF3E0' },
+type StatusKey = 'completed' | 'missed' | 'pending';
+
+const STATUS_LABEL: Record<StatusKey, string> = {
+  completed: '已完成',
+  missed: '未完成',
+  pending: '待打卡',
 };
+
+function statusColors(c: SemanticColors, key: StatusKey) {
+  if (key === 'completed') return { color: c.success, bgColor: c.successTint };
+  if (key === 'missed') return { color: c.textTertiary, bgColor: c.cardAlt };
+  return { color: c.warning, bgColor: c.warningTint };
+}
 
 export const HabitCard: React.FC<HabitCardProps> = ({
   task,
@@ -56,9 +63,14 @@ export const HabitCard: React.FC<HabitCardProps> = ({
   onCheckIn,
   style,
 }) => {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const typeColor = getTypeColor(task.taskName);
   const typeIcon = getTypeIcon(task.taskName);
-  const statusInfo = checkInStatus ? STATUS_CONFIG[checkInStatus] : null;
+  const statusInfo = checkInStatus
+    ? { ...statusColors(c, checkInStatus as StatusKey), text: STATUS_LABEL[checkInStatus as StatusKey] }
+    : null;
   const isPaused = task.status === 2;
 
   return (
@@ -117,14 +129,14 @@ export const HabitCard: React.FC<HabitCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 12,
     padding: 14,
-    boxShadow: boxShadowOf({ y: 1, blur: 4, color: '#000', opacity: 0.05 }),
+    boxShadow: boxShadowOf({ y: 1, blur: 4, color: c.textPrimary, opacity: 0.05 }),
     elevation: 2,
   },
   containerPaused: {
@@ -147,15 +159,15 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 2,
   },
   textPaused: {
-    color: '#999',
+    color: c.textTertiary,
   },
   description: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     marginBottom: 4,
   },
   footer: {
@@ -178,21 +190,23 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   checkBtn: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.brand,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 8,
     marginLeft: 8,
   },
   checkBtnDone: {
-    backgroundColor: '#E8F5E9',
+    backgroundColor: c.successTint,
   },
   checkBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 13,
     fontWeight: '600',
   },
   checkBtnTextDone: {
-    color: '#4CAF50',
+    color: c.success,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

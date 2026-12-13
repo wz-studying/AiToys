@@ -3,6 +3,7 @@
  */
 
 import { POINTS_TYPE_META, type PointsType } from './api';
+import { pointsType } from '@/styles/decorTokens';
 
 /** 数字格式化（千分位） */
 export function formatPoints(n: number): string {
@@ -22,12 +23,12 @@ export function typeIcon(type: PointsType): string {
 
 /** 类型 → 背景色 */
 export function typeBg(type: PointsType): string {
-  return POINTS_TYPE_META[type]?.iconBg ?? '#F3F4F6';
+  return POINTS_TYPE_META[type]?.iconBg ?? pointsType.adjust.bg;
 }
 
 /** 类型 → 文字色 */
 export function typeTextColor(type: PointsType): string {
-  return POINTS_TYPE_META[type]?.textColor ?? '#374151';
+  return POINTS_TYPE_META[type]?.textColor ?? pointsType.adjust.text;
 }
 
 /** 时间戳 → "2026-07-22 19:30" */

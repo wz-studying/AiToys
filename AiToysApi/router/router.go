@@ -17,6 +17,7 @@ type Dependencies struct {
 	Device      *service.DeviceService
 	Session     *service.ChatSessionService
 	Message     *service.ChatMessageService
+	ChatAI      *service.ChatAIService
 	Task        *service.HabitTaskService
 	Record      *service.HabitRecordService
 	Points      *service.ChildPointsService
@@ -122,8 +123,9 @@ func (d *Dependencies) RegisterAll(api *gin.RouterGroup) {
 	message := api.Group("/messages")
 	message.Use(auth)
 	{
-		messageHandler := handler.NewChatMessageHandler(d.Message)
+		messageHandler := handler.NewChatMessageHandler(d.Message, d.ChatAI)
 		message.POST("", messageHandler.SendMessage)
+		message.POST("/ai-reply", messageHandler.AIReply)
 		message.POST("/batch", messageHandler.BatchSendMessages)
 		message.GET("/:id", messageOwner(), messageHandler.GetMessage)
 		message.PUT("/:id", messageOwner(), messageHandler.UpdateMessage)

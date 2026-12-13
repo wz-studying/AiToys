@@ -12,7 +12,8 @@ import {
   Easing,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
+import { useSemanticColors } from '@/styles/useThemedStyles';
 import { useTodayCheckin } from '../hooks/useTodayCheckin';
 import { TaskItem } from '../components/taskItem';
 import { SkeletonList } from '@/components/common/skeleton';
@@ -21,7 +22,7 @@ import {
   CheckinCelebration,
   useCheckinCelebration,
 } from '@/components/common/checkinCelebration';
-import { HABIT, EMPTY, MSG } from '@/constants/messages';
+import { HABIT, MSG } from '@/constants/messages';
 import { toast } from '@/store/useToastStore';
 import { useChildStore, usePointsStore, useAlertStore } from '@/store';
 import { useFloatingPoints } from '@/components/floatingScoreProvider';
@@ -61,23 +62,25 @@ function ChangeBadge({
   change: number;
   verdict: 'improve' | 'same' | 'decline';
 }) {
+  const habitStyles = useHabitStyles();
+  const c = useSemanticColors();
   if (change === 0) {
     return (
       <View style={[habitStyles.changeBadge, habitStyles.changeBadgeSame]}>
-        <Text style={[habitStyles.changeBadgeText, { color: '#8E8E93' }]}>持平</Text>
+        <Text style={[habitStyles.changeBadgeText, { color: c.textTertiary }]}>持平</Text>
       </View>
     );
   }
   if (verdict === 'improve') {
     return (
       <View style={[habitStyles.changeBadge, habitStyles.changeBadgeImprove]}>
-        <Text style={[habitStyles.changeBadgeText, { color: '#34C759' }]}>↑{change}%</Text>
+        <Text style={[habitStyles.changeBadgeText, { color: c.success }]}>↑{change}%</Text>
       </View>
     );
   }
   return (
     <View style={[habitStyles.changeBadge, habitStyles.changeBadgeDecline]}>
-      <Text style={[habitStyles.changeBadgeText, { color: '#FF8A65' }]}>↓{Math.abs(change)}%</Text>
+      <Text style={[habitStyles.changeBadgeText, { color: c.brand }]}>↓{Math.abs(change)}%</Text>
     </View>
   );
 }
@@ -121,20 +124,22 @@ function EncouragementLine({
   change: number;
   verdict: 'improve' | 'same' | 'decline';
 }) {
+  const habitStyles = useHabitStyles();
+  const c = useSemanticColors();
   let text: string;
   let color: string;
   if (verdict === 'improve' && change > 10) {
     text = '🎉 本周进步很大！小明越来越棒了！';
-    color = '#34C759'; // 绿
+    color = c.success;
   } else if (verdict === 'improve') {
     text = '🌟 继续保持，每天进步一点点！';
-    color = '#52C41A'; // 浅绿
+    color = c.successText;
   } else if (verdict === 'same') {
     text = '💪 稳定发挥，坚持就是胜利！';
-    color = '#8E8E93'; // 灰
+    color = c.textTertiary;
   } else {
     text = '🌱 没关系，下周我们一起加油！';
-    color = '#FF8A65'; // 温暖橙（不是红色，温和）
+    color = c.brand;
   }
   return (
     <View style={habitStyles.encourageRow}>
@@ -144,6 +149,7 @@ function EncouragementLine({
 }
 
 export function TodayTab({ childId }: TodayTabProps) {
+  const habitStyles = useHabitStyles();
   const router = useRouter();
   const { currentChild } = useChildStore();
   const { addPoints, addLocalTransaction } = usePointsStore();

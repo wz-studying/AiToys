@@ -1,5 +1,6 @@
 import pointsService from '@/api/pointsServiceApi';
 import { apiClient } from '@/api/clientApi';
+import { pointsType } from '@/styles/decorTokens';
 
 // ===== 类型 =====
 
@@ -22,26 +23,26 @@ export const POINTS_TYPE_META: Record<PointsType, PointsTypeMeta> = {
   TASK_REWARD: {
     label: '任务奖励',
     icon: '🪥',
-    iconBg: '#E8F5E9',
-    textColor: '#2E8B57',
+    iconBg: pointsType.earn.bg,
+    textColor: pointsType.earn.text,
   },
   ACHIEVEMENT_BONUS: {
     label: '勋章奖励',
     icon: '🏅',
-    iconBg: '#FFF8E1',
-    textColor: '#C2901A',
+    iconBg: pointsType.bonus.bg,
+    textColor: pointsType.bonus.text,
   },
   REDEEM: {
     label: '积分兑换',
     icon: '🎁',
-    iconBg: '#FFEBEE',
-    textColor: '#C62828',
+    iconBg: pointsType.redeem.bg,
+    textColor: pointsType.redeem.text,
   },
   ADMIN_ADJUST: {
     label: '系统调整',
     icon: '📝',
-    iconBg: '#E3F2FD',
-    textColor: '#1565C0',
+    iconBg: pointsType.adjust.bg,
+    textColor: pointsType.adjust.text,
   },
 };
 

@@ -4,22 +4,20 @@
  */
 
 import React, { useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Platform,
-  SafeAreaView,
-} from 'react-native';
+import { View, Text, StyleSheet, Platform, SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store';
 import { useDeviceStore } from '@/store/useDeviceStore';
 import { useBindingStore } from '@/store/useBindingStore';
-import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { PressableScale } from '@/components/common/pressableScale';
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 export default function BindGuide() {
+  const styles = useStyles();
+
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const devices = useDeviceStore((s) => s.devices);
@@ -120,10 +118,10 @@ export default function BindGuide() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   content: {
     flex: 1,
@@ -141,22 +139,22 @@ const styles = StyleSheet.create({
   greeting: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     textAlign: 'center',
   },
 
   // 插画
   illustrationSection: { marginBottom: spacing.xxl },
   illustrationCard: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.xxxl,
     alignItems: 'center',
     ...Platform.select({
-      web: { boxShadow: '0 8px 24px rgba(255,133,162,0.15)' },
+      web: { boxShadow: boxShadowOf({ y: 4, blur: 12, color: c.brand, opacity: 0.15 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 8, blur: 16, color: palette.primary, opacity: 0.15 }),
+        boxShadow: boxShadowOf({ y: 8, blur: 16, color: c.brand, opacity: 0.15 }),
         elevation: 6,
       },
     }),
@@ -164,7 +162,7 @@ const styles = StyleSheet.create({
   mainEmoji: { fontSize: 72, marginBottom: spacing.sm },
   mainEmojiLabel: {
     fontSize: fontSize.base,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
 
   // 引导文案
@@ -172,12 +170,12 @@ const styles = StyleSheet.create({
   guideTitle: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.sm,
   },
   guideDesc: {
     fontSize: fontSize.base,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
   },
@@ -192,7 +190,7 @@ const styles = StyleSheet.create({
   featureEmoji: { fontSize: 28, marginBottom: spacing.xxs },
   featureText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
 
   // 底部
@@ -202,20 +200,20 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   primaryBtn: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
     borderRadius: radius.button,
     paddingVertical: 15,
     alignItems: 'center',
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(255,133,162,0.35)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.brand, opacity: 0.35 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: palette.primary, opacity: 0.35 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: c.brand, opacity: 0.35 }),
         elevation: 4,
       },
     }),
   },
   primaryBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
   },
@@ -224,18 +222,20 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: palette.border.default as any,
+    borderColor: c.border as any,
   },
   skipBtnText: {
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontSize: fontSize.md,
     fontWeight: fontWeight.medium,
   },
   skipHint: {
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     fontSize: fontSize.sm,
     textAlign: 'center',
     paddingTop: spacing.sm,
     lineHeight: 20,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

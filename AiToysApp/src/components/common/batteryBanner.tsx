@@ -1,17 +1,19 @@
-﻿
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing, Platform } from 'react-native';
+﻿import React, { useEffect, useRef } from 'react';
+import { Text, StyleSheet, Animated, Easing, Platform } from 'react-native';
 import { useDeviceStore } from '@/store/useDeviceStore';
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 export function BatteryBanner() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const getPrimaryDevice = useDeviceStore((s) => s.getPrimaryDevice);
   const getBatteryLevel = useDeviceStore((s) => s.getBatteryLevel);
-  const getBatteryColor = useDeviceStore((s) => s.getBatteryColor);
 
   const primaryDevice = getPrimaryDevice();
   const battery = getBatteryLevel();
-  const batteryColor = getBatteryColor();
   const isOnline = primaryDevice?.isOnline === 1;
 
   // 低电脉冲动画
@@ -49,13 +51,12 @@ export function BatteryBanner() {
     ? `只剩 ${battery}%，该充电啦`
     : `${battery}% 电量`;
 
-  // 背景色：离线灰 / 低电橙 / 正常绿
-  // 三档差异化加强：提高不透明度 + 差异化色相饱和度，让状态一眼可辨
+  // 背景色：离线灰 / 低电橙 / 正常绿，后缀为透明度
   const bgColor = !isOnline
-    ? 'rgba(120,120,140,0.40)'   // 离线：灰度更高，质感更"沉"
+    ? c.textSecondary + '66'
     : battery < 20
-    ? 'rgba(255,140,0,0.32)'     // 低电：橙色更饱和，更"扎眼"
-    : 'rgba(52,199,89,0.20)';    // 正常：保持淡绿，不抢戏
+    ? c.warning + '52'
+    : c.success + '33';
 
   const icon = !isOnline ? '⚫' : battery < 20 ? '🔋' : '🟢';
 
@@ -81,7 +82,7 @@ export function BatteryBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   // 胶囊形容器：borderRadius = height/2，配合 overflow:hidden 让内层渐变不出界
   container: {
     flexDirection: 'row',
@@ -91,25 +92,25 @@ const styles = StyleSheet.create({
     borderRadius: 20, // height ≈ 26，圆角 = 13 即胶囊，本值冗余保兼容
     gap: 4,
     minHeight: 26,
-    // iOS 原生阴影：自然浮起感（不影响原生性能）
-    // Android 投影
-    boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.08 }),
+    boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.08 }),
     elevation: 2,
   },
   icon: {
     fontSize: 12,
   },
   text: {
-    fontSize: 12,            // 11 → 12，主信息略大更醒目
-    color: '#34C759',
-    fontWeight: '700',       // 600 → 700，百分比数字更"有力量"
-    maxWidth: 110,           // 100 → 110，配合稍大字号避免截断
-    letterSpacing: 0.2,      // 字间距微调，呼吸感更强
+    fontSize: 12,
+    color: c.success,
+    fontWeight: '700',
+    maxWidth: 110,
+    letterSpacing: 0.2,
   },
   textOffline: {
-    color: '#9B9BAD',
+    color: c.textTertiary,
   },
   textLow: {
-    color: '#FFB020',
+    color: c.warning,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

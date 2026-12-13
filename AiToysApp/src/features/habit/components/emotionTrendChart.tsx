@@ -1,36 +1,21 @@
-﻿
-import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+﻿import React, { useMemo } from 'react';
+import { View, Text } from 'react-native';
 import { EMOTION_META, type EmotionType } from './emotionMeta';
-import { palette, spacing, radius } from '@/styles/designTokens';
-import { boxShadowOf } from '@/styles/shadow';
-
-const EMOTION_SCORE: Record<EmotionType, number> = {
-  happy: 5,
-  scared: 4,
-  calm: 3,
-  sad: 2,
-  angry: 1,
-};
-
-const EMOTION_COLOR: Record<EmotionType, string> = {
-  happy: '#22C55E',
-  scared: '#94A3B8',
-  calm: '#F59E0B',
-  sad: '#F97316',
-  angry: '#EF4444',
-};
-
-const CHART_WIDTH = 320;
-const CHART_HEIGHT = 160;
-const PAD_LEFT = 28;
-const PAD_RIGHT = 16;
-const PAD_TOP = 16;
-const PAD_BOTTOM = 36;
-const PLOT_W = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
-const PLOT_H = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
-
-const DAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+import { useSemanticColors } from '@/styles/useThemedStyles';
+import { useEmotionTrendStyles } from './emotionTrendStyles';
+import { emotionChartColors } from './emotionTrendGeometry';
+import {
+  CHART_WIDTH,
+  CHART_HEIGHT,
+  PAD_LEFT,
+  PAD_RIGHT,
+  PAD_TOP,
+  PAD_BOTTOM,
+  PLOT_W,
+  PLOT_H,
+  DAY_LABELS,
+  emotionScore,
+} from './emotionTrendGeometry';
 
 export interface EmotionTrendChartProps {
   /** 全部历史记录（已按时间倒序） */
@@ -66,6 +51,8 @@ export function EmotionTrendChart({
   childName = '孩子',
   now = new Date(),
 }: EmotionTrendChartProps) {
+  const styles = useEmotionTrendStyles();
+
   const cells = useMemo<DayCell[]>(() => {
     const monday = startOfThisWeek(now);
     const result: DayCell[] = [];
@@ -87,16 +74,15 @@ export function EmotionTrendChart({
     return result;
   }, [history, now]);
 
-  // 异常预警计算
   const alert = useMemo(() => {
     const recorded = cells.filter((c) => c.emotion) as { emotion: EmotionType; dayIdx: number }[];
     if (recorded.length === 0) return null;
 
-    // 1. 连续 3 天 ≤ 2
+    // 连续 3 天低分
     let lowStreak = 0;
     let maxLowStreak = 0;
     for (const c of cells) {
-      if (c.emotion && EMOTION_SCORE[c.emotion] <= 2) {
+      if (c.emotion && emotionScore(c.emotion) <= 2) {
         lowStreak++;
         maxLowStreak = Math.max(maxLowStreak, lowStreak);
       } else {
@@ -107,21 +93,21 @@ export function EmotionTrendChart({
       return '💕 ' + childName + '最近几天情绪不太好，多陪陪他吧';
     }
 
-    // 2. 情绪突然下降（与前一天相差 ≥ 3 分）
+    // 与前一天相差 ≥ 3 分
     for (let i = 1; i < 7; i++) {
       const a = cells[i - 1].emotion;
       const b = cells[i].emotion;
       if (a && b) {
-        const diff = EMOTION_SCORE[a] - EMOTION_SCORE[b];
+        const diff = emotionScore(a) - emotionScore(b);
         if (diff >= 3) {
           return '🌱 今天情绪有点低落，发生了什么吗？';
         }
       }
     }
 
-    // 3. 本周情绪持续很好（≥ 4 天是 happy 且无 ≤ 2）
+    // 一周内 ≥ 4 天开心且无低分
     const happyCount = cells.filter((c) => c.emotion === 'happy').length;
-    const lowCount = cells.filter((c) => c.emotion && EMOTION_SCORE[c.emotion] <= 2).length;
+    const lowCount = cells.filter((c) => c.emotion && emotionScore(c.emotion) <= 2).length;
     if (happyCount >= 4 && lowCount === 0) {
       return '🌈 本周情绪超棒！' + childName + '一定过得很开心！';
     }
@@ -136,25 +122,22 @@ export function EmotionTrendChart({
         <Text style={styles.headerHint}>每天点一下，孩子情绪更清晰</Text>
       </View>
 
-      {/* 图表 */}
       <View style={styles.chartWrap}>
-        <SvgChart cells={cells} />
+        <EmotionLineChart cells={cells} />
       </View>
 
-      {/* 预警/鼓励 */}
       {alert ? (
         <View style={styles.alertBox}>
           <Text style={styles.alertText}>{alert}</Text>
         </View>
       ) : null}
 
-      {/* 7 天 emoji 行（移动端友好展示） */}
       <View style={styles.daysRow}>
-        {cells.map((c, idx) => (
-          <View key={c.isoDay} style={styles.dayCell}>
+        {cells.map((cell, idx) => (
+          <View key={cell.isoDay} style={styles.dayCell}>
             <Text style={styles.dayLabel}>{DAY_LABELS[idx]}</Text>
             <Text style={styles.dayEmoji}>
-              {c.emotion ? EMOTION_META[c.emotion].emoji : '·'}
+              {cell.emotion ? EMOTION_META[cell.emotion].emoji : '·'}
             </Text>
           </View>
         ))}
@@ -163,41 +146,36 @@ export function EmotionTrendChart({
   );
 }
 
-// ============ 折线图（纯 RN View）============
-function SvgChart({ cells }: { cells: DayCell[] }) {
-  const scoreOf = (e: EmotionType | null) => (e ? EMOTION_SCORE[e] : null);
-  const colorOf = (e: EmotionType) => EMOTION_COLOR[e];
+// 纯 View 折线图，坐标按 7 天等距排布
+function EmotionLineChart({ cells }: { cells: DayCell[] }) {
+  const styles = useEmotionTrendStyles();
+  const c = useSemanticColors();
+  const colors = emotionChartColors(c);
 
-  // 点的坐标
-  const points = cells.map((c, i) => ({
+  const points = cells.map((cell, i) => ({
     x: PAD_LEFT + (PLOT_W * i) / 6,
-    y: PAD_TOP + PLOT_H - ((scoreOf(c.emotion) ?? 3) - 1) * (PLOT_H / 4),
-    emotion: c.emotion,
-    recorded: c.emotion !== null,
+    y: PAD_TOP + PLOT_H - ((cell.emotion ? emotionScore(cell.emotion) : 3) - 1) * (PLOT_H / 4),
+    emotion: cell.emotion,
+    recorded: cell.emotion !== null,
   }));
 
-  // 折线（仅连接相邻两天都记录了）
+  // 仅连接相邻两天都有记录的点
   const segments: string[] = [];
   for (let i = 0; i < points.length - 1; i++) {
     if (points[i].recorded && points[i + 1].recorded) {
-      segments.push(`M ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)} L ${points[i + 1].x.toFixed(1)} ${points[i + 1].y.toFixed(1)}`);
+      segments.push(
+        `M ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)} L ${points[i + 1].x.toFixed(1)} ${points[i + 1].y.toFixed(1)}`,
+      );
     }
   }
 
-  // 网格线（5 / 4 / 3 / 2 / 1 五条横线）
-  const gridLines = [5, 4, 3, 2, 1].map((score) => {
-    const y = PAD_TOP + PLOT_H - ((score - 1) * PLOT_H) / 4;
-    return { score, y };
-  });
+  const gridLines = [5, 4, 3, 2, 1].map((score) => ({
+    score,
+    y: PAD_TOP + PLOT_H - ((score - 1) * PLOT_H) / 4,
+  }));
 
   return (
-    <View
-      style={[
-        styles.svg,
-        { width: CHART_WIDTH, height: CHART_HEIGHT },
-      ]}
-    >
-      {/* 网格 */}
+    <View style={[styles.svg, { width: CHART_WIDTH, height: CHART_HEIGHT }]}>
       {gridLines.map((g) => (
         <View
           key={`g${g.score}`}
@@ -207,27 +185,21 @@ function SvgChart({ cells }: { cells: DayCell[] }) {
               top: g.y,
               left: PAD_LEFT,
               width: PLOT_W,
-              backgroundColor: g.score === 3 ? '#E2E8F0' : '#F1F5F9',
+              backgroundColor: g.score === 3 ? colors.gridMajor : colors.grid,
             },
           ]}
         />
       ))}
-      {/* Y 轴标签 */}
       {gridLines.map((g) => (
-        <Text
-          key={`yl${g.score}`}
-          style={[styles.yLabel, { top: g.y - 6, left: 4 }]}
-        >
+        <Text key={`yl${g.score}`} style={[styles.yLabel, { top: g.y - 6, left: 4 }]}>
           {g.score}
         </Text>
       ))}
 
-      {/* 折线（用 View 转角度的简版：用多段细 View 模拟） */}
       {segments.map((seg, idx) => (
-        <LineSegment key={`seg${idx}`} d={seg} />
+        <LineSegment key={`seg${idx}`} d={seg} color={colors.line} />
       ))}
 
-      {/* 数据点 */}
       {points.map((p, idx) => (
         <View key={`pt${idx}`} style={styles.pointHost}>
           <View
@@ -236,23 +208,17 @@ function SvgChart({ cells }: { cells: DayCell[] }) {
               {
                 left: p.x - 6,
                 top: p.y - 6,
-                backgroundColor: p.recorded ? colorOf(p.emotion!) : '#E2E8F0',
-                borderColor: p.recorded ? '#FFFFFF' : '#FFFFFF',
+                backgroundColor: p.recorded ? colors.series[p.emotion!] : colors.empty,
+                borderColor: colors.pointBorder,
               },
             ]}
           />
-          <Text
-            style={[
-              styles.pointEmoji,
-              { left: p.x - 8, top: p.y - 28 },
-            ]}
-          >
+          <Text style={[styles.pointEmoji, { left: p.x - 8, top: p.y - 28 }]}>
             {p.recorded ? EMOTION_META[p.emotion!].emoji : ''}
           </Text>
         </View>
       ))}
 
-      {/* X 轴：周一到周日 */}
       <View style={[styles.xAxis, { left: PAD_LEFT, width: PLOT_W, top: PAD_TOP + PLOT_H + 4 }]}>
         {DAY_LABELS.map((d) => (
           <Text key={d} style={styles.xLabel}>
@@ -264,11 +230,8 @@ function SvgChart({ cells }: { cells: DayCell[] }) {
   );
 }
 
-/** 简化：把单段 SVG path 渲染为旋转的 View — 为避免 RN 直接用 SVG 库的依赖，原生 View 模式仅能表达近似。
- *  这里在 Web 端使用绝对定位的 <div> 模拟；原生端使用 @react-native-svg 兜底（如果存在）。
- */
-function LineSegment({ d }: { d: string }) {
-  // 解析 "M x y L x y"
+// 单段线：解析 "M x y L x y" 后用旋转 View 画
+function LineSegment({ d, color }: { d: string; color: string }) {
   const match = d.match(/M\s*([\d.]+)\s+([\d.]+)\s+L\s*([\d.]+)\s+([\d.]+)/);
   if (!match) return null;
   const [, x1, y1, x2, y2] = match.map(Number);
@@ -284,119 +247,10 @@ function LineSegment({ d }: { d: string }) {
         top: y1 - 1,
         width: length,
         height: 2,
-        backgroundColor: '#94A3B8',
+        backgroundColor: color,
         transform: [{ rotate: `${angle}deg` }],
         transformOrigin: '0% 50%',
       }}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.md,
-    ...Platform.select({
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.06)' },
-      default: {
-        boxShadow: boxShadowOf({ y: 2, blur: 6, color: '#000', opacity: 0.06 }),
-        elevation: 2,
-      },
-    }),
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: palette.text.primary,
-  },
-  headerHint: {
-    fontSize: 11,
-    color: palette.text.tertiary,
-  },
-  chartWrap: {
-    alignItems: 'center',
-    marginVertical: 4,
-  },
-  svg: {
-    position: 'relative',
-    backgroundColor: '#FAFBFC',
-    borderRadius: 8,
-  },
-  gridLine: {
-    position: 'absolute',
-    height: 1,
-  },
-  yLabel: {
-    position: 'absolute',
-    fontSize: 10,
-    color: '#94A3B8',
-    width: 16,
-    textAlign: 'center',
-  },
-  pointHost: {
-    position: 'absolute',
-  },
-  point: {
-    position: 'absolute',
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 2,
-  },
-  pointEmoji: {
-    position: 'absolute',
-    fontSize: 16,
-    width: 16,
-    textAlign: 'center',
-  },
-  xAxis: {
-    position: 'absolute',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  xLabel: {
-    fontSize: 10,
-    color: '#94A3B8',
-    width: 28,
-    textAlign: 'center',
-  },
-  alertBox: {
-    backgroundColor: '#FEF3C7',
-    borderRadius: 8,
-    padding: 8,
-    marginTop: 4,
-    marginBottom: 8,
-  },
-  alertText: {
-    fontSize: 13,
-    color: '#92400E',
-    fontWeight: '500',
-  },
-  daysRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
-    paddingHorizontal: 4,
-  },
-  dayCell: {
-    alignItems: 'center',
-    minWidth: 32,
-  },
-  dayLabel: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginBottom: 4,
-  },
-  dayEmoji: {
-    fontSize: 18,
-  },
-});

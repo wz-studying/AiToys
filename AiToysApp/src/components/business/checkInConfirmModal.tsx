@@ -4,16 +4,10 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  Animated,
-  Easing,
-  Platform,
-} from 'react-native';
+
+import { View, Text, StyleSheet, Modal, TouchableOpacity, Animated, Easing, Platform } from 'react-native';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 interface CheckInConfirmModalProps {
   visible: boolean;
@@ -30,6 +24,8 @@ export function CheckInConfirmModal({
   onConfirm,
   onCancel,
 }: CheckInConfirmModalProps) {
+  const styles = useStyles();
+
   const floatAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
@@ -149,15 +145,15 @@ export function CheckInConfirmModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
   dialog: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 20,
     padding: 24,
     width: 300,
@@ -172,13 +168,13 @@ const styles = StyleSheet.create({
   taskName: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 14,
-    color: '#999',
+    color: c.textTertiary,
     marginBottom: 20,
   },
   pointsContainer: {
@@ -190,17 +186,17 @@ const styles = StyleSheet.create({
   },
   pointsLabel: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     marginBottom: 4,
   },
   pointsValue: {
     fontSize: 36,
     fontWeight: '700',
-    color: '#FF9500',
+    color: c.warning,
   },
   pointsUnit: {
     fontSize: 14,
-    color: '#FF9500',
+    color: c.warning,
     marginTop: 2,
   },
   floatBadge: {
@@ -212,7 +208,7 @@ const styles = StyleSheet.create({
   floatText: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#FF9500',
+    color: c.warning,
   },
   actions: {
     flexDirection: 'row',
@@ -223,24 +219,26 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
     alignItems: 'center',
   },
   cancelBtnText: {
     fontSize: 15,
-    color: '#666',
+    color: c.textSecondary,
     fontWeight: '500',
   },
   confirmBtn: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#4CAF50',
+    backgroundColor: c.success,
     alignItems: 'center',
   },
   confirmBtnText: {
     fontSize: 15,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

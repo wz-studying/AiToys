@@ -4,23 +4,19 @@
  */
 
 import React, { useCallback } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  StyleSheet,
-  Platform,
-  Dimensions,
-  Pressable,
-} from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Dimensions, Pressable } from 'react-native';
 import { useDialogStore } from '@/store';
 import { boxShadowOf } from '@/styles/shadow';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 const { width: screenWidth } = Dimensions.get('window');
 const alertWidth = Math.min(screenWidth - 80, 300);
 
 export function AlertModal() {
+  const styles = useStyles();
+
   const { visible, title, message, buttons, hide } = useDialogStore();
 
   const handleButtonPress = useCallback((button: any) => {
@@ -82,16 +78,16 @@ export function AlertModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
   alertBox: {
     width: alertWidth,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 14,
     paddingTop: 20,
     paddingHorizontal: 16,
@@ -100,23 +96,23 @@ const styles = StyleSheet.create({
     elevation: 10,
     ...Platform.select({
       web: {
-        boxShadow: '0 10px 40px rgba(0,0,0,0.25)',
+        boxShadow: boxShadowOf({ y: 5, blur: 20, color: c.textPrimary, opacity: 0.25 }),
       },
       default: {
-        boxShadow: boxShadowOf({ y: 10, blur: 20, color: '#000', opacity: 0.25 }),
+        boxShadow: boxShadowOf({ y: 10, blur: 20, color: c.textPrimary, opacity: 0.25 }),
       },
     }),
   },
   title: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 8,
   },
   message: {
     fontSize: 14,
-    color: '#666',
+    color: c.textSecondary,
     textAlign: 'center',
     marginBottom: 16,
     lineHeight: 20,
@@ -125,7 +121,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E0E0E0',
+    borderTopColor: c.border,
   },
   buttonContainerSingle: {
     borderTopWidth: 0,
@@ -139,10 +135,10 @@ const styles = StyleSheet.create({
   },
   buttonBorder: {
     borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: '#E0E0E0',
+    borderLeftColor: c.border,
   },
   buttonSingle: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     borderRadius: 8,
     marginTop: 8,
   },
@@ -151,16 +147,18 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: 17,
-    color: '#007AFF',
+    color: c.info,
   },
   buttonTextOnBlue: {
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
   cancelText: {
-    color: '#666',
+    color: c.textSecondary,
   },
   destructiveText: {
-    color: '#FF3B30',
+    color: c.danger,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -113,6 +113,8 @@ export interface AlertStoreState {
 
   fetchAlerts: (childId?: number) => Promise<void>;
   markAsRead: (alertId: number) => Promise<void>;
+  /** 全部标记为已读（本地立即生效，远端逐个同步） */
+  markAllRead: () => Promise<void>;
   markAsHandled: (alertId: number) => Promise<void>;
   deleteAlert: (alertId: number) => Promise<void>;
   /**
@@ -182,8 +184,26 @@ export const useAlertStore = create<AlertStoreState>()((set, get) => ({
     }
   },
 
-  markAsHandled: async (alertId: number) => {
+  markAllRead: async () => {
+    const targets = get().alerts.filter((a) => !a.isRead);
+    if (targets.length === 0) return;
+    const now = new Date().toISOString();
     const alerts = get().alerts.map((a) =>
+      a.isRead ? a : { ...a, isRead: true, readAt: now },
+    );
+    set({ alerts, unreadCount: 0 });
+    await Promise.all(
+      targets.map(async (t) => {
+        try {
+          await alertApi.markAsRead(t.id);
+        } catch {
+          /* ignore */
+        }
+      }),
+    );
+  },
+
+  markAsHandled: async (alertId: number) => {    const alerts = get().alerts.map((a) =>
       a.id === alertId
         ? { ...a, isHandled: true, handledAt: new Date().toISOString() }
         : a,

@@ -2,7 +2,7 @@
 import React, { useCallback } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
 import type { EmotionRecord, EmotionType } from '@/api/habitApi';
 import { EMOTION_META } from './emotionMeta';
 
@@ -57,6 +57,7 @@ export const EmotionHistoryItem = React.memo(function EmotionHistoryItem({
   isToday,
   onPress,
 }: Props) {
+  const habitStyles = useHabitStyles();
   const router = useRouter();
   const meta = EMOTION_META[item.emotionType as EmotionType];
 

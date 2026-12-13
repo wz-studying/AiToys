@@ -1,6 +1,7 @@
 
 import { weeklyStatsApi, EMOTION_KEY_MAP, type EmotionKey, type DayStats } from '@/api/weeklyStatsApi';
 import { achievementApi } from '@/api/achievementApi';
+import { mood } from '@/styles/decorTokens';
 
 // ---------- 类型 ----------
 
@@ -229,13 +230,13 @@ export const monthlyReportApi = {
   },
 };
 
-/** 情绪色（按需求文档固定颜色） */
+/** 情绪色，与 EMOTION_META 同源 */
 export const EMOTION_PIE_COLORS: Record<EmotionKey, string> = {
-  1: '#4CAF50', // 开心
-  2: '#2196F3', // 平静
-  3: '#FFC107', // 难过
-  4: '#FF5722', // 生气
-  5: '#9C27B0', // 害怕
+  1: mood.happy,
+  2: mood.calm,
+  3: mood.sad,
+  4: mood.angry,
+  5: mood.scared,
 };
 
 export const EMOTION_LABEL: Record<EmotionKey, string> = {

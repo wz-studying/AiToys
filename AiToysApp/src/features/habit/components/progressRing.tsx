@@ -1,7 +1,6 @@
-﻿
-import React from 'react';
+﻿import React from 'react';
 import { View, Text } from 'react-native';
-import { palette } from '@/styles/designTokens';
+import { useSemanticColors } from '@/styles/useThemedStyles';
 
 interface Props {
   /** 0~100 */
@@ -11,7 +10,7 @@ interface Props {
   segments?: number;
   /** 文字（默认显示百分号）*/
   showLabel?: boolean;
-  /** 主色（未传则用 brand）*/
+  /** 主色，未传跟随品牌色 */
   activeColor?: string;
   trackColor?: string;
 }
@@ -21,9 +20,12 @@ export function ProgressRing({
   size = 56,
   segments = 12,
   showLabel = true,
-  activeColor = palette.brand,
-  trackColor = palette.bg.subtle,
+  activeColor,
+  trackColor,
 }: Props) {
+  const c = useSemanticColors();
+  const active = activeColor ?? c.brand;
+  const track = trackColor ?? c.cardAlt;
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const activeCount = Math.round((clamped / 100) * segments);
   const dotSize = 5;
@@ -53,16 +55,16 @@ export function ProgressRing({
               width: dotSize,
               height: dotSize,
               borderRadius: dotSize / 2,
-              backgroundColor: i < activeCount ? activeColor : trackColor,
+              backgroundColor: i < activeCount ? active : track,
             }}
           />
         );
       })}
       {showLabel && (
         <View style={{ width: innerSize, alignItems: 'center' }}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: palette.brand }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: c.brand }}>
             {clamped}
-            <Text style={{ fontSize: 10, fontWeight: '500', color: palette.text.tertiary }}>
+            <Text style={{ fontSize: 10, fontWeight: '500', color: c.textTertiary }}>
               %
             </Text>
           </Text>

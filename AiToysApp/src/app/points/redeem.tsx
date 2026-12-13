@@ -13,14 +13,18 @@ import { useChildStore } from '@/store';
 import { toast } from '@/store/useToastStore';
 import { SkeletonList } from '@/components/common/skeleton';
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
-import { commonStyles } from '../../features/points/styles';
+import { usePointsStyles } from '../../features/points/styles';
+import { useSemanticColors } from '@/styles/useThemedStyles';
 import { pointsApi, type PointsProduct, type PointsRecord, PRODUCT_CATEGORIES } from '../../features/points/api';
 import type { ProductCategory } from '../../features/points/api';
 import { usePointsOverview } from '../../features/points/hooks/usePointsOverview';
 import { ProductCard } from '../../features/points/components/productCard';
 import { RedeemConfirmModal } from '../../features/points/components/redeemConfirmModal';
 import { formatTimeShort } from '../../features/points/utils';
+
 export default function RedeemScreen() {
+  const styles = usePointsStyles();
+  const c = useSemanticColors();
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
@@ -157,19 +161,19 @@ export default function RedeemScreen() {
   );
 
   return (
-    <SafeAreaView style={commonStyles.container}>
+    <SafeAreaView style={styles.container}>
       {/* 顶部导航 */}
-      <View style={commonStyles.header}>
+      <View style={styles.header}>
         <TouchableOpacity
           onPress={() => router.back()}
-          style={commonStyles.backBtn}
+          style={styles.backBtn}
           hitSlop={{ top: 8, left: 8, right: 8, bottom: 8 }}
         >
-          <Text style={commonStyles.backIcon}>←</Text>
+          <Text style={styles.backIcon}>←</Text>
         </TouchableOpacity>
-        <Text style={commonStyles.headerTitle}>积分商城</Text>
+        <Text style={styles.headerTitle}>积分商城</Text>
         <Text
-          style={commonStyles.headerRight}
+          style={styles.headerRight}
           numberOfLines={1}
           ellipsizeMode="tail"
         >
@@ -185,16 +189,16 @@ export default function RedeemScreen() {
       >
         {/* 积分不足引导 */}
         {available < 80 && products.length > 0 && (
-          <View style={commonStyles.guideBanner}>
-            <Text style={commonStyles.guideBannerEmoji}>💪</Text>
-            <Text style={commonStyles.guideBannerText}>
+          <View style={styles.guideBanner}>
+            <Text style={styles.guideBannerEmoji}>💪</Text>
+            <Text style={styles.guideBannerText}>
               再攒 {pointsGap} 分就能兑换「贴纸包」啦！
             </Text>
             <TouchableOpacity
               onPress={() => router.push('/habit')}
               activeOpacity={0.7}
             >
-              <Text style={commonStyles.guideBannerLink}>去打卡赚积分 ›</Text>
+              <Text style={styles.guideBannerLink}>去打卡赚积分 ›</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -216,7 +220,7 @@ export default function RedeemScreen() {
                   alignItems: 'center',
                   paddingHorizontal: 12,
                   paddingVertical: 6,
-                  backgroundColor: isActive ? '#FF8A65' : '#F5F5F5',
+                  backgroundColor: isActive ? c.brand : c.cardAlt,
                   borderRadius: 16,
                   marginRight: 8,
                 }}
@@ -225,7 +229,7 @@ export default function RedeemScreen() {
                 <Text style={{ fontSize: 14, marginRight: 4 }}>{cfg.icon}</Text>
                 <Text style={{
                   fontSize: 13,
-                  color: isActive ? '#FFFFFF' : '#666666',
+                  color: isActive ? c.textInverse : c.textSecondary,
                   fontWeight: isActive ? '600' : '400',
                 }}>
                   {cfg.label}
@@ -247,7 +251,7 @@ export default function RedeemScreen() {
             description="试试切换到其他分类看看"
           />
         ) : (
-          <View style={commonStyles.productGrid}>
+          <View style={styles.productGrid}>
             {filteredProducts.map((p) => (
               <ProductCard
                 key={p.id}
@@ -260,15 +264,15 @@ export default function RedeemScreen() {
         )}
 
         {/* 兑换记录 */}
-        <View style={commonStyles.redeemHistory}>
-          <Text style={commonStyles.redeemHistoryTitle}>最近兑换记录</Text>
+        <View style={styles.redeemHistory}>
+          <Text style={styles.redeemHistoryTitle}>最近兑换记录</Text>
           {historyLoading && sortedHistory.length === 0 ? (
             <SkeletonList rows={3} rowHeight={36} />
           ) : sortedHistory.length === 0 ? (
             <Text
               style={{
                 fontSize: 13,
-                color: '#9AA3B2',
+                color: c.textTertiary,
                 paddingVertical: 8,
               }}
             >
@@ -279,20 +283,20 @@ export default function RedeemScreen() {
               <View
                 key={r.id}
                 style={[
-                  commonStyles.redeemRow,
+                  styles.redeemRow,
                   idx === sortedHistory.length - 1 &&
-                    commonStyles.redeemRowLast,
+                    styles.redeemRowLast,
                 ]}
               >
-                <View style={commonStyles.redeemRowLeft}>
-                  <Text style={commonStyles.redeemRowTitle} numberOfLines={1}>
+                <View style={styles.redeemRowLeft}>
+                  <Text style={styles.redeemRowTitle} numberOfLines={1}>
                     {r.title || '兑换'}
                   </Text>
-                  <Text style={commonStyles.redeemRowTime}>
+                  <Text style={styles.redeemRowTime}>
                     {formatTimeShort(r.createdAt)}
                   </Text>
                 </View>
-                <Text style={commonStyles.redeemRowCost}>
+                <Text style={styles.redeemRowCost}>
                   -{Math.abs(r.amount)} 分
                 </Text>
               </View>

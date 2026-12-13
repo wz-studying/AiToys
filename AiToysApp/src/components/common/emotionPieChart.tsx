@@ -2,6 +2,9 @@
 import React, { useMemo } from 'react';
 import { View, Text, Platform, StyleSheet } from 'react-native';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 export interface PieDatum {
   key: string | number;
   label: string;
@@ -20,6 +23,9 @@ export const EmotionPieChart = React.memo(function EmotionPieChart({
   size = 140,
   innerRatio = 0.55,
 }: Props) {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const total = useMemo(() => data.reduce((s, d) => s + d.value, 0), [data]);
 
   const r = size / 2;
@@ -64,7 +70,7 @@ export const EmotionPieChart = React.memo(function EmotionPieChart({
             <path key={i} d={s.path} fill={s.color} />
           ))}
           {/* 中心空心圆 */}
-          <circle cx={cx} cy={cy} r={r * innerRatio} fill="#fff" />
+          <circle cx={cx} cy={cy} r={r * innerRatio} fill={c.card} />
         </svg>
       </View>
     );
@@ -108,17 +114,17 @@ export const EmotionPieChart = React.memo(function EmotionPieChart({
   );
 });
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   empty: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyText: { color: '#9AA3B2', fontSize: 12 },
+  emptyText: { color: c.textTertiary, fontSize: 12 },
   fallback: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
     overflow: 'hidden',
   },
   barWrap: {
@@ -131,10 +137,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   centerHole: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  centerNum: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
-  centerLabel: { fontSize: 10, color: '#9AA3B2' },
+  centerNum: { fontSize: 18, fontWeight: '700', color: c.textPrimary },
+  centerLabel: { fontSize: 10, color: c.textTertiary },
 });
+
+const useStyles = createThemedStyles(makeStyles);

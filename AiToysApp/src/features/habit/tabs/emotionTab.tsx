@@ -7,7 +7,7 @@ import {
   RefreshControl,
   TouchableOpacity,
 } from 'react-native';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
 import { useEmotion } from '../hooks/useEmotion';
 import { EmotionCard, EmotionEmpty } from '../components/emotionCard';
 import { EmotionHistoryItem } from '../components/emotionHistoryItem';
@@ -25,6 +25,7 @@ export interface EmotionTabProps {
 }
 
 export function EmotionTab({ childId }: EmotionTabProps) {
+  const habitStyles = useHabitStyles();
   const { today, history, loading, refreshing, refresh, submit } = useEmotion(childId);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -99,7 +100,7 @@ export function EmotionTab({ childId }: EmotionTabProps) {
         {history.length === 0 ? (
           <ScenarioEmpty
             icon="📖"
-            iconBg="#FFB74D"
+            tone="warning"
             title={HABIT.NoEmotionHistory}
             description="记录情绪后，会在这里看到历史记录"
           />
@@ -138,6 +139,7 @@ function RecordEmotionButton({
   label: string;
   onPress: () => void;
 }) {
+  const habitStyles = useHabitStyles();
   // label 可能以 emoji 开头，拆分显示
   const emoji = label.startsWith('📝') ? '📝' : label.startsWith('✏️') ? '✏️' : null;
   const text = emoji ? label.slice(emoji.length + 1) : label;

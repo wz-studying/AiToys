@@ -10,6 +10,7 @@ export * from './habitTypes';
 export * from './pointsApi';
 export * from './alertApi';
 export * from './aiChatApi';
+export * from './aiReplyApi';
 export * from './postureApi';
 export * from './noticeApi';
 export * from './achievementApi';

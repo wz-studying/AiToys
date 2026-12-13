@@ -4,8 +4,8 @@
 
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Button } from '@/components/ui';
-import { commonStyles } from '../styles';
+import { Button } from '@/components/common';
+import { usePointsStyles } from '../styles';
 import type { PointsProduct } from '../api';
 
 interface Props {
@@ -20,16 +20,17 @@ export const ProductCard = React.memo(function ProductCard({
   available,
   onPress,
 }: Props) {
+  const styles = usePointsStyles();
   const affordable = available >= product.cost;
   return (
-    <View style={commonStyles.productCard}>
-      <View style={commonStyles.productIconCircle}>
-        <Text style={commonStyles.productIconText}>{product.icon}</Text>
+    <View style={styles.productCard}>
+      <View style={styles.productIconCircle}>
+        <Text style={styles.productIconText}>{product.icon}</Text>
       </View>
-      <Text style={commonStyles.productName} numberOfLines={1}>
+      <Text style={styles.productName} numberOfLines={1}>
         {product.name}
       </Text>
-      <Text style={commonStyles.productCost}>
+      <Text style={styles.productCost}>
         ⭐ {product.cost} 分
       </Text>
       <Button
@@ -38,7 +39,7 @@ export const ProductCard = React.memo(function ProductCard({
         size="sm"
         block
         onPress={onPress}
-        style={commonStyles.redeemBtn}
+        style={styles.redeemBtn}
       />
     </View>
   );

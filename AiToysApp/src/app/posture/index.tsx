@@ -18,7 +18,11 @@ import { usePostureStore, useDeviceStore, useChildStore } from '@/store';
 import { formatDuration, calculateGoodPostureRate } from '@/types/posture.types';
 import type { PostureReport } from '@/types';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 export default function PosturePage() {
+  const c = useSemanticColors();
+  const styles = useStyles();
   const { currentChild } = useChildStore();
   const { currentDevice } = useDeviceStore();
   const {
@@ -73,14 +77,14 @@ export default function PosturePage() {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={[styles.statValue, { color: '#4CAF50' }]}>
+            <Text style={[styles.statValue, { color: c.success }]}>
               {report.goodPostureRate}%
             </Text>
             <Text style={styles.statLabel}>良好率</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={[styles.statValue, { color: '#FF9800' }]}>
+            <Text style={[styles.statValue, { color: c.warning }]}>
               {report.alertCount}
             </Text>
             <Text style={styles.statLabel}>提醒次数</Text>
@@ -91,10 +95,10 @@ export default function PosturePage() {
         <View style={styles.distributionSection}>
           <Text style={styles.distributionTitle}>坐姿分布</Text>
           <View style={styles.distributionBars}>
-            <DistributionBar label="标准" value={report.postureDistribution.normal} color="#4CAF50" />
-            <DistributionBar label="低头" value={report.postureDistribution.low_head} color="#FF9800" />
-            <DistributionBar label="驼背" value={report.postureDistribution.hunchback} color="#F44336" />
-            <DistributionBar label="躺卧" value={report.postureDistribution.lying} color="#9E9E9E" />
+            <DistributionBar label="标准" value={report.postureDistribution.normal} color={c.success} />
+            <DistributionBar label="低头" value={report.postureDistribution.low_head} color={c.warning} />
+            <DistributionBar label="驼背" value={report.postureDistribution.hunchback} color={c.danger} />
+            <DistributionBar label="躺卧" value={report.postureDistribution.lying} color={c.textSecondary} />
           </View>
         </View>
       </View>
@@ -127,7 +131,7 @@ export default function PosturePage() {
             <Text style={styles.cardTitle}>实时状态</Text>
             <PostureTipBar
               status={realTimeStatus.status}
-              age={currentChild.age}
+              age={currentChild.age ?? 0}
               duration={realTimeStatus.duration}
               style={styles.tipBar}
             />
@@ -155,33 +159,36 @@ const DistributionBar: React.FC<{ label: string; value: number; color: string }>
   label,
   value,
   color,
-}) => (
-  <View style={styles.distributionItem}>
-    <View style={styles.distributionHeader}>
-      <Text style={styles.distributionLabel}>{label}</Text>
-      <Text style={styles.distributionValue}>{value}%</Text>
+}) => {
+  const styles = useStyles();
+  return (
+    <View style={styles.distributionItem}>
+      <View style={styles.distributionHeader}>
+        <Text style={styles.distributionLabel}>{label}</Text>
+        <Text style={styles.distributionValue}>{value}%</Text>
+      </View>
+      <View style={styles.distributionBar}>
+        <View
+          style={[
+            styles.distributionFill,
+            { width: `${value}%`, backgroundColor: color },
+          ]}
+        />
+      </View>
     </View>
-    <View style={styles.distributionBar}>
-      <View
-        style={[
-          styles.distributionFill,
-          { width: `${value}%`, backgroundColor: color },
-        ]}
-      />
-    </View>
-  </View>
-);
+  );
+};
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
   },
   scrollContent: {
     padding: 16,
   },
   realtimeCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -189,12 +196,12 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 12,
   },
   tipBar: {},
   statsCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -209,27 +216,27 @@ const styles = StyleSheet.create({
   },
   statDivider: {
     width: 1,
-    backgroundColor: '#E0E0E0',
+    backgroundColor: c.segmentBg,
   },
   statValue: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#333',
+    color: c.textPrimary,
   },
   statLabel: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     marginTop: 4,
   },
   distributionSection: {
     borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
+    borderTopColor: c.border,
     paddingTop: 12,
   },
   distributionTitle: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 12,
   },
   distributionBars: {},
@@ -243,16 +250,16 @@ const styles = StyleSheet.create({
   },
   distributionLabel: {
     fontSize: 13,
-    color: '#666',
+    color: c.textSecondary,
   },
   distributionValue: {
     fontSize: 13,
-    color: '#333',
+    color: c.textPrimary,
     fontWeight: '500',
   },
   distributionBar: {
     height: 8,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: c.cardAlt,
     borderRadius: 4,
     overflow: 'hidden',
   },
@@ -261,13 +268,15 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   adviceCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
   },
   adviceText: {
     fontSize: 15,
-    color: '#666',
+    color: c.textSecondary,
     lineHeight: 22,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

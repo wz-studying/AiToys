@@ -4,24 +4,19 @@
  */
 
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
-  Modal,
-  Linking,
-  SafeAreaView,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Modal, Linking, SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { palette, radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { PressableScale } from '@/components/common/pressableScale';
 import { boxShadowOf } from '@/styles/shadow';
+import { wechatGreen } from '@/styles/decorTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 export default function BrandWelcome() {
+  const styles = useStyles();
+
   const router = useRouter();
   const [agreed, setAgreed] = useState(false);
 
@@ -125,10 +120,10 @@ export default function BrandWelcome() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   scrollContent: {
     flexGrow: 1,
@@ -148,14 +143,14 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
     ...Platform.select({
-      web: { boxShadow: '0 8px 24px rgba(255,133,162,0.25)' },
+      web: { boxShadow: boxShadowOf({ y: 4, blur: 12, color: c.brand, opacity: 0.25 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 6, blur: 16, color: palette.primary, opacity: 0.25 }),
+        boxShadow: boxShadowOf({ y: 6, blur: 16, color: c.brand, opacity: 0.25 }),
         elevation: 8,
       },
     }),
@@ -164,13 +159,13 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 32,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     letterSpacing: 2,
     marginBottom: spacing.xs,
   },
   slogan: {
     fontSize: fontSize.base,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     letterSpacing: 0.5,
   },
 
@@ -182,16 +177,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxl,
   },
   illustrationCard: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
     width: 96,
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(15,23,42,0.08)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.textPrimary, opacity: 0.08 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#0F172A', opacity: 0.08 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: c.textPrimary, opacity: 0.08 }),
         elevation: 3,
       },
     }),
@@ -199,7 +194,7 @@ const styles = StyleSheet.create({
   illustrationEmoji: { fontSize: 28, marginBottom: spacing.xxs },
   illustrationText: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
   },
 
@@ -210,14 +205,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   primaryBtn: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
     borderRadius: radius.button,
     paddingVertical: 15,
     alignItems: 'center',
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(255,133,162,0.35)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.brand, opacity: 0.35 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: palette.primary, opacity: 0.35 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: c.brand, opacity: 0.35 }),
         elevation: 4,
       },
     }),
@@ -226,25 +221,25 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   primaryBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
   },
   wechatBtn: {
-    backgroundColor: '#07C160',
+    backgroundColor: wechatGreen,
     borderRadius: radius.button,
     paddingVertical: 15,
     alignItems: 'center',
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(7,193,96,0.3)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.success, opacity: 0.3 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#07C160', opacity: 0.3 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: wechatGreen, opacity: 0.3 }),
         elevation: 4,
       },
     }),
   },
   wechatBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
   },
@@ -253,7 +248,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryBtnText: {
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontSize: fontSize.base,
   },
 
@@ -271,28 +266,30 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 4,
     borderWidth: 1.5,
-    borderColor: palette.border.strong,
+    borderColor: c.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
   },
   checkboxChecked: {
-    backgroundColor: palette.primary,
-    borderColor: palette.primary,
+    backgroundColor: c.brand,
+    borderColor: c.brand,
   },
   checkmark: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 12,
     fontWeight: fontWeight.bold,
   },
   agreementText: {
     fontSize: fontSize.sm,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     lineHeight: 20,
     flex: 1,
   },
   link: {
-    color: palette.primary,
+    color: c.brand,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

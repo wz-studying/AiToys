@@ -1,6 +1,7 @@
 ﻿
 import React, { useCallback, useState } from 'react';
 import { boxShadowOf } from '@/styles/shadow';
+import { shadowInk } from '@/styles/decorTokens';
 import {
   View,
   StyleSheet,
@@ -171,7 +172,7 @@ function DraggableRow<T>({
           { translateY: startY.value + dragOffset.value },
           { scale: 1.03 },
         ] as ViewStyle['transform'],
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#000', opacity: 0.15 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: shadowInk, opacity: 0.15 }),
         elevation: 8,
       };
     }

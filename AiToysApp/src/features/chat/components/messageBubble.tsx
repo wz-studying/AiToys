@@ -1,7 +1,7 @@
 ﻿
 import React, { useCallback } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { bubbleStyles } from '../styles';
+import { useBubbleStyles } from '../styles';
 import { formatClock } from '../utils';
 import type { ExtendedMessage } from '@/api/aiChatApi';
 import { AudioPlayer } from './audioPlayer';
@@ -23,6 +23,7 @@ export const MessageBubble = React.memo(function MessageBubble({
   aiAvatar,
   sessionId,
 }: Props) {
+  const bubbleStyles = useBubbleStyles();
   const isUser = message.role === 'user';
   const childId = useChildStore((s) => s.currentChild?.id ?? null);
   // 直接订阅 byChild，避免 selector 内创建新 Set 触发无限循环

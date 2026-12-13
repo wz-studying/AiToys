@@ -11,11 +11,45 @@ import (
 // ChatSessionService 对话会话业务逻辑
 type ChatSessionService struct {
 	sessionRepo *repository.ChatSessionRepository
+	deviceRepo  *repository.DeviceRepository
 }
 
 // NewChatSessionService 创建会话Service实例
-func NewChatSessionService(sessionRepo *repository.ChatSessionRepository) *ChatSessionService {
-	return &ChatSessionService{sessionRepo: sessionRepo}
+func NewChatSessionService(sessionRepo *repository.ChatSessionRepository, deviceRepo *repository.DeviceRepository) *ChatSessionService {
+	return &ChatSessionService{sessionRepo: sessionRepo, deviceRepo: deviceRepo}
+}
+
+// EnsureActiveSession 取儿童最近一个未结束会话，没有则用该儿童最新设备建一个。
+// 会话必须挂在设备上（device_id 非空且有外键），没有设备时直接报错让用户先绑定。
+func (s *ChatSessionService) EnsureActiveSession(ctx context.Context, childID, operatorID int64) (*entity.ChatSessionDOEntity, error) {
+	if childID <= 0 {
+		return nil, ValidationErrorf("儿童ID不能为空")
+	}
+
+	recent, err := s.sessionRepo.GetByChildID(ctx, childID, 1)
+	if err == nil && len(recent) > 0 && recent[0].EndedAt == nil {
+		return recent[0], nil
+	}
+
+	devices, err := s.deviceRepo.GetByChildID(ctx, childID)
+	if err != nil {
+		return nil, err
+	}
+	if len(devices) == 0 {
+		return nil, ValidationErrorf("该儿童尚未绑定设备，无法开启对话")
+	}
+
+	session := &entity.ChatSessionDOEntity{
+		ChildID:  childID,
+		DeviceID: devices[0].ID,
+	}
+	if operatorID > 0 {
+		session.CreatedBy = &operatorID
+	}
+	if err := s.sessionRepo.Create(ctx, session); err != nil {
+		return nil, err
+	}
+	return session, nil
 }
 
 // CreateSession 创建会话

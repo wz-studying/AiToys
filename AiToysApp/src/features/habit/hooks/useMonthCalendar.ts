@@ -1,9 +1,10 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import { habitApi, type MonthCalendar } from '@/api/habitApi';
 
 export interface UseMonthCalendarResult {
   data: MonthCalendar | null;
+  year: number;
+  month: number;
   loading: boolean;
   refreshing: boolean;
   error: boolean;
@@ -12,16 +13,9 @@ export interface UseMonthCalendarResult {
   refresh: () => Promise<void>;
 }
 
-function nowYear(): number {
-  return new Date().getFullYear();
-}
-function nowMonth(): number {
-  return new Date().getMonth() + 1;
-}
-
 export function useMonthCalendar(childId?: number | null): UseMonthCalendarResult {
-  const [year, setYear] = useState(nowYear());
-  const [month, setMonth] = useState(nowMonth());
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [month, setMonth] = useState(() => new Date().getMonth() + 1);
 
   const [data, setData] = useState<MonthCalendar | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,9 +40,9 @@ export function useMonthCalendar(childId?: number | null): UseMonthCalendarResul
     [childId],
   );
 
-  // 加载当月
   useEffect(() => {
-    void load(year, month);
+    setLoading(true);
+    void load(year, month).finally(() => setLoading(false));
   }, [year, month, load]);
 
   const goPrevMonth = useCallback(() => {
@@ -77,5 +71,5 @@ export function useMonthCalendar(childId?: number | null): UseMonthCalendarResul
     setRefreshing(false);
   }, [load, year, month]);
 
-  return { data, loading, refreshing, error, goPrevMonth, goNextMonth, refresh };
+  return { data, year, month, loading, refreshing, error, goPrevMonth, goNextMonth, refresh };
 }

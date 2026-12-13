@@ -3,26 +3,19 @@
  */
 
 import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
-import {
-  EMOTION_LIST,
-  EMOTION_META,
-  emotionStore,
-  type EmotionTag,
-} from '@/api/emotionApi';
+import { EMOTION_LIST, EMOTION_META, emotionStore, type EmotionTag } from '@/api/emotionApi';
 import { toast } from '@/store/useToastStore';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 export default function EmotionRecordPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
 
@@ -110,7 +103,7 @@ export default function EmotionRecordPage() {
           <TextInput
             style={styles.noteInput}
             placeholder="描述一下此刻的心情..."
-            placeholderTextColor="#9AA3B2"
+            placeholderTextColor={c.textTertiary}
             multiline
             numberOfLines={4}
             value={note}
@@ -126,7 +119,7 @@ export default function EmotionRecordPage() {
           disabled={saving || !selectedEmotion}
         >
           {saving ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={c.textInverse} />
           ) : (
             <Text style={styles.saveBtnText}>保存记录</Text>
           )}
@@ -136,8 +129,8 @@ export default function EmotionRecordPage() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F4F7' },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.cardAlt },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -145,9 +138,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.divider,
   },
   backBtn: {
     width: 36,
@@ -155,8 +148,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backBtnText: { fontSize: 28, color: '#0F172A', fontWeight: '300', marginTop: -2 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: '#0F172A' },
+  backBtnText: { fontSize: 28, color: c.textPrimary, fontWeight: '300', marginTop: -2 },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: c.textPrimary },
   headerHistoryBtn: {
     minWidth: 36,
     height: 32,
@@ -165,11 +158,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 8,
   },
-  headerHistoryText: { fontSize: 15, color: '#007AFF', fontWeight: '500' },
+  headerHistoryText: { fontSize: 15, color: c.info, fontWeight: '500' },
   scroll: { padding: 16, paddingBottom: 40 },
   titleSection: { marginBottom: 24, alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '700', color: '#0F172A', marginBottom: 8 },
-  subtitle: { fontSize: 14, color: '#6B7280' },
+  title: { fontSize: 22, fontWeight: '700', color: c.textPrimary, marginBottom: 8 },
+  subtitle: { fontSize: 14, color: c.textSecondary },
   emotionGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -179,7 +172,7 @@ const styles = StyleSheet.create({
   emotionCard: {
     width: '30%',
     margin: '1.5%',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 12,
     alignItems: 'center',
@@ -190,10 +183,10 @@ const styles = StyleSheet.create({
   emotionLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 2,
   },
-  emotionDesc: { fontSize: 11, color: '#9AA3B2' },
+  emotionDesc: { fontSize: 11, color: c.textTertiary },
   checkBadge: {
     position: 'absolute',
     top: 6,
@@ -204,9 +197,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  checkText: { color: c.textInverse, fontSize: 12, fontWeight: '700' },
   noteSection: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 24,
@@ -214,30 +207,32 @@ const styles = StyleSheet.create({
   noteLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 12,
   },
   noteInput: {
-    backgroundColor: '#F8F9FA',
+    backgroundColor: c.cardAlt,
     borderRadius: 12,
     padding: 12,
     fontSize: 15,
-    color: '#0F172A',
+    color: c.textPrimary,
     minHeight: 100,
     textAlignVertical: 'top',
   },
   noteCount: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'right',
     marginTop: 8,
   },
   saveBtn: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
   },
-  saveBtnDisabled: { backgroundColor: '#D1D5DB' },
-  saveBtnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  saveBtnDisabled: { backgroundColor: c.borderStrong },
+  saveBtnText: { color: c.textInverse, fontSize: 16, fontWeight: '600' },
 });
+
+const useStyles = createThemedStyles(makeStyles);

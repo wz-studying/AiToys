@@ -6,6 +6,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { useSemanticColors } from '@/styles/useThemedStyles';
 type BadgeType = 'success' | 'warning' | 'danger' | 'info' | 'default';
 
 interface StatusBadgeProps {
@@ -15,16 +17,19 @@ interface StatusBadgeProps {
   style?: ViewStyle;
 }
 
-const badgeStyles: Record<BadgeType, { bg: string; text: string }> = {
-  success: { bg: '#F6FFED', text: '#52C41A' },
-  warning: { bg: '#FFFBE6', text: '#FAAD14' },
-  danger: { bg: '#FFF1F0', text: '#FF4D4F' },
-  info: { bg: '#E6F7FF', text: '#4A90D9' },
-  default: { bg: '#F5F5F5', text: '#999999' },
-};
+function badgeColors(c: SemanticColors): Record<BadgeType, { bg: string; text: string }> {
+  return {
+    success: { bg: c.successTint, text: c.success },
+    warning: { bg: c.warningTint, text: c.warning },
+    danger: { bg: c.dangerTint, text: c.danger },
+    info: { bg: c.infoTint, text: c.info },
+    default: { bg: c.cardAlt, text: c.textTertiary },
+  };
+}
 
 export function StatusBadge({ type, text, icon, style }: StatusBadgeProps) {
-  const colors = badgeStyles[type];
+  const c = useSemanticColors();
+  const colors = badgeColors(c)[type];
 
   return (
     <View style={[styles.badge, { backgroundColor: colors.bg }, style]}>

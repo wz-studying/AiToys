@@ -1,19 +1,21 @@
-﻿
-import React, { useEffect, useRef } from 'react';
+﻿import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Animated,
   Easing,
-  TouchableOpacity,
   Platform,
 } from 'react-native';
 import { useSyncStore } from '@/store/useSyncStore';
-import { palette, spacing, fontSize, fontWeight, radius } from '@/styles/designTokens';
+import { spacing, fontSize, fontWeight, radius } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 import { PressableScale } from './pressableScale';
 
 export function SyncBanner() {
+  const styles = useStyles();
+  const c = useSemanticColors();
   const status = useSyncStore((s) => s.status);
   const isRefreshing = useSyncStore((s) => s.isRefreshing);
   const error = useSyncStore((s) => s.error);
@@ -49,7 +51,7 @@ export function SyncBanner() {
       return () => loop.stop();
     }
     rotateAnim.setValue(0);
-  }, [status === 'syncing', isRefreshing]);
+  }, [status, isRefreshing, rotateAnim]);
 
   if (!visible) return null;
 
@@ -62,31 +64,29 @@ export function SyncBanner() {
     switch (status) {
       case 'syncing':
         return {
-          bg: palette.brand,
-          icon: <Animated.Text style={[styles.icon, { transform: [{ rotate: rotation }] }]}>⟳</Animated.Text>,
+          bg: c.brand,
+          icon: (
+            <Animated.Text style={[styles.icon, { transform: [{ rotate: rotation }] }]}>⟳</Animated.Text>
+          ),
           text: '正在同步…',
-          textColor: '#FFFFFF',
         };
       case 'failed':
         return {
-          bg: palette.danger,
+          bg: c.danger,
           icon: <Text style={styles.icon}>⚠</Text>,
           text: error || '同步失败',
-          textColor: '#FFFFFF',
         };
       case 'offline':
         return {
-          bg: palette.text.tertiary,
+          bg: c.textTertiary,
           icon: <Text style={styles.icon}>📡</Text>,
           text: '离线状态，显示缓存数据',
-          textColor: '#FFFFFF',
         };
       default:
         return {
-          bg: palette.success,
+          bg: c.success,
           icon: <Text style={styles.icon}>✓</Text>,
           text: '同步完成',
-          textColor: '#FFFFFF',
         };
     }
   })();
@@ -94,7 +94,6 @@ export function SyncBanner() {
   return (
     <Animated.View
       style={[
-        { pointerEvents: visible ? 'auto' : 'none' },
         styles.container,
         {
           backgroundColor: config.bg,
@@ -104,7 +103,7 @@ export function SyncBanner() {
     >
       <View style={styles.content}>
         {config.icon}
-        <Text style={[styles.text, { color: config.textColor }]}>{config.text}</Text>
+        <Text style={styles.text}>{config.text}</Text>
         {status === 'failed' ? (
           <PressableScale
             scaleTo={0.92}
@@ -120,45 +119,49 @@ export function SyncBanner() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 9997,
-    elevation: 9997,
-    paddingTop: 36, // 顶部状态栏位置
-    paddingHorizontal: spacing.sm,
-    paddingBottom: spacing.xs,
-  },
-  content: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-    gap: spacing.xs,
-  },
-  icon: {
-    fontSize: 14,
-    color: '#FFFFFF',
-    fontWeight: fontWeight.bold,
-  },
-  text: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-  },
-  retryBtn: {
-    marginLeft: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-  },
-  retryText: {
-    color: '#FFFFFF',
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.semibold,
-  },
-});
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
+    container: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      zIndex: 9997,
+      elevation: 9997,
+      paddingTop: 36,
+      paddingHorizontal: spacing.sm,
+      paddingBottom: spacing.xs,
+    },
+    content: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.md,
+      gap: spacing.xs,
+    },
+    icon: {
+      fontSize: 14,
+      color: c.textInverse,
+      fontWeight: fontWeight.bold,
+    },
+    text: {
+      fontSize: fontSize.sm,
+      fontWeight: fontWeight.medium,
+      color: c.textInverse,
+    },
+    retryBtn: {
+      marginLeft: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 4,
+      borderRadius: radius.pill,
+      backgroundColor: c.brandGlassStrong,
+    },
+    retryText: {
+      color: c.textInverse,
+      fontSize: fontSize.xs,
+      fontWeight: fontWeight.semibold,
+    },
+  });
+
+const useStyles = createThemedStyles(makeStyles);

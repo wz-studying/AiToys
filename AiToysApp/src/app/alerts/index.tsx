@@ -1,25 +1,16 @@
 ﻿
 import React, { useState, useCallback, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useChildStore, useAlertStore } from '@/store';
 import type { AlertListItem, AlertLevel } from '@/api/alertApi';
-import {
-  getAlertTypeLabel,
-  getAlertTypeIcon,
-  getAlertLevelColor,
-} from '@/api/alertApi';
+import { getAlertTypeLabel, getAlertTypeIcon, getAlertLevelColor } from '@/api/alertApi';
 import { SkeletonCard } from '@/components/common/skeleton';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 const FILTER_TABS = [
   { key: 'all', label: '全部' },
   { key: 'unread', label: '未读' },
@@ -62,6 +53,8 @@ interface AlertItemProps {
 }
 
 function AlertItem({ item, onPress, onComplete }: AlertItemProps) {
+  const styles = useStyles();
+
   const levelColor = getAlertLevelColor(item.alertLevel as AlertLevel);
   const canComplete = HABIT_RELATED_TYPES.has(item.alertType) && !item.isHandled;
 
@@ -107,6 +100,8 @@ function AlertItem({ item, onPress, onComplete }: AlertItemProps) {
 }
 
 export default function AlertsPage() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
   const alerts = useAlertStore((s) => s.alerts);
@@ -225,10 +220,10 @@ export default function AlertsPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F4F7',
+    backgroundColor: c.cardAlt,
   },
   header: {
     flexDirection: 'row',
@@ -237,9 +232,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.divider,
   },
   backBtn: {
     width: 36,
@@ -249,42 +244,42 @@ const styles = StyleSheet.create({
   },
   backBtnText: {
     fontSize: 28,
-    color: '#0F172A',
+    color: c.textPrimary,
     fontWeight: '300',
     marginTop: -2,
   },
   headerTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   headerRight: {
     width: 36,
   },
   filterBar: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.divider,
   },
   filterTab: {
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 16,
     marginRight: 8,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: c.divider,
   },
   filterTabActive: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
   },
   filterTabText: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
   filterTabTextActive: {
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
   listContent: {
@@ -293,7 +288,7 @@ const styles = StyleSheet.create({
   },
   alertItem: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 12,
     padding: 12,
     marginBottom: 12,
@@ -310,7 +305,7 @@ const styles = StyleSheet.create({
   },
   levelTagText: {
     fontSize: 10,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
   alertIcon: {
@@ -328,7 +323,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   alertTitleUnread: {
     fontWeight: '600',
@@ -337,12 +332,12 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     marginLeft: 8,
   },
   alertText: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.textSecondary,
     lineHeight: 18,
     marginBottom: 8,
   },
@@ -353,12 +348,12 @@ const styles = StyleSheet.create({
   },
   alertTime: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
   },
   alertType: {
     fontSize: 12,
-    color: '#9AA3B2',
-    backgroundColor: '#F3F4F6',
+    color: c.textTertiary,
+    backgroundColor: c.divider,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
@@ -368,19 +363,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FF9500',
+    backgroundColor: c.warning,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
     marginTop: 10,
   },
   completeBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 13,
     fontWeight: '600',
   },
   completeBtnArrow: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 16,
     fontWeight: '300',
     marginLeft: 4,
@@ -391,10 +386,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
-    backgroundColor: '#E8F5E9',
+    backgroundColor: c.tints.green,
   },
   handledBadgeText: {
-    color: '#2E7D32',
+    color: c.successText,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -409,15 +404,17 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 8,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
   loadingContainer: {
     flex: 1,
     padding: 16,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

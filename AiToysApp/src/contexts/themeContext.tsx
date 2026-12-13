@@ -23,7 +23,7 @@ import {
 } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
-
+import { getSemanticColors, type SemanticColors } from '@/styles/semanticTokens';
 
 export type ThemeMode = 'light' | 'dark' | 'system' | 'auto-time';
 
@@ -108,7 +108,6 @@ export interface ThemeContextValue {
   refreshTheme: () => void;
 }
 
-
 const isWeb = Platform.OS === 'web';
 
 /**
@@ -147,7 +146,6 @@ const storage = {
   },
 };
 
-
 const STORAGE_KEYS = {
   THEME_MODE: 'app_theme_mode',
   AUTO_TIME_START: 'app_auto_time_start_hour',
@@ -164,51 +162,37 @@ const DEFAULT_CONFIG: ThemeConfig = {
 /** 浅色模式时间间隔检测频率（毫秒） */
 const AUTO_TIME_CHECK_INTERVAL = 60 * 1000; // 60秒
 
+// 主题颜色由语义 token 派生，避免两处维护同一批色值
+function toThemeColors(colors: SemanticColors, realTheme: RealTheme): ThemeColors {
+  return {
+    background: colors.page,
+    page: colors.page,
+    surface: colors.card,
+    primary: colors.brand,
+    primaryLight: colors.brandTint,
+    primaryDark: colors.brand,
+    text: colors.textPrimary,
+    textSecondary: colors.textSecondary,
+    textTertiary: colors.textTertiary,
+    border: colors.border,
+    error: colors.danger,
+    success: colors.success,
+    warning: colors.warning,
+    info: colors.brand,
+    statusBarStyle: realTheme === 'dark' ? 'light-content' : 'dark-content',
+  };
+}
 
 export const themes: Record<RealTheme, ThemeColors> = {
-  light: {
-    background: '#ffffff',
-    page: '#FAF8F5',
-    surface: '#f5f5f5',
-    primary: '#2563eb',
-    primaryLight: '#dbeafe',
-    primaryDark: '#1d4ed8',
-    text: '#1a1a1a',
-    textSecondary: '#666666',
-    textTertiary: '#999999',
-    border: '#e5e5e5',
-    error: '#dc2626',
-    success: '#16a34a',
-    warning: '#f59e0b',
-    info: '#0ea5e9',
-    statusBarStyle: 'dark-content',
-  },
-  dark: {
-    background: '#121212',
-    page: '#0F0F0F',
-    surface: '#1e1e1e',
-    primary: '#3b82f6',
-    primaryLight: '#1e3a5f',
-    primaryDark: '#60a5fa',
-    text: '#f1f1f1',
-    textSecondary: '#a1a1a1',
-    textTertiary: '#666666',
-    border: '#333333',
-    error: '#f87171',
-    success: '#4ade80',
-    warning: '#fbbf24',
-    info: '#38bdf8',
-    statusBarStyle: 'light-content',
-  },
+  light: toThemeColors(getSemanticColors(false), 'light'),
+  dark: toThemeColors(getSemanticColors(true), 'dark'),
 };
-
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-
 function calculateRealTheme(
   mode: ThemeMode,
-  systemColorScheme: ColorSchemeName,
+  systemColorScheme: ColorSchemeName | null | undefined,
   currentHour: number,
   startHour: number,
   endHour: number
@@ -262,7 +246,6 @@ function safeParseHour(value: unknown, defaultValue: number): number {
   return isValidHour(parsed) ? parsed : defaultValue;
 }
 
-
 interface ThemeProviderProps {
   children: ReactNode;
   /** 启动画面是否手动控制，默认为 true */
@@ -278,7 +261,7 @@ export function ThemeProvider({
   const [isLoading, setIsLoading] = useState(true);
   const [isReady, setIsReady] = useState(false);
   const [systemColorScheme, setSystemColorScheme] = useState<ColorSchemeName>(
-    Appearance.getColorScheme()
+    Appearance.getColorScheme() ?? 'light'
   );
   const [realTheme, setRealTheme] = useState<RealTheme>('light');
 
@@ -300,7 +283,6 @@ export function ThemeProvider({
   // ---- 计算当前小时 ----
   const currentHour = useMemo(() => getCurrentHour(), [realTheme]);
 
-
   const computeRealTheme = useCallback(() => {
     const { mode, darkStartHour, lightStartHour } = configSnapshotRef.current;
     const hour = getCurrentHour();
@@ -312,7 +294,6 @@ export function ThemeProvider({
       lightStartHour
     );
   }, [systemColorScheme]);
-
 
   const loadConfig = useCallback(async (): Promise<ThemeConfig> => {
     try {
@@ -363,7 +344,6 @@ export function ThemeProvider({
     },
     []
   );
-
 
   useEffect(() => {
     let isMounted = true;
@@ -416,7 +396,6 @@ export function ThemeProvider({
     };
   }, [loadConfig, manageSplashScreen]);
 
-
   useEffect(() => {
     // 避免重复安装监听
     if (hasAppearanceListenerRef.current) return;
@@ -433,7 +412,6 @@ export function ThemeProvider({
     };
   }, []);
 
-
   useEffect(() => {
     // 仅在初始化完成后处理
     if (!isReady) return;
@@ -441,7 +419,6 @@ export function ThemeProvider({
     const newTheme = computeRealTheme();
     setRealTheme((prev) => (prev !== newTheme ? newTheme : prev));
   }, [config.mode, config.darkStartHour, config.lightStartHour, systemColorScheme, isReady, computeRealTheme]);
-
 
   useEffect(() => {
     // 仅在初始化完成且为 auto-time 模式时启用
@@ -520,7 +497,6 @@ export function ThemeProvider({
     };
   }, [isReady, config.mode]);
 
-
   const contextValue = useMemo<ThemeContextValue>(() => {
     const theme: Theme = {
       colors: themes[realTheme],
@@ -573,7 +549,6 @@ export function ThemeProvider({
     computeRealTheme,
   ]);
 
-
   if (isLoading) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: themes.light.background }]}>
@@ -598,7 +573,6 @@ export function ThemeProvider({
   );
 }
 
-
 export function useTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
 
@@ -608,7 +582,6 @@ export function useTheme(): ThemeContextValue {
 
   return context;
 }
-
 
 export function getThemeColor<K extends keyof ThemeColors>(
   theme: Theme,
@@ -627,7 +600,6 @@ export function getThemeTransition(targetTheme: RealTheme): Record<string, strin
   };
 }
 
-
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
@@ -635,6 +607,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
-
 
 export default ThemeContext;

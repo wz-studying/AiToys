@@ -1,7 +1,7 @@
 ﻿
 import React, { useMemo } from 'react';
 import { View, Text } from 'react-native';
-import { commonStyles } from '../styles';
+import { usePointsStyles } from '../styles';
 import type { PointsTrendPoint } from '../api';
 
 interface Props {
@@ -14,6 +14,7 @@ export const TrendChart = React.memo(function TrendChart({
   data,
   height = 140,
 }: Props) {
+  const styles = usePointsStyles();
   const maxPoints = useMemo(
     () => Math.max(10, ...data.map((d) => d.points)),
     [data],
@@ -23,12 +24,12 @@ export const TrendChart = React.memo(function TrendChart({
     return (
       <View
         style={[
-          commonStyles.chartWrap,
-          commonStyles.emptyChartWrap,
+          styles.chartWrap,
+          styles.emptyChartWrap,
         ]}
       >
-        <Text style={commonStyles.emptyChartEmoji}>📈</Text>
-        <Text style={commonStyles.emptyChartTitle}>
+        <Text style={styles.emptyChartEmoji}>📈</Text>
+        <Text style={styles.emptyChartTitle}>
           开始打卡后，趋势图会在这里显示
         </Text>
       </View>
@@ -36,31 +37,31 @@ export const TrendChart = React.memo(function TrendChart({
   }
 
   return (
-    <View style={[commonStyles.chartWrap, { height }]}>
+    <View style={[styles.chartWrap, { height }]}>
       {data.map((d) => {
         const ratio = maxPoints > 0 ? d.points / maxPoints : 0;
         // 实际柱条高度占总高的 70%（留出顶部 value 文字 + 底部 label 文字）
         const barH = Math.max(4, ratio * 0.7 * (height - 36));
         const isEmpty = d.points === 0;
         return (
-          <View key={d.date} style={commonStyles.chartCol}>
-            <Text style={commonStyles.chartValue}>
+          <View key={d.date} style={styles.chartCol}>
+            <Text style={styles.chartValue}>
               {isEmpty ? '' : d.points}
             </Text>
-            <View style={commonStyles.chartBarTrack}>
+            <View style={styles.chartBarTrack}>
               <View
                 style={[
-                  commonStyles.chartBar,
-                  isEmpty && commonStyles.chartBarEmpty,
-                  d.isToday && !isEmpty && commonStyles.chartBarToday,
+                  styles.chartBar,
+                  isEmpty && styles.chartBarEmpty,
+                  d.isToday && !isEmpty && styles.chartBarToday,
                   { height: barH },
                 ]}
               />
             </View>
             <Text
               style={[
-                commonStyles.chartLabel,
-                d.isToday && commonStyles.chartLabelToday,
+                styles.chartLabel,
+                d.isToday && styles.chartLabelToday,
               ]}
             >
               {d.label}

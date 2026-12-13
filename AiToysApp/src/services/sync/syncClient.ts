@@ -427,8 +427,8 @@ export class SyncClient {
 
       const { deviceApi } = await import('@/api/deviceApi');
       const devices = await deviceApi.getDevices().catch(() => null);
-      if (devices?.items?.length) {
-        const d = devices.items[0];
+      if (devices?.data?.list?.length) {
+        const d = devices.data.list[0];
         this.dispatch({
           type: 'device:status',
           payload: { deviceId: d.id, deviceName: d.deviceName, status: d.isOnline ? 'online' : 'offline' },

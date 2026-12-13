@@ -14,6 +14,8 @@ import { emotionStore, EMOTION_META, type EmotionTag, type EmotionRecord } from 
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
 import { SkeletonList } from '@/components/common/skeleton';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 function pad2(n: number): string {
   return `${n}`.padStart(2, '0');
 }
@@ -44,10 +46,13 @@ interface ItemProps {
 }
 
 const HistoryItem = React.memo(function HistoryItem({ item, isFirst, isLast }: ItemProps) {
+  const c = useSemanticColors();
+  const styles = useStyles();
+
   const meta = EMOTION_META[item.tag];
   const emoji = meta?.emoji ?? '😐';
   const label = meta?.label ?? '未知';
-  const tint = meta?.color ?? '#9AA3B2';
+  const tint = meta?.color ?? c.textTertiary;
   return (
     <View
       style={[
@@ -75,6 +80,8 @@ const HistoryItem = React.memo(function HistoryItem({ item, isFirst, isLast }: I
 });
 
 export default function EmotionHistoryPage() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
@@ -136,13 +143,13 @@ export default function EmotionHistoryPage() {
     // 占比最高的情绪
     let topTag: EmotionTag | null = null;
     let topCount = 0;
-    Object.entries(counts).forEach(([tag, c]) => {
+    for (const [tag, c] of Object.entries(counts)) {
       if (c > topCount) {
         topTag = tag as EmotionTag;
         topCount = c;
       }
-    });
-    const topMeta = topTag ? EMOTION_META[topTag] : null;
+    }
+    const topMeta = topTag ? EMOTION_META[topTag as EmotionTag] : null;
     return { total, topTag, topMeta, topCount };
   }, [records]);
 
@@ -169,7 +176,7 @@ export default function EmotionHistoryPage() {
         <View style={styles.emptyWrap}>
           <ScenarioEmpty
             icon="📖"
-            iconBg="#FF9500"
+            tone="warning"
             title="还没有情绪记录"
             description="今晚陪孩子一起记录今天的情绪吧"
             actionText="去记录"
@@ -214,8 +221,8 @@ export default function EmotionHistoryPage() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F4F7' },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.cardAlt },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -223,9 +230,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: c.divider,
   },
   backBtn: {
     width: 36,
@@ -233,8 +240,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backBtnText: { fontSize: 28, color: '#0F172A', fontWeight: '300', marginTop: -2 },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: '#0F172A' },
+  backBtnText: { fontSize: 28, color: c.textPrimary, fontWeight: '300', marginTop: -2 },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: c.textPrimary },
   headerAction: {
     minWidth: 36,
     height: 32,
@@ -243,7 +250,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 8,
   },
-  headerActionText: { fontSize: 15, color: '#007AFF', fontWeight: '500' },
+  headerActionText: { fontSize: 15, color: c.info, fontWeight: '500' },
 
   skeletonWrap: { padding: 16 },
   emptyWrap: { flex: 1, justifyContent: 'center' },
@@ -252,7 +259,7 @@ const styles = StyleSheet.create({
 
   summary: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -262,23 +269,23 @@ const styles = StyleSheet.create({
   summaryDivider: {
     width: 1,
     height: 36,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.segmentBg,
   },
-  summaryNum: { fontSize: 24, fontWeight: '700', color: '#FF9500' },
-  summaryLabel: { fontSize: 12, color: '#6B7280', marginTop: 4 },
+  summaryNum: { fontSize: 24, fontWeight: '700', color: c.warning },
+  summaryLabel: { fontSize: 12, color: c.textSecondary, marginTop: 4 },
   summaryEmoji: { fontSize: 28 },
   summaryTopLabel: {
     fontSize: 13,
-    color: '#0F172A',
+    color: c.textPrimary,
     fontWeight: '600',
     marginTop: 4,
   },
-  summaryTopCount: { fontSize: 11, color: '#9AA3B2', marginTop: 2 },
+  summaryTopCount: { fontSize: 11, color: c.textTertiary, marginTop: 2 },
 
   item: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     paddingHorizontal: 14,
     paddingVertical: 14,
   },
@@ -310,20 +317,22 @@ const styles = StyleSheet.create({
   itemLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
   },
   itemDate: {
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
   },
   itemNote: {
     fontSize: 14,
-    color: '#374151',
+    color: c.textPrimary,
     lineHeight: 20,
   },
   itemNoteEmpty: {
     fontSize: 13,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     fontStyle: 'italic',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

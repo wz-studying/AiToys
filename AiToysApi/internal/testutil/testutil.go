@@ -455,6 +455,7 @@ type RoutedServices struct {
 	Device      *service.DeviceService
 	Session     *service.ChatSessionService
 	Message     *service.ChatMessageService
+	ChatAI      *service.ChatAIService
 	Task        *service.HabitTaskService
 	Record      *service.HabitRecordService
 	Points      *service.ChildPointsService
@@ -486,8 +487,9 @@ func NewRoutedServices(db *gorm.DB) *RoutedServices {
 		User:        service.NewUserService(userRepo),
 		Child:       service.NewChildInfoService(childRepo, pointsRepo),
 		Device:      service.NewDeviceService(deviceRepo),
-		Session:     service.NewChatSessionService(sessionRepo),
+		Session:     service.NewChatSessionService(sessionRepo, deviceRepo),
 		Message:     service.NewChatMessageService(messageRepo),
+		ChatAI:      service.NewChatAIService(messageRepo, service.NewChatSessionService(sessionRepo, deviceRepo), service.NewChildInfoService(childRepo, pointsRepo), service.NewChildPointsService(db, pointsRepo, pointsTransRepo), service.NewHabitTaskService(taskRepo)),
 		Task:        service.NewHabitTaskService(taskRepo),
 		Record:      service.NewHabitRecordService(db, recordRepo, taskRepo, pointsRepo, pointsTransRepo),
 		Points:      service.NewChildPointsService(db, pointsRepo, pointsTransRepo),

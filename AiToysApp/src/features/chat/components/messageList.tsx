@@ -9,7 +9,8 @@ import {
   Platform,
 } from 'react-native';
 import type { ExtendedMessage } from '@/api/aiChatApi';
-import { detailStyles } from '../styles';
+import { useSemanticColors } from '@/styles/useThemedStyles';
+import { useDetailStyles } from '../styles';
 import { estimateBubbleHeight, formatYmd } from '../utils';
 import { MessageBubble } from './messageBubble';
 import { DateSeparator } from './dateSeparator';
@@ -85,6 +86,8 @@ export const MessageList = React.memo(function MessageList({
   onScrollAwayFromBottom,
   scrollToBottomTrigger,
 }: Props) {
+  const detailStyles = useDetailStyles();
+  const c = useSemanticColors();
   const data = buildListItems(messages);
   const listRef = useRef<FlatList<ListItem>>(null);
   const prevLenRef = useRef(data.length);
@@ -157,14 +160,14 @@ export const MessageList = React.memo(function MessageList({
     if (loading) {
       return (
         <View style={detailStyles.loadMoreTop}>
-          <ActivityIndicator color="#007AFF" size="small" />
+          <ActivityIndicator color={c.info} size="small" />
         </View>
       );
     }
     if (loadingMore) {
       return (
         <View style={detailStyles.loadMoreTop}>
-          <ActivityIndicator color="#007AFF" size="small" />
+          <ActivityIndicator color={c.info} size="small" />
           <Text style={detailStyles.loadMoreTopText}>  加载中...</Text>
         </View>
       );

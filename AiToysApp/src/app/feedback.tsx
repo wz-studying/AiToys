@@ -13,12 +13,11 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/common';
 import { toast } from '@/store/useToastStore';
 import { useAuthStore } from '@/store';
 import { apiClient } from '@/api/clientApi';
 import {
-  palette,
   radius,
   spacing,
   fontSize,
@@ -54,6 +53,8 @@ interface FeedbackRecord {
 const HISTORY_KEY = '@aitoys_feedback_history';
 
 export default function FeedbackPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
   const router = useRouter();
   const { user } = useAuthStore();
 
@@ -188,7 +189,7 @@ export default function FeedbackPage() {
               value={content}
               onChangeText={setContent}
               placeholder="请详细描述您遇到的问题或建议..."
-              placeholderTextColor={palette.text.tertiary}
+              placeholderTextColor={c.textTertiary}
               multiline
               maxLength={500}
               textAlignVertical="top"
@@ -205,7 +206,7 @@ export default function FeedbackPage() {
               value={contact}
               onChangeText={setContact}
               placeholder="手机号 / 邮箱，方便我们联系您"
-              placeholderTextColor={palette.text.tertiary}
+              placeholderTextColor={c.textTertiary}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -269,10 +270,10 @@ export default function FeedbackPage() {
                             {
                               backgroundColor:
                                 item.status === 1
-                                  ? palette.warning
+                                  ? c.warning
                                   : item.status === 2
-                                  ? palette.primary
-                                  : palette.success,
+                                  ? c.brand
+                                  : c.success,
                             },
                           ]}
                         />
@@ -302,10 +303,12 @@ export default function FeedbackPage() {
   );
 }
 
-const styles = StyleSheet.create({
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.bg.page,
+    backgroundColor: c.page,
   },
   keyboardView: {
     flex: 1,
@@ -318,12 +321,12 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.sm,
     marginTop: spacing.md,
   },
   required: {
-    color: palette.danger,
+    color: c.danger,
   },
 
   // 问题类型
@@ -338,16 +341,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   typeCardInner: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     padding: spacing.sm + 4,
     borderWidth: 1.5,
-    borderColor: palette.border.default,
+    borderColor: c.border,
     ...shadow.light,
   },
   typeCardActive: {
-    borderColor: palette.primary,
-    backgroundColor: palette.primaryLight,
+    borderColor: c.brand,
+    backgroundColor: c.brandTint,
   },
   typeIcon: {
     fontSize: 24,
@@ -356,24 +359,24 @@ const styles = StyleSheet.create({
   typeLabel: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   typeLabelActive: {
-    color: palette.primary,
+    color: c.brand,
   },
   typeDesc: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     lineHeight: 16,
   },
 
   // 反馈内容
   textAreaWrap: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     borderWidth: 1,
-    borderColor: palette.border.default,
+    borderColor: c.border,
     overflow: 'hidden',
     ...shadow.light,
   },
@@ -381,12 +384,12 @@ const styles = StyleSheet.create({
     minHeight: 140,
     padding: spacing.md,
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
     lineHeight: 22,
   },
   charCount: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     textAlign: 'right',
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xs,
@@ -394,10 +397,10 @@ const styles = StyleSheet.create({
 
   // 联系方式
   inputWrap: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     borderWidth: 1,
-    borderColor: palette.border.default,
+    borderColor: c.border,
     overflow: 'hidden',
     ...shadow.light,
   },
@@ -405,23 +408,23 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
 
   // 提交按钮
   submitBtn: {
     marginTop: spacing.lg,
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
     borderRadius: radius.largeCard,
     paddingVertical: spacing.md,
     alignItems: 'center',
     ...shadow.medium,
   },
   submitBtnDisabled: {
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
   },
   submitBtnText: {
-    color: palette.text.inverse,
+    color: c.textInverse,
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
   },
@@ -429,16 +432,16 @@ const styles = StyleSheet.create({
   // 提示
   tipsCard: {
     marginTop: spacing.lg,
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
     borderRadius: radius.largeCard,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: palette.primaryLight,
+    borderColor: c.brandTint,
   },
   tipsTitle: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: palette.primary,
+    color: c.brand,
     marginBottom: spacing.sm,
   },
   tipRow: {
@@ -448,14 +451,14 @@ const styles = StyleSheet.create({
   },
   tipIcon: {
     fontSize: fontSize.sm,
-    color: palette.primary,
+    color: c.brand,
     marginRight: spacing.xs,
     width: 16,
   },
   tipText: {
     flex: 1,
     fontSize: fontSize.sm,
-    color: palette.primary,
+    color: c.brand,
     lineHeight: 18,
   },
 
@@ -464,7 +467,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   historyItem: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     padding: spacing.md,
     marginBottom: spacing.sm,
@@ -487,7 +490,7 @@ const styles = StyleSheet.create({
   historyTypeText: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   historyStatus: {
     flexDirection: 'row',
@@ -501,16 +504,19 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   historyContent: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 20,
     marginBottom: spacing.xs,
   },
   historyDate: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);
+

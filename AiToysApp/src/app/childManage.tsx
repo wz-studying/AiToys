@@ -4,29 +4,13 @@
  */
 
 import React, { useState, useCallback, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-  Platform,
-  KeyboardAvoidingView,
-  RefreshControl,
-} from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, Modal, Platform, KeyboardAvoidingView, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore, alert } from '@/store';
-import {
-  type ChildListItem,
-  type ChildGender,
-  type ChildStatus,
-  formatAge,
-  getGenderLabel,
-  getStatusLabel,
-} from '@/api/childApi';
+
+import { type ChildListItem, type ChildGender, type ChildStatus, formatAge, getGenderLabel, getStatusLabel } from '@/api/childApi';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 const GENDERS: { value: ChildGender; label: string; emoji: string }[] = [
   { value: 1, label: '男', emoji: '👦' },
@@ -54,6 +38,9 @@ const emptyForm: ChildFormState = {
 };
 
 export default function ChildManagePage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { children, fetchChildren, createChild, updateChild, deleteChild, isLoading } =
     useChildStore();
@@ -278,7 +265,7 @@ export default function ChildManagePage() {
             <TextInput
               style={styles.input}
               placeholder="请输入儿童姓名"
-              placeholderTextColor="#999"
+              placeholderTextColor={c.textTertiary}
               value={form.childName}
               onChangeText={(v) => setForm((f) => ({ ...f, childName: v }))}
               maxLength={30}
@@ -312,7 +299,7 @@ export default function ChildManagePage() {
             <TextInput
               style={styles.input}
               placeholder="YYYY-MM-DD（可选）"
-              placeholderTextColor="#999"
+              placeholderTextColor={c.textTertiary}
               value={form.birthDate}
               onChangeText={(v) => setForm((f) => ({ ...f, birthDate: v }))}
               maxLength={10}
@@ -322,7 +309,7 @@ export default function ChildManagePage() {
             <TextInput
               style={[styles.input, styles.textArea]}
               placeholder="描述孩子的性格、爱好，用于AI调整对话语气"
-              placeholderTextColor="#999"
+              placeholderTextColor={c.textTertiary}
               value={form.personality}
               onChangeText={(v) => setForm((f) => ({ ...f, personality: v }))}
               multiline
@@ -381,10 +368,10 @@ export default function ChildManagePage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
   },
   header: {
     flexDirection: 'row',
@@ -392,9 +379,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: '#E8E8E8',
+    borderBottomColor: c.border,
   },
   backButton: {
     width: 36,
@@ -404,13 +391,13 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 28,
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '300',
   },
   headerTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   headerAction: {
     paddingHorizontal: 12,
@@ -418,7 +405,7 @@ const styles = StyleSheet.create({
   },
   headerActionText: {
     fontSize: 15,
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '600',
   },
   content: {
@@ -434,27 +421,27 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: '#666',
+    color: c.textSecondary,
     marginBottom: 8,
   },
   hint: {
     fontSize: 14,
-    color: '#999',
+    color: c.textTertiary,
     marginBottom: 20,
   },
   emptyButton: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     paddingHorizontal: 28,
     paddingVertical: 10,
     borderRadius: 20,
   },
   emptyButtonText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 14,
     fontWeight: '600',
   },
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 12,
@@ -467,7 +454,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#F0F8FF',
+    backgroundColor: c.tints.ice,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -486,27 +473,27 @@ const styles = StyleSheet.create({
   cardName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   statusBadge: {
     marginLeft: 8,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
-    backgroundColor: '#FFF7E6',
+    backgroundColor: c.tints.orange,
   },
   statusBadgeText: {
     fontSize: 11,
-    color: '#FA8C16',
+    color: c.warningText,
   },
   cardMeta: {
     fontSize: 13,
-    color: '#666',
+    color: c.textSecondary,
     marginBottom: 4,
   },
   cardPersonality: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     lineHeight: 18,
   },
   cardStats: {
@@ -514,7 +501,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#F5F5F5',
+    borderColor: c.divider,
     marginBottom: 10,
   },
   statItem: {
@@ -524,12 +511,12 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     marginBottom: 2,
   },
   statLabel: {
     fontSize: 12,
-    color: '#999',
+    color: c.textTertiary,
   },
   cardActions: {
     flexDirection: 'row',
@@ -541,20 +528,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   actionBtnSecondary: {
-    backgroundColor: '#F0F8FF',
+    backgroundColor: c.tints.ice,
     marginRight: 8,
   },
   actionBtnSecondaryText: {
-    color: '#007AFF',
+    color: c.info,
     fontSize: 14,
     fontWeight: '500',
   },
   actionBtnDanger: {
-    backgroundColor: '#FFF1F0',
+    backgroundColor: c.dangerTint,
     marginLeft: 8,
   },
   actionBtnDangerText: {
-    color: '#FF3B30',
+    color: c.danger,
     fontSize: 14,
     fontWeight: '500',
   },
@@ -569,10 +556,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: c.overlay,
   },
   modalContent: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 20,
     width: '90%',
@@ -582,31 +569,31 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 16,
   },
   label: {
     fontSize: 14,
-    color: '#666',
+    color: c.textSecondary,
     marginBottom: 8,
     fontWeight: '500',
   },
   required: {
-    color: '#FF3B30',
+    color: c.danger,
   },
   optional: {
-    color: '#999',
+    color: c.textTertiary,
     fontSize: 12,
     fontWeight: '400',
   },
   input: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
     borderRadius: 8,
     padding: 12,
     fontSize: 15,
     marginBottom: 14,
-    color: '#333',
+    color: c.textPrimary,
   },
   textArea: {
     height: 80,
@@ -623,13 +610,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
     marginHorizontal: 4,
   },
   genderChipActive: {
-    backgroundColor: '#E3F2FD',
+    backgroundColor: c.tints.sky,
     borderWidth: 1,
-    borderColor: '#007AFF',
+    borderColor: c.info,
   },
   genderEmoji: {
     fontSize: 18,
@@ -637,10 +624,10 @@ const styles = StyleSheet.create({
   },
   genderLabel: {
     fontSize: 14,
-    color: '#666',
+    color: c.textSecondary,
   },
   genderLabelActive: {
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '600',
   },
   statusRow: {
@@ -651,21 +638,21 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
     alignItems: 'center',
     marginHorizontal: 4,
   },
   statusChipActive: {
-    backgroundColor: '#E3F2FD',
+    backgroundColor: c.tints.sky,
     borderWidth: 1,
-    borderColor: '#007AFF',
+    borderColor: c.info,
   },
   statusLabel: {
     fontSize: 14,
-    color: '#666',
+    color: c.textSecondary,
   },
   statusLabelActive: {
-    color: '#007AFF',
+    color: c.info,
     fontWeight: '600',
   },
   modalButtons: {
@@ -679,20 +666,22 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   modalBtnCancel: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: c.cardAlt,
     marginRight: 8,
   },
   modalBtnCancelText: {
     fontSize: 15,
-    color: '#666',
+    color: c.textSecondary,
   },
   modalBtnConfirm: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     marginLeft: 8,
   },
   modalBtnConfirmText: {
     fontSize: 15,
-    color: '#fff',
+    color: c.textInverse,
     fontWeight: '600',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

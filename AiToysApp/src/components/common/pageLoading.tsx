@@ -8,14 +8,9 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
-import {
-  palette,
-  radius,
-  spacing,
-  fontSize,
-  fontWeight,
-  shadow,
-} from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight, shadow } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 interface Props {
   visible: boolean;
@@ -34,6 +29,8 @@ export function PageLoading({
   timeoutMs = 10000,
   onTimeout,
 }: Props) {
+  const styles = useStyles();
+  const c = useSemanticColors();
   const [timedOut, setTimedOut] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -68,7 +65,7 @@ export function PageLoading({
     >
       <View style={styles.mask}>
         <View style={styles.card}>
-          <ActivityIndicator size="large" color={palette.primary} />
+          <ActivityIndicator size="large" color={c.brand} />
           <Text style={styles.text}>
             {timedOut ? '请求超时，请稍后重试' : text}
           </Text>
@@ -83,10 +80,11 @@ export function PageLoading({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
   mask: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,
@@ -96,13 +94,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.xl,
     borderRadius: radius.card,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     alignItems: 'center',
     ...shadow.medium,
   },
   text: {
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginTop: spacing.sm,
     fontWeight: fontWeight.medium,
   },
@@ -111,11 +109,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.button,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
   },
   cancelText: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

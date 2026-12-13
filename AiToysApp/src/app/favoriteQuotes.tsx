@@ -1,25 +1,18 @@
 ﻿
 import React, { useEffect, useCallback, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  Share,
-  Alert,
-  Platform,
-} from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Share, Alert, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/common';
 import { useChildStore } from '@/store';
 import { useFavoriteQuoteStore, type MarkedQuote } from '@/store/useFavoriteQuoteStore';
 import { toast } from '@/store/useToastStore';
-import { palette, spacing, radius } from '@/styles/designTokens';
+import { spacing, radius } from '@/styles/designTokens';
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
+import { quoteWarm } from '@/styles/decorTokens';
 
-const BG = '#FFF8F0';
+const BG = quoteWarm.page;
 
 function calcAgeYearsMonths(birthDate?: string): string {
   if (!birthDate) return '';
@@ -44,6 +37,8 @@ function formatDate(iso: string): string {
 }
 
 export default function FavoriteQuotesPage() {
+  const styles = useStyles();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
@@ -232,12 +227,12 @@ export default function FavoriteQuotesPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: BG },
   scroll: { padding: spacing.md },
   shareBtn: {
     fontSize: 14,
-    color: '#9A3412',
+    color: quoteWarm.deepText,
     fontWeight: '600',
   },
 
@@ -252,7 +247,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: '#FFF7E6',
+    backgroundColor: c.tints.orange,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
@@ -261,32 +256,32 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 8,
     textAlign: 'center',
   },
   emptyDesc: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 24,
   },
   primaryBtn: {
-    backgroundColor: '#FF8A65',
+    backgroundColor: c.brand,
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 24,
     ...Platform.select({
-      web: { boxShadow: '0 4px 12px rgba(255, 138, 101, 0.3)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.brand, opacity: 0.3 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#FF8A65', opacity: 0.3 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: c.brand, opacity: 0.3 }),
         elevation: 4,
       },
     }),
   },
   primaryBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -301,40 +296,40 @@ const styles = StyleSheet.create({
   },
   statsText: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
   statsHighlight: {
-    color: '#EA580C',
+    color: quoteWarm.accent,
     fontSize: 16,
     fontWeight: '700',
   },
   statsHint: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: c.textSecondary,
   },
 
   heroCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     marginBottom: spacing.md,
     ...Platform.select({
-      web: { boxShadow: '0 4px 16px rgba(255, 138, 101, 0.15)' },
+      web: { boxShadow: boxShadowOf({ y: 2, blur: 8, color: c.brand, opacity: 0.15 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#FF8A65', opacity: 0.15 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 8, color: c.brand, opacity: 0.15 }),
         elevation: 3,
       },
     }),
   },
   heroLabel: {
     fontSize: 12,
-    color: '#9A3412',
+    color: quoteWarm.deepText,
     fontWeight: '600',
     marginBottom: 6,
   },
   heroQuote: {
     fontSize: 18,
-    color: '#0F172A',
+    color: c.textPrimary,
     fontWeight: '600',
     lineHeight: 26,
     marginBottom: 12,
@@ -346,12 +341,12 @@ const styles = StyleSheet.create({
   },
   heroFooterText: {
     fontSize: 12,
-    color: '#6B7280',
+    color: c.textSecondary,
     flex: 1,
   },
   heroShareBtn: {
     fontSize: 13,
-    color: '#FF8A65',
+    color: c.brand,
     fontWeight: '600',
   },
 
@@ -368,36 +363,36 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#FF8A65',
+    backgroundColor: c.brand,
   },
   timelineLine: {
     flex: 1,
     width: 2,
-    backgroundColor: '#FFE0CC',
+    backgroundColor: quoteWarm.chip,
     marginTop: 4,
   },
   timelineCard: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     marginLeft: 4,
     ...Platform.select({
-      web: { boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
+      web: { boxShadow: boxShadowOf({ y: 1, blur: 2, color: c.textPrimary, opacity: 0.04 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 1, blur: 3, color: '#000', opacity: 0.04 }),
+        boxShadow: boxShadowOf({ y: 1, blur: 3, color: c.textPrimary, opacity: 0.04 }),
         elevation: 1,
       },
     }),
   },
   timelineDate: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: c.textSecondary,
     marginBottom: 6,
   },
   timelineContent: {
     fontSize: 15,
-    color: '#0F172A',
+    color: c.textPrimary,
     lineHeight: 22,
     marginBottom: 8,
   },
@@ -408,7 +403,7 @@ const styles = StyleSheet.create({
   },
   timelineFooterText: {
     fontSize: 11,
-    color: '#9CA3AF',
+    color: c.textSecondary,
     flex: 1,
   },
   timelineFooterActions: {
@@ -420,3 +415,5 @@ const styles = StyleSheet.create({
     padding: 4,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -18,14 +18,9 @@ import Animated, {
   Easing,
   runOnJS,
 } from 'react-native-reanimated';
-import {
-  palette,
-  spacing,
-  fontSize,
-  fontWeight,
-  radius,
-  shadow,
-} from '@/styles/designTokens';
+import { spacing, fontSize, fontWeight, radius, shadow } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -58,6 +53,7 @@ export function CheckinCelebration({
   points,
   onDone,
 }: Props) {
+  const styles = useStyles();
   const [centerEmoji, setCenterEmoji] = useState('⭐');
   const [confetti, setConfetti] = useState<ConfettiParticle[]>([]);
 
@@ -192,6 +188,7 @@ function Confetti({
   particle: ConfettiParticle;
   parentVisible: boolean;
 }) {
+  const styles = useStyles();
   const progress = useSharedValue(0);
   const opacity = useSharedValue(0);
 
@@ -286,10 +283,11 @@ export function useCheckinCelebration() {
   };
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -301,7 +299,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.large,
@@ -317,7 +315,7 @@ const styles = StyleSheet.create({
     bottom: '32%',
     left: spacing.lg,
     right: spacing.lg,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.card,
@@ -326,7 +324,7 @@ const styles = StyleSheet.create({
   },
   phraseText: {
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.semibold,
     textAlign: 'center',
   },
@@ -336,7 +334,7 @@ const styles = StyleSheet.create({
     right: spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.warning,
+    backgroundColor: c.warning,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
@@ -348,7 +346,9 @@ const styles = StyleSheet.create({
   },
   pointsText: {
     fontSize: fontSize.md,
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontWeight: fontWeight.bold,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

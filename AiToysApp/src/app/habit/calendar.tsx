@@ -17,9 +17,11 @@ import {
   MonthCalendarView,
   CalendarHeader,
 } from '../../features/habit/components/monthCalendar';
-import { habitStyles } from '../../features/habit/styles';
-import { palette, spacing, radius, fontSize, fontWeight } from '@/styles/designTokens';
+import { useHabitStyles } from '../../features/habit/styles';
+import { spacing, radius, fontSize, fontWeight } from '@/styles/designTokens';
 import { HABIT } from '@/constants/messages';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 // ---------- Helpers ----------
 function pad2(n: number): string {
@@ -27,6 +29,9 @@ function pad2(n: number): string {
 }
 
 export default function HabitCalendar() {
+  const styles = useStyles();
+  const habitStyles = useHabitStyles();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
@@ -197,6 +202,8 @@ export default function HabitCalendar() {
 
 // ============== 顶部导航 ==============
 function Header({ onBack, title }: { onBack: () => void; title: string }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.header}>
       <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.headerIcon}>
@@ -209,8 +216,8 @@ function Header({ onBack, title }: { onBack: () => void; title: string }) {
 }
 
 // ============== Styles ==============
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: palette.bg.page },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.page },
 
   header: {
     flexDirection: 'row',
@@ -218,17 +225,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   headerIcon: { width: 32, alignItems: 'flex-start' },
-  headerBack: { fontSize: 24, color: palette.text.primary },
+  headerBack: { fontSize: 24, color: c.textPrimary },
   headerTitle: {
     flex: 1,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     textAlign: 'center',
     marginHorizontal: spacing.sm,
   },
@@ -243,22 +250,22 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   emptyEmoji: { fontSize: 48, marginBottom: spacing.md },
   emptyText: {
     fontSize: fontSize.base,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginBottom: spacing.md,
   },
   retryBtn: {
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     borderRadius: radius.card,
   },
   retryBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
   },
@@ -269,7 +276,7 @@ const styles = StyleSheet.create({
   },
 
   statsCard: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     marginHorizontal: spacing.md,
     marginTop: spacing.md,
@@ -278,7 +285,7 @@ const styles = StyleSheet.create({
   statsTitle: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.md,
   },
   statsRow: {
@@ -293,29 +300,29 @@ const styles = StyleSheet.create({
   statDivider: {
     width: 1,
     height: 48,
-    backgroundColor: palette.border.light,
+    backgroundColor: c.divider,
     marginHorizontal: 4,
   },
   statBigNumber: {
     fontSize: 28,
     fontWeight: fontWeight.bold,
-    color: palette.brand,
+    color: c.brand,
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 12,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginTop: 4,
   },
   statSub: {
     fontSize: 10,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: 2,
   },
 
   modalEmpty: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     paddingVertical: spacing.md,
   },
@@ -324,7 +331,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   modalIcon: {
     fontSize: 18,
@@ -333,15 +340,17 @@ const styles = StyleSheet.create({
   modalName: {
     flex: 1,
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   modalDone: {
     fontSize: 12,
-    color: '#52C41A',
+    color: c.success,
     fontWeight: '500',
   },
   modalMissed: {
     fontSize: 12,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

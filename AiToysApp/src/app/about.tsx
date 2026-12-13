@@ -13,13 +13,12 @@ import {
 } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
+import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
 import { ExternalLink } from '@/components/externalLink';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/common';
 import { boxShadowOf } from '@/styles/shadow';
-
-const BG_COLOR = '#F5F7FA';
-const CARD_COLOR = '#FFFFFF';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
 // 协议地址（与 (tabs)/profile 中的 PRIVACY_URL/TERMS_URL 保持一致）
 const PRIVACY_URL = 'https://example.com/privacy';
@@ -33,6 +32,9 @@ const WEBSITE_URL = 'https://www.aitoys.example.com';
 const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export default function AboutPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const appVersion = (Constants?.expoConfig?.version as string) || '2.1.3';
 
@@ -55,7 +57,7 @@ export default function AboutPage() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+      <StatusBar barStyle="dark-content" backgroundColor={c.cardAlt} />
 
       {/* 顶部导航 */}
       <PageHeader title="关于我们" onBack={handleBack} />
@@ -148,6 +150,8 @@ export default function AboutPage() {
 
 // ===== 单行信息 =====
 function InfoRow({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+  const styles = useStyles();
+
   const Container: any = onPress ? TouchableOpacity : View;
   return (
     <Container style={styles.row} activeOpacity={0.7} onPress={onPress}>
@@ -171,6 +175,8 @@ function ContactRow({
   value: string;
   onPress?: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <TouchableOpacity
       style={styles.row}
@@ -187,8 +193,8 @@ function ContactRow({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG_COLOR },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.cardAlt },
   scrollContent: {
     paddingBottom: spacing.xl,
   },
@@ -203,11 +209,11 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 24,
-    backgroundColor: '#E8F0FF',
+    backgroundColor: c.tints.ice,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
-    boxShadow: boxShadowOf({ y: 4, blur: 12, color: palette.primary, opacity: 0.15 }),
+    boxShadow: boxShadowOf({ y: 4, blur: 12, color: c.brand, opacity: 0.15 }),
     elevation: 4,
   },
   logoEmoji: {
@@ -216,35 +222,35 @@ const styles = StyleSheet.create({
   appName: {
     fontSize: 22,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 6,
   },
   slogan: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginBottom: spacing.sm,
   },
   versionBadge: {
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
     borderRadius: radius.pill,
-    backgroundColor: palette.primaryLight,
+    backgroundColor: c.brandTint,
   },
   versionBadgeText: {
     fontSize: fontSize.xs,
-    color: palette.primary,
+    color: c.brand,
     fontWeight: fontWeight.semibold,
   },
 
   // ===== 卡片 =====
   card: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
-    boxShadow: boxShadowOf({ y: 1, blur: 4, color: '#000', opacity: 0.04 }),
+    boxShadow: boxShadowOf({ y: 1, blur: 4, color: c.textPrimary, opacity: 0.04 }),
     elevation: 1,
   },
 
@@ -261,22 +267,22 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
     flex: 1,
   },
   rowValue: {
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     maxWidth: '60%',
     textAlign: 'right',
   },
   rowValueLink: {
-    color: palette.primary,
+    color: c.brand,
   },
 
   divider: {
     height: 1,
-    backgroundColor: palette.border.light,
+    backgroundColor: c.divider,
     marginLeft: 0,
   },
 
@@ -284,13 +290,13 @@ const styles = StyleSheet.create({
   aboutTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },
   aboutText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 22,
     marginBottom: spacing.sm,
   },
@@ -309,20 +315,22 @@ const styles = StyleSheet.create({
   },
   footerLinkText: {
     fontSize: fontSize.sm,
-    color: palette.primary,
+    color: c.brand,
   },
   footerDivider: {
     width: 1,
     height: 14,
-    backgroundColor: palette.border.default,
+    backgroundColor: c.segmentBg,
   },
 
   // ===== 版权 =====
   copyright: {
     fontSize: 12,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     textAlign: 'center',
     marginTop: spacing.sm,
     lineHeight: 18,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

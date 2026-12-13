@@ -1,25 +1,23 @@
 ﻿
 import React, { useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useChildStore, useHabitStore, usePointsStore, alert } from '@/store';
 import { HabitCard } from './habitCard';
 import { useFloatingPoints } from '@/components/floatingScoreProvider';
 import { notifyHabitCompleted } from '@/services/notification/notifiers';
 import { isTaskDueToday } from '@/api/habitTypes';
-import type { TodayTaskItem } from '@/api/habitTypes';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 interface TodayTasksProps {
   compact?: boolean; // 紧凑模式（首页卡片用）
 }
 
 export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
+  const styles = useStyles();
+
   const router = useRouter();
   const { currentChild } = useChildStore();
   const {
@@ -193,10 +191,10 @@ export const TodayTasks: React.FC<TodayTasksProps> = ({ compact = false }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   // ===== 紧凑模式 =====
   compactCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
   },
@@ -209,11 +207,11 @@ const styles = StyleSheet.create({
   compactTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   compactMore: {
     fontSize: 13,
-    color: '#007AFF',
+    color: c.info,
   },
   compactList: {
     paddingTop: 8,
@@ -226,7 +224,7 @@ const styles = StyleSheet.create({
 
   // ===== 完整模式 =====
   fullCard: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
   },
@@ -239,11 +237,11 @@ const styles = StyleSheet.create({
   fullTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
   },
   fullDate: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
   },
 
   // ===== 通用 =====
@@ -256,24 +254,24 @@ const styles = StyleSheet.create({
   progressText: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#007AFF',
+    color: c.info,
     minWidth: 52,
   },
   progressBar: {
     flex: 1,
     height: 8,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: c.cardAlt,
     borderRadius: 4,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     borderRadius: 4,
   },
   emptyHint: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     textAlign: 'center',
     paddingVertical: 12,
   },
@@ -287,18 +285,20 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 15,
-    color: '#666',
+    color: c.textSecondary,
     marginBottom: 14,
   },
   addBtn: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     borderRadius: 18,
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
   addBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 14,
     fontWeight: '600',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

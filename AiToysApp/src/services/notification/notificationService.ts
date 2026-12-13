@@ -1,5 +1,6 @@
 
 import { Platform } from 'react-native';
+import { notificationLight } from '@/styles/decorTokens';
 import type {
   NotificationPayload,
   NotificationCategory,
@@ -69,7 +70,7 @@ export async function setupChannels(): Promise<void> {
         name: cfg.name,
         importance: cfg.importance,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#FF85A2',
+        lightColor: notificationLight,
       });
     }
   } catch (err) {

@@ -1,26 +1,21 @@
 ﻿
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  StatusBar,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, StatusBar, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { authApi } from '@/api/authApi';
 import { useAuthStore } from '@/store';
 import { toast } from '@/store/useToastStore';
 import { boxShadowOf } from '@/styles/shadow';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 type Step = 'confirm1' | 'confirm2' | 'confirm3' | 'done';
 
 export default function DeleteAccountPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { user, deactivateAccount } = useAuthStore();
 
@@ -199,7 +194,7 @@ export default function DeleteAccountPage() {
               value={typed}
               onChangeText={setTyped}
               placeholder='请输入"确认注销"'
-              placeholderTextColor="#9AA3B2"
+              placeholderTextColor={c.textTertiary}
               autoFocus
               maxLength={4}
             />
@@ -237,7 +232,7 @@ export default function DeleteAccountPage() {
               value={pwd}
               onChangeText={setPwd}
               placeholder="请输入登录密码"
-              placeholderTextColor="#9AA3B2"
+              placeholderTextColor={c.textTertiary}
               secureTextEntry
               autoFocus
             />
@@ -280,7 +275,7 @@ export default function DeleteAccountPage() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFEEF6" />
+      <StatusBar barStyle="dark-content" backgroundColor={c.tints.rose} />
       {/* 顶部导航栏 */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -307,10 +302,10 @@ export default function DeleteAccountPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFEEF6',
+    backgroundColor: c.tints.pink,
   },
   header: {
     flexDirection: 'row',
@@ -318,14 +313,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderBottomWidth: 0.5,
-    borderBottomColor: '#E5E5E5',
+    borderBottomColor: c.border,
   },
   headerTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#000',
+    color: c.textPrimary,
   },
   backBtn: {
     width: 40,
@@ -335,7 +330,7 @@ const styles = StyleSheet.create({
   },
   backBtnText: {
     fontSize: 24,
-    color: '#FF8A65',
+    color: c.brand,
     fontWeight: '600',
   },
   scrollContent: {
@@ -345,15 +340,15 @@ const styles = StyleSheet.create({
   },
   stepHint: {
     fontSize: 12,
-    color: '#999',
+    color: c.textTertiary,
     textAlign: 'center',
     marginBottom: 16,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 24,
-    boxShadow: boxShadowOf({ y: 4, blur: 12, color: '#000', opacity: 0.08 }),
+    boxShadow: boxShadowOf({ y: 4, blur: 12, color: c.textPrimary, opacity: 0.08 }),
     elevation: 4,
   },
   emoji: {
@@ -364,13 +359,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#1F2937',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 12,
   },
   desc: {
     fontSize: 14,
-    color: '#6B7280',
+    color: c.textSecondary,
     lineHeight: 22,
     marginBottom: 20,
     textAlign: 'center',
@@ -378,12 +373,12 @@ const styles = StyleSheet.create({
   input: {
     height: 48,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
     borderRadius: 10,
     paddingHorizontal: 14,
     fontSize: 16,
-    color: '#1F2937',
-    backgroundColor: '#F9FAFB',
+    color: c.textPrimary,
+    backgroundColor: c.cardAlt,
     marginBottom: 16,
   },
   actions: {
@@ -398,18 +393,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   btnCancel: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: c.cardAlt,
   },
   btnCancelText: {
-    color: '#475569',
+    color: c.textPrimary,
     fontSize: 15,
     fontWeight: '600',
   },
   btnDanger: {
-    backgroundColor: '#FF3B30',
+    backgroundColor: c.danger,
   },
   btnDangerText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -417,3 +412,5 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

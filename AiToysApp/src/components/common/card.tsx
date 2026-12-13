@@ -1,71 +1,38 @@
-﻿/**
- * 通用卡片组件
- * 支持点击、阴影、自定义padding
- */
-
 import React from 'react';
-import {
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  StyleProp,
-  ViewStyle,
-} from 'react-native';
-import { useTheme } from '@/hooks/useTheme';
-import { boxShadowOf } from '@/styles/shadow';
+import { View, StyleProp, ViewStyle } from 'react-native';
+import { radius, spacing, shadow } from '@/styles/designTokens';
+import { useSemanticColors } from '@/styles/useThemedStyles';
 
-type PaddingSize = 'small' | 'medium' | 'large';
-
-interface CardProps {
+interface Props {
   children: React.ReactNode;
+  variant?: 'default' | 'outlined' | 'flat' | 'large';
+  padding?: 'none' | 'sm' | 'md' | 'lg';
   style?: StyleProp<ViewStyle>;
-  onPress?: () => void;
-  padding?: PaddingSize;
-  background?: string;
-  elevated?: boolean;
 }
 
-const paddingMap: Record<PaddingSize, number> = {
-  small: 12,
-  medium: 16,
-  large: 20,
-};
+export function Card({ children, variant = 'default', padding = 'md', style }: Props) {
+  const c = useSemanticColors();
+  const pad =
+    padding === 'none'
+      ? 0
+      : padding === 'sm'
+      ? spacing.sm
+      : padding === 'lg'
+      ? spacing.lg
+      : spacing.md;
 
-export function Card({
-  children,
-  style,
-  onPress,
-  padding = 'medium',
-  elevated = true,
-}: CardProps) {
-  const theme = useTheme();
-  const paddingValue = paddingMap[padding];
-
-  const cardStyle: ViewStyle = {
-    backgroundColor: theme.theme.colors.surface,
-    borderRadius: 12,
-    padding: paddingValue,
-    ...(elevated && styles.elevated),
+  const base: ViewStyle = {
+    backgroundColor: c.card,
+    borderRadius: variant === 'large' ? radius.largeCard : radius.card,
+    padding: pad,
   };
 
-  if (onPress) {
-    return (
-      <TouchableOpacity
-        style={[cardStyle, style]}
-        onPress={onPress}
-        activeOpacity={0.7}
-      >
-        {children}
-      </TouchableOpacity>
-    );
+  if (variant === 'outlined') {
+    base.borderWidth = 1;
+    base.borderColor = c.border;
+  } else if (variant === 'default' || variant === 'large') {
+    Object.assign(base, shadow.light);
   }
 
-  return <View style={[cardStyle, style]}>{children}</View>;
+  return <View style={[base, style]}>{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  elevated: {
-    boxShadow: boxShadowOf({ y: 2, blur: 8, color: '#000', opacity: 0.08 }),
-    elevation: 3,
-  },
-});

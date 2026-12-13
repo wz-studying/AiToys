@@ -14,8 +14,7 @@ import { useEmotion } from '../../../features/habit/hooks/useEmotion';
 import { SkeletonList } from '@/components/common/skeleton';
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
 import { EmotionCard } from '../../../features/habit/components/emotionCard';
-import { habitStyles } from '../../../features/habit/styles';
-import { palette } from '@/styles/designTokens';
+import { useHabitStyles } from '../../../features/habit/styles';
 import { HABIT, EMPTY } from '@/constants/messages';
 
 function pad2(n: number): string {
@@ -39,6 +38,7 @@ function formatTime(iso?: string): string {
 }
 
 export default function HabitDayDetail() {
+  const habitStyles = useHabitStyles();
   const router = useRouter();
   const { date } = useLocalSearchParams<{ date: string }>();
   const { currentChild } = useChildStore();
@@ -101,7 +101,7 @@ export default function HabitDayDetail() {
         {tasks.length === 0 ? (
           <ScenarioEmpty
             icon={(EMPTY as any).Habit?.icon ?? '📭'}
-            iconBg={palette.success}
+            tone="success"
             title={HABIT.NoTaskOnDay}
             description="这一天还没有安排任务"
           />

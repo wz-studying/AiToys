@@ -6,8 +6,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { CalendarDayItem, CheckInStatus } from '@/types';
-import { getWeekdayName } from '@/utils';
 
+import { useSemanticColors } from '@/styles/useThemedStyles';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 // 扩展 CheckInStatus 以包含 skipped
 type ExtendedCheckInStatus = CheckInStatus | 'skipped' | undefined;
 
@@ -26,18 +28,21 @@ export const CheckInCalendar: React.FC<CheckInCalendarProps> = ({
   onDayPress,
   style,
 }) => {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
 
   const getStatusStyle = (status?: ExtendedCheckInStatus) => {
     switch (status) {
       case 'completed':
-        return { bgColor: '#4CAF50', textColor: '#fff', icon: '✓' };
+        return { bgColor: c.success, textColor: c.textInverse, icon: '✓' };
       case 'missed':
-        return { bgColor: '#FFEBEE', textColor: '#999', icon: '✗' };
+        return { bgColor: c.dangerTint, textColor: c.textTertiary, icon: '✗' };
       case 'skipped':
-        return { bgColor: '#FFF3E0', textColor: '#FF9800', icon: '-' };
+        return { bgColor: c.warningTint, textColor: c.warning, icon: '-' };
       default:
-        return { bgColor: 'transparent', textColor: '#333', icon: '' };
+        return { bgColor: 'transparent', textColor: c.textPrimary, icon: '' };
     }
   };
 
@@ -82,14 +87,14 @@ export const CheckInCalendar: React.FC<CheckInCalendarProps> = ({
                 <Text
                   style={[
                     styles.dayText,
-                    { color: day.isToday ? '#fff' : statusStyle.textColor },
+                    { color: day.isToday ? c.textInverse : statusStyle.textColor },
                     !day.isCurrentMonth && styles.otherMonthText,
                   ]}
                 >
                   {day.day}
                 </Text>
                 {statusStyle.icon && (
-                  <Text style={[styles.statusIcon, { color: day.isToday ? '#fff' : statusStyle.textColor }]}>
+                  <Text style={[styles.statusIcon, { color: day.isToday ? c.textInverse : statusStyle.textColor }]}>
                     {statusStyle.icon}
                   </Text>
                 )}
@@ -102,15 +107,15 @@ export const CheckInCalendar: React.FC<CheckInCalendarProps> = ({
       {/* 图例 */}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: '#4CAF50' }]} />
+          <View style={[styles.legendDot, { backgroundColor: c.success }]} />
           <Text style={styles.legendText}>已完成</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: '#FFEBEE' }]} />
+          <View style={[styles.legendDot, { backgroundColor: c.dangerTint }]} />
           <Text style={styles.legendText}>未完成</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: '#FFF3E0' }]} />
+          <View style={[styles.legendDot, { backgroundColor: c.warningTint }]} />
           <Text style={styles.legendText}>已跳过</Text>
         </View>
       </View>
@@ -118,16 +123,16 @@ export const CheckInCalendar: React.FC<CheckInCalendarProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 12,
     padding: 16,
   },
   title: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: c.textPrimary,
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -139,7 +144,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     fontWeight: '500',
   },
   daysGrid: {
@@ -159,7 +164,7 @@ const styles = StyleSheet.create({
   },
   todayCell: {},
   todayContent: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.brand,
   },
   dayText: {
     fontSize: 15,
@@ -170,7 +175,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   otherMonthText: {
-    color: '#ccc',
+    color: c.textTertiary,
   },
   legend: {
     flexDirection: 'row',
@@ -190,6 +195,8 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 12,
-    color: '#666',
+    color: c.textSecondary,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -1,44 +1,24 @@
 
 import { StyleSheet, Platform } from 'react-native';
 import {
-  palette,
   radius,
   spacing,
   fontSize,
   fontWeight,
   shadow,
 } from '@/styles/designTokens';
+import { space } from '@/styles/decorTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
-/** 状态配色（用于日历） */
-export const STATUS_COLOR = {
-  completed: palette.success,
-  partial: palette.warning,
-  missed: palette.danger,
-  pending: palette.warning,
-  future: palette.gray[300],
-} as const;
-
-/** 状态点对应 emoji（用于日历小圆点） */
-export const STATUS_DOT = {
-  completed: '🟢',
-  partial: '🟡',
-  missed: '🔴',
-  pending: '🟡',
-  future: '⚪',
-} as const;
-
-export const habitStyles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   /* 容器 */
   container: {
     flex: 1,
-    // 深蓝紫星空渐变背景（按参考图：#181b38 → #242b4f）
-    // Web 走径向渐变模拟太空氛围；Native 用浅一档蓝紫底色 + 顶部紫红高光
-    backgroundColor: '#242b4f',
+    // 星空底不跟随主题，习惯页固定深空背景
+    backgroundColor: space.page,
     ...(Platform.OS === 'web'
-      ? ({
-          backgroundImage:
-            'radial-gradient(ellipse at 25% 0%, rgba(129,140,248,0.30) 0%, rgba(99,102,241,0.18) 28%, rgba(36,43,79,1) 60%, #181b38 100%)',
-        } as any)
+      ? ({ backgroundImage: space.gradientOverlay } as any)
       : {}),
   },
 
@@ -65,12 +45,12 @@ export const habitStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBtnText: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 22,
     lineHeight: 24,
     fontWeight: '300',
@@ -79,9 +59,9 @@ export const habitStyles = StyleSheet.create({
   /* ===== 顶部 Tabs ===== */
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   tabItem: {
     flex: 1,
@@ -91,11 +71,11 @@ export const habitStyles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: fontSize.base,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
   tabLabelActive: {
-    color: '#7DD3FC',
+    color: space.highlight,
     fontWeight: fontWeight.semibold,
   },
   tabUnderline: {
@@ -105,7 +85,7 @@ export const habitStyles = StyleSheet.create({
     right: '25%',
     height: 3,
     borderRadius: 2,
-    backgroundColor: '#7DD3FC',
+    backgroundColor: space.highlight,
   },
 
   /* ===== 通用 Section ===== */
@@ -116,7 +96,7 @@ export const habitStyles = StyleSheet.create({
   sectionTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.sm,
   },
 
@@ -131,13 +111,13 @@ export const habitStyles = StyleSheet.create({
   },
   dateText: {
     fontSize: fontSize.md,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
   progressCard: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     ...shadow.light,
@@ -150,7 +130,7 @@ export const habitStyles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     alignItems: 'center',
@@ -165,17 +145,17 @@ export const habitStyles = StyleSheet.create({
   statNumber: {
     fontSize: 22,
     fontWeight: fontWeight.bold,
-    color: palette.brand,
+    color: c.brand,
     marginBottom: 2,
   },
   statUnit: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginTop: 2,
   },
   statLabel: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
     marginTop: 4,
   },
@@ -196,19 +176,19 @@ export const habitStyles = StyleSheet.create({
     alignItems: 'center',
   },
   changeBadgeImprove: {
-    backgroundColor: 'rgba(52, 199, 89, 0.15)',
+    backgroundColor: c.successTint,
     borderWidth: 1,
-    borderColor: '#34C759',
+    borderColor: c.success,
   },
   changeBadgeSame: {
-    backgroundColor: 'rgba(142, 142, 147, 0.10)',
+    backgroundColor: c.cardAlt,
     borderWidth: 1,
-    borderColor: '#C7C7CC',
+    borderColor: c.borderStrong,
   },
   changeBadgeDecline: {
-    backgroundColor: 'rgba(255, 138, 101, 0.15)',
+    backgroundColor: c.brandTint,
     borderWidth: 1,
-    borderColor: '#FF8A65',
+    borderColor: c.brand,
   },
   changeBadgeText: {
     fontSize: 11,
@@ -237,14 +217,14 @@ export const habitStyles = StyleSheet.create({
     ...shadow.light,
   },
   emotionBannerEmpty: {
-    backgroundColor: '#FFF7E8',
+    backgroundColor: c.warmSoft,
     borderLeftWidth: 3,
-    borderLeftColor: palette.warning,
+    borderLeftColor: c.warning,
   },
   emotionBannerFilled: {
-    backgroundColor: '#FFFBF1',
+    backgroundColor: c.warmSoft,
     borderLeftWidth: 3,
-    borderLeftColor: palette.brand,
+    borderLeftColor: c.brand,
   },
   emotionEmoji: {
     fontSize: 32,
@@ -256,21 +236,21 @@ export const habitStyles = StyleSheet.create({
   emotionBannerTitle: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.medium,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   emotionBannerSub: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginTop: 2,
   },
   emotionRecordBtn: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.chip,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
   },
   emotionRecordBtnText: {
-    color: palette.white,
+    color: c.textInverse,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.medium,
   },
@@ -287,37 +267,37 @@ export const habitStyles = StyleSheet.create({
   progressNumber: {
     fontSize: 28,
     fontWeight: fontWeight.bold,
-    color: '#FBBF24',
+    color: c.warning,
   },
   progressTotal: {
     fontSize: fontSize.base,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     fontWeight: fontWeight.regular,
   },
   progressLabel: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   progressPercent: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
-    color: palette.brand,
+    color: c.brand,
   },
   progressBarOuter: {
     height: 10,
     borderRadius: 5,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     overflow: 'hidden',
   },
   progressBarInner: {
     height: '100%',
     borderRadius: 5,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
   },
   progressHint: {
     marginTop: spacing.xs,
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     textAlign: 'right',
   },
 
@@ -325,7 +305,7 @@ export const habitStyles = StyleSheet.create({
   taskCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     marginHorizontal: spacing.md,
@@ -338,15 +318,15 @@ export const habitStyles = StyleSheet.create({
     ...shadow.light,
   },
   taskCardCompleted: {
-    backgroundColor: '#FFFBF0', // 暖金色背景，完成感
+    backgroundColor: c.warmSurface,
     borderWidth: 1,
-    borderColor: '#FFE0A0',
+    borderColor: c.warmBorder,
   },
   taskIconWrap: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: palette.brandLight,
+    backgroundColor: c.brandTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.sm,
@@ -360,17 +340,17 @@ export const habitStyles = StyleSheet.create({
   taskName: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   taskEncourage: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: 2,
   },
   taskReward: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.warningLight,
+    backgroundColor: c.warningTint,
     paddingHorizontal: spacing.xs,
     paddingVertical: 2,
     borderRadius: radius.chip,
@@ -379,7 +359,7 @@ export const habitStyles = StyleSheet.create({
   },
   taskRewardText: {
     fontSize: fontSize.xs,
-    color: palette.warningDark,
+    color: c.warningText,
     fontWeight: fontWeight.semibold,
   },
   taskRight: {
@@ -392,17 +372,17 @@ export const habitStyles = StyleSheet.create({
   },
   taskStatusDoneText: {
     fontSize: fontSize.xs,
-    color: palette.successDark,
+    color: c.successText,
     marginLeft: 4,
   },
   taskStatusDoneTime: {
     fontSize: 11,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: 2,
   },
   taskPendingText: {
     fontSize: fontSize.xs,
-    color: palette.brand,
+    color: c.brand,
     marginBottom: 4,
     fontWeight: fontWeight.medium,
   },
@@ -410,11 +390,11 @@ export const habitStyles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
     borderRadius: radius.pill,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     ...shadow.light,
   },
   taskCheckinBtnText: {
-    color: palette.white,
+    color: c.textInverse,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
   },
@@ -422,7 +402,7 @@ export const habitStyles = StyleSheet.create({
   /* ===== 日历 ===== */
   calendarCard: {
     marginHorizontal: spacing.md,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     ...shadow.light,
@@ -437,18 +417,18 @@ export const habitStyles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   calendarNavBtnText: {
     fontSize: 18,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   calendarNavTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   weekdayRow: {
     flexDirection: 'row',
@@ -458,11 +438,11 @@ export const habitStyles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
   weekdayCellToday: {
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.semibold,
   },
   calendarGrid: {
@@ -478,14 +458,14 @@ export const habitStyles = StyleSheet.create({
   },
   dayNumber: {
     fontSize: fontSize.sm,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
   },
   dayNumberMuted: {
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
   dayNumberToday: {
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.bold,
   },
   dayDot: {
@@ -499,7 +479,7 @@ export const habitStyles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
   },
   legendRow: {
     flexDirection: 'row',
@@ -507,7 +487,7 @@ export const habitStyles = StyleSheet.create({
     marginTop: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: palette.border.light,
+    borderTopColor: c.divider,
   },
   legendItem: {
     flexDirection: 'row',
@@ -521,23 +501,23 @@ export const habitStyles = StyleSheet.create({
   },
   legendText: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   monthStats: {
     marginTop: spacing.sm,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: palette.border.light,
+    borderTopColor: c.divider,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   monthStatsText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   monthStatsValue: {
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.semibold,
   },
 
@@ -547,7 +527,7 @@ export const habitStyles = StyleSheet.create({
     marginBottom: spacing.md,
     borderRadius: radius.largeCard,
     padding: spacing.md,
-    backgroundColor: palette.brandLight,
+    backgroundColor: c.brandTint,
     ...shadow.light,
   },
   emotionCardRow: {
@@ -563,18 +543,18 @@ export const habitStyles = StyleSheet.create({
   },
   emotionCardLabel: {
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.semibold,
   },
   emotionCardNote: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginTop: 2,
     lineHeight: 20,
   },
   emotionCardTime: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginTop: 4,
   },
   emotionNoToday: {
@@ -582,7 +562,7 @@ export const habitStyles = StyleSheet.create({
     marginBottom: spacing.md,
     padding: spacing.md,
     borderRadius: radius.card,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     alignItems: 'center',
   },
   emotionNoTodayEmoji: {
@@ -591,21 +571,21 @@ export const habitStyles = StyleSheet.create({
   },
   emotionNoTodayText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   recordEmotionBtn: {
     marginHorizontal: spacing.md,
     marginBottom: spacing.lg,
     height: 52,
     borderRadius: radius.button,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.brand,
   },
   recordEmotionBtnText: {
-    color: palette.white,
+    color: c.textInverse,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
     marginLeft: 6,
@@ -615,12 +595,12 @@ export const habitStyles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     marginHorizontal: spacing.md,
     marginBottom: 1,
   },
   historyItemToday: {
-    backgroundColor: '#FFF6E5',
+    backgroundColor: c.warmSoft,
   },
   historyItemFirst: {
     borderTopLeftRadius: radius.card,
@@ -645,22 +625,22 @@ export const habitStyles = StyleSheet.create({
   },
   historyLabel: {
     fontSize: fontSize.base,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.semibold,
   },
   historyDate: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
   },
   historyChevron: {
     fontSize: 18,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginLeft: 6,
     lineHeight: 18,
   },
   historyNote: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginTop: 4,
     lineHeight: 18,
   },
@@ -669,22 +649,22 @@ export const habitStyles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: '#FFB74D',
+    backgroundColor: c.warning,
   },
   historyTodayBadgeText: {
     fontSize: 10,
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontWeight: '600',
   },
 
   /* ===== Modal ===== */
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.5)',
+    backgroundColor: c.overlay,
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     padding: spacing.lg,
@@ -694,14 +674,14 @@ export const habitStyles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: palette.gray[300],
+    backgroundColor: c.segmentBg,
     alignSelf: 'center',
     marginBottom: spacing.md,
   },
   modalTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: spacing.md,
     textAlign: 'center',
   },
@@ -717,12 +697,12 @@ export const habitStyles = StyleSheet.create({
     borderRadius: radius.card,
     borderWidth: 2,
     borderColor: 'transparent',
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     minWidth: 60,
   },
   emotionOptionSelected: {
-    borderColor: palette.brand,
-    backgroundColor: palette.brandLight,
+    borderColor: c.brand,
+    backgroundColor: c.brandTint,
   },
   emotionOptionEmoji: {
     fontSize: 28,
@@ -730,21 +710,21 @@ export const habitStyles = StyleSheet.create({
   },
   emotionOptionLabel: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
   emotionOptionLabelSelected: {
-    color: palette.brand,
+    color: c.brand,
     fontWeight: fontWeight.semibold,
   },
   emotionNoteInput: {
     borderWidth: 1,
-    borderColor: palette.border.default,
+    borderColor: c.border,
     borderRadius: radius.input,
     padding: spacing.sm,
     fontSize: fontSize.base,
-    color: palette.text.primary,
+    color: c.textPrimary,
     minHeight: 72,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     textAlignVertical: 'top',
     marginBottom: spacing.md,
   },
@@ -757,13 +737,13 @@ export const habitStyles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: radius.button,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.xs,
   },
   modalCancelBtnText: {
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontSize: fontSize.base,
     fontWeight: fontWeight.medium,
   },
@@ -771,16 +751,16 @@ export const habitStyles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: radius.button,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: spacing.xs,
   },
   modalSubmitBtnDisabled: {
-    backgroundColor: palette.gray[300],
+    backgroundColor: c.segmentBg,
   },
   modalSubmitBtnText: {
-    color: palette.white,
+    color: c.textInverse,
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
   },
@@ -791,25 +771,25 @@ export const habitStyles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: palette.border.light,
+    borderBottomColor: c.divider,
   },
   dayDetailBack: {
     fontSize: 24,
-    color: palette.text.primary,
+    color: c.textPrimary,
     paddingHorizontal: 4,
   },
   dayDetailTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginLeft: spacing.xs,
   },
   dayDetailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     marginHorizontal: spacing.md,
     marginBottom: spacing.sm,
     paddingVertical: spacing.sm,
@@ -819,26 +799,26 @@ export const habitStyles = StyleSheet.create({
   dayDetailName: {
     flex: 1,
     fontSize: fontSize.base,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: fontWeight.medium,
   },
   dayDetailStatus: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginLeft: spacing.sm,
   },
   dayDetailStatusDone: {
-    color: palette.success,
+    color: c.success,
   },
   dayDetailStatusMissed: {
-    color: palette.danger,
+    color: c.danger,
   },
   dayDetailStatusPending: {
-    color: palette.warning,
+    color: c.warning,
   },
   dayDetailStatusTime: {
     fontSize: fontSize.xs,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginLeft: 6,
   },
   emotionCardBanner: {
@@ -846,21 +826,21 @@ export const habitStyles = StyleSheet.create({
     alignItems: 'center',
     padding: spacing.md,
     borderRadius: radius.card,
-    backgroundColor: palette.brandLight,
+    backgroundColor: c.brandTint,
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
   },
   // 从预警页跳转时显示的底部提示条
   fromAlertHint: {
-    backgroundColor: palette.brandLight,
+    backgroundColor: c.brandTint,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: palette.border.light,
+    borderTopColor: c.divider,
   },
   fromAlertHintText: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
   },
 
@@ -868,7 +848,7 @@ export const habitStyles = StyleSheet.create({
   pointsCard: {
     marginHorizontal: spacing.md,
     marginBottom: 80, // 留出 FAB 空间
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.card,
     padding: spacing.md,
     ...shadow.light,
@@ -879,7 +859,7 @@ export const habitStyles = StyleSheet.create({
   pointsTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   pointsTagsRow: {
     flexDirection: 'row',
@@ -894,23 +874,23 @@ export const habitStyles = StyleSheet.create({
     alignItems: 'center',
   },
   pointsTagAvailable: {
-    backgroundColor: '#FFF3E0', // 浅橙
+    backgroundColor: c.tints.amber, // 浅橙
   },
   pointsTagUsed: {
-    backgroundColor: palette.bg.subtle, // 灰色
+    backgroundColor: c.cardAlt, // 灰色
   },
   pointsTagRedeem: {
-    backgroundColor: '#E8F5E9', // 浅绿
+    backgroundColor: c.tints.green, // 浅绿
   },
   pointsTagLabel: {
     fontSize: fontSize.xs,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginBottom: 2,
   },
   pointsTagValue: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   pointsChartWrap: {
     marginBottom: spacing.sm,
@@ -918,7 +898,7 @@ export const habitStyles = StyleSheet.create({
   pointsSectionLabel: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     marginBottom: spacing.sm,
   },
   pointsRuleBtn: {
@@ -928,11 +908,11 @@ export const habitStyles = StyleSheet.create({
     marginTop: spacing.xs,
     paddingVertical: 10,
     borderRadius: radius.pill,
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
   },
   pointsRuleBtnText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
 
@@ -952,20 +932,20 @@ export const habitStyles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   pointsActionBtnPrimary: {
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     ...shadow.light,
   },
   pointsActionBtnPrimaryText: {
     fontSize: fontSize.sm,
-    color: palette.text.inverse,
+    color: c.textInverse,
     fontWeight: fontWeight.bold,
   },
   pointsActionBtnGhost: {
-    backgroundColor: palette.bg.subtle,
+    backgroundColor: c.cardAlt,
   },
   pointsActionBtnGhostText: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     fontWeight: fontWeight.medium,
   },
 
@@ -977,7 +957,7 @@ export const habitStyles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: palette.brand,
+    backgroundColor: c.brand,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow.light,
@@ -989,7 +969,7 @@ export const habitStyles = StyleSheet.create({
   // ===== 积分规则 Modal =====
   rulesModalMask: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
@@ -997,7 +977,7 @@ export const habitStyles = StyleSheet.create({
   rulesModalCard: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: palette.bg.card,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
@@ -1015,12 +995,12 @@ export const habitStyles = StyleSheet.create({
   rulesModalTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: palette.text.primary,
+    color: c.textPrimary,
   },
   rulesModalClose: {
     marginLeft: 'auto',
     fontSize: 22,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     paddingHorizontal: spacing.xs,
   },
   rulesModalItem: {
@@ -1028,7 +1008,7 @@ export const habitStyles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.bg.subtle,
+    borderBottomColor: c.divider,
   },
   rulesModalItemEmoji: {
     fontSize: 22,
@@ -1040,20 +1020,14 @@ export const habitStyles = StyleSheet.create({
   rulesModalItemTitle: {
     fontSize: fontSize.base,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 2,
   },
   rulesModalItemDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 20,
   },
 });
 
-/** Web 端特殊样式补丁（阴影 / 居中） */
-export const webFixStyles = {
-  shadowContainer: Platform.select({
-    web: { boxShadow: '0 2px 8px rgba(255,138,101,0.10)' } as any,
-    default: {},
-  }),
-};
+export const useHabitStyles = createThemedStyles(makeStyles);

@@ -1,4 +1,6 @@
 
+import { category } from '@/styles/decorTokens';
+
 export type AchievementCategory =
   | 'habit'      // 习惯打卡 🌱
   | 'chat'       // 对话互动 💬
@@ -29,9 +31,9 @@ export const CATEGORY_THEME: Record<AchievementCategory, {
   icon: string;
   label: string;
 }> = {
-  habit:     { bg: '#E8F5E9', accent: '#4CAF50', icon: '🌱', label: '习惯' },
-  chat:      { bg: '#E3F2FD', accent: '#1890FF', icon: '💬', label: '对话' },
-  emotion:   { bg: '#FCE4EC', accent: '#EB2F96', icon: '❤️', label: '情绪' },
-  milestone:  { bg: '#F3E5F5', accent: '#722ED1', icon: '🏆', label: '里程碑' },
-  special:   { bg: '#FFF1F0', accent: '#F5222D', icon: '⭐', label: '特殊' },
+  habit:     { ...category.habit, icon: '🌱', label: '习惯' },
+  chat:      { ...category.chat, icon: '💬', label: '对话' },
+  emotion:   { ...category.emotion, icon: '❤️', label: '情绪' },
+  milestone:  { ...category.milestone, icon: '🏆', label: '里程碑' },
+  special:   { ...category.special, icon: '⭐', label: '特殊' },
 };

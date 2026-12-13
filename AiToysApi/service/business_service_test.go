@@ -54,7 +54,10 @@ func newAlertService(t *testing.T) (*service.ChildAlertService, *testutil.MockDB
 func newSessionService(t *testing.T) (*service.ChatSessionService, *testutil.MockDB) {
 	t.Helper()
 	mock := testutil.NewMockDB(t)
-	return service.NewChatSessionService(repository.NewChatSessionRepository(mock.GORM)), mock
+	return service.NewChatSessionService(
+		repository.NewChatSessionRepository(mock.GORM),
+		repository.NewDeviceRepository(mock.GORM),
+	), mock
 }
 
 // newMessageService 创建带 mock DB 的消息 Service。

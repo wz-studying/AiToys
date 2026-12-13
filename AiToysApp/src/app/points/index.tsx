@@ -12,10 +12,10 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChildStore } from '@/store';
-import { Button, PageHeader } from '@/components/ui';
+import { Button, PageHeader } from '@/components/common';
 import { ScenarioEmpty } from '@/components/common/scenarioEmpty';
 import { SkeletonList } from '@/components/common/skeleton';
-import { commonStyles } from '../../features/points/styles';
+import { usePointsStyles } from '../../features/points/styles';
 import { usePointsOverview } from '../../features/points/hooks/usePointsOverview';
 import { usePointsTrend } from '../../features/points/hooks/usePointsTrend';
 import { usePointsTransactions } from '../../features/points/hooks/usePointsTransactions';
@@ -26,12 +26,17 @@ import { RecordItem } from '../../features/points/components/recordItem';
 import { PAGE_TITLE } from '@/constants/messages';
 import type { PointsRecord } from '../../features/points/api';
 
+import { useSemanticColors } from '@/styles/useThemedStyles';
+
 // ===== 顶部小标题 =====
 function SectionHeader({ title }: { title: string }) {
-  return <Text style={commonStyles.cardTitle}>{title}</Text>;
+  const styles = usePointsStyles();
+  return <Text style={styles.cardTitle}>{title}</Text>;
 }
 
 export default function PointsScreen() {
+  const styles = usePointsStyles();
+  const c = useSemanticColors();
   const router = useRouter();
   const { currentChild } = useChildStore();
   const childId = currentChild?.id ?? null;
@@ -73,7 +78,7 @@ export default function PointsScreen() {
   // ===== 加载骨架 =====
   if (loading && list.length === 0 && !overview) {
     return (
-      <SafeAreaView style={commonStyles.container}>
+      <SafeAreaView style={styles.container}>
         <PageHeader
           title={PAGE_TITLE.Points ?? '我的积分'}
           onBack={() => router.back()}
@@ -90,12 +95,12 @@ export default function PointsScreen() {
   const usedPoints = overview?.usedPoints ?? 0;
 
   return (
-    <SafeAreaView style={commonStyles.container}>
+    <SafeAreaView style={styles.container}>
       <PageHeader
         title={PAGE_TITLE.Points ?? '我的积分'}
         onBack={() => router.back()}
         rightSlot={
-          <Text style={{ ...commonStyles.headerRight, color: '#fff' }}>
+          <Text style={{ ...styles.headerRight, color: c.textInverse }}>
             ⭐ {availablePoints} 可用
           </Text>
         }
@@ -105,7 +110,7 @@ export default function PointsScreen() {
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={[
-          commonStyles.listPadding,
+          styles.listPadding,
           list.length === 0 && { flexGrow: 1 },
         ]}
         refreshControl={
@@ -116,9 +121,9 @@ export default function PointsScreen() {
         ListHeaderComponent={
           <View>
             {/* 顶部积分-习惯关联引导（积分 = 0 时强提示） */}
-            <View style={commonStyles.guideBanner}>
-              <Text style={commonStyles.guideBannerEmoji}>🎯</Text>
-              <Text style={commonStyles.guideBannerText}>
+            <View style={styles.guideBanner}>
+              <Text style={styles.guideBannerEmoji}>🎯</Text>
+              <Text style={styles.guideBannerText}>
                 {totalPoints === 0
                   ? '🌟 完成今日习惯，获得第一笔积分'
                   : '完成习惯就能赚积分哦！'}
@@ -128,7 +133,7 @@ export default function PointsScreen() {
                   onPress={() => router.push('/habit')}
                   activeOpacity={0.7}
                 >
-                  <Text style={commonStyles.guideBannerLink}>去打卡 ›</Text>
+                  <Text style={styles.guideBannerLink}>去打卡 ›</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -142,16 +147,16 @@ export default function PointsScreen() {
 
             {/* 可兑换 = 0 时激励卡 */}
             {availablePoints === 0 && totalPoints > 0 && (
-              <View style={commonStyles.redeemTipCard}>
-                <Text style={commonStyles.redeemTipEmoji}>🎁</Text>
-                <Text style={commonStyles.redeemTipText}>
+              <View style={styles.redeemTipCard}>
+                <Text style={styles.redeemTipEmoji}>🎁</Text>
+                <Text style={styles.redeemTipText}>
                   坚持打卡，解锁更多奖励
                 </Text>
               </View>
             )}
 
             {/* 趋势图 */}
-            <View style={commonStyles.card}>
+            <View style={styles.card}>
               <SectionHeader title="近 7 天积分趋势" />
               {trendLoading && trend.length === 0 ? (
                 <View style={{ height: 140 }}>
@@ -163,9 +168,9 @@ export default function PointsScreen() {
             </View>
 
             {/* 筛选条 */}
-            <View style={commonStyles.card}>
-              <View style={commonStyles.cardHeaderRow}>
-                <Text style={commonStyles.cardTitle}>积分明细</Text>
+            <View style={styles.card}>
+              <View style={styles.cardHeaderRow}>
+                <Text style={styles.cardTitle}>积分明细</Text>
                 <FilterBar value={filter} onChange={setFilter} />
               </View>
             </View>
@@ -181,7 +186,7 @@ export default function PointsScreen() {
           ) : !loading && list.length === 0 ? (
             <View style={{ padding: 32, alignItems: 'center' }}>
               <Text style={{ fontSize: 36, marginBottom: 8 }}>🔍</Text>
-              <Text style={{ color: '#6B7280', fontSize: 14 }}>
+              <Text style={{ color: c.textSecondary, fontSize: 14 }}>
                 当前筛选下没有数据
               </Text>
             </View>
@@ -194,7 +199,7 @@ export default function PointsScreen() {
                 style={{
                   textAlign: 'center',
                   padding: 16,
-                  color: '#6B7280',
+                  color: c.textSecondary,
                   fontSize: 13,
                 }}
               >
@@ -203,7 +208,7 @@ export default function PointsScreen() {
             ) : null}
 
             {/* 底部：商城入口 + 规则入口（点击弹出 Modal） */}
-            <View style={commonStyles.bottomBar}>
+            <View style={styles.bottomBar}>
               <Button
                 title="🎁 积分商城"
                 variant="brand"
@@ -212,11 +217,11 @@ export default function PointsScreen() {
                 onPress={() => router.push('/points/redeem')}
               />
               <TouchableOpacity
-                style={commonStyles.redeemRuleBtn}
+                style={styles.redeemRuleBtn}
                 onPress={() => setRulesVisible(true)}
                 activeOpacity={0.7}
               >
-                <Text style={commonStyles.redeemRuleBtnText}>
+                <Text style={styles.redeemRuleBtnText}>
                   📖 积分获取规则
                 </Text>
               </TouchableOpacity>
@@ -233,56 +238,56 @@ export default function PointsScreen() {
         onRequestClose={() => setRulesVisible(false)}
       >
         <Pressable
-          style={commonStyles.rulesModalMask}
+          style={styles.rulesModalMask}
           onPress={() => setRulesVisible(false)}
         >
           <Pressable
-            style={commonStyles.rulesModalCard}
+            style={styles.rulesModalCard}
             onPress={(e) => e.stopPropagation()}
           >
-            <View style={commonStyles.rulesModalHeader}>
-              <Text style={commonStyles.rulesModalEmoji}>📖</Text>
-              <Text style={commonStyles.rulesModalTitle}>积分获取规则</Text>
+            <View style={styles.rulesModalHeader}>
+              <Text style={styles.rulesModalEmoji}>📖</Text>
+              <Text style={styles.rulesModalTitle}>积分获取规则</Text>
               <TouchableOpacity onPress={() => setRulesVisible(false)}>
-                <Text style={commonStyles.rulesModalClose}>×</Text>
+                <Text style={styles.rulesModalClose}>×</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={commonStyles.rulesModalItem}>
-              <Text style={commonStyles.rulesModalItemEmoji}>📌</Text>
-              <View style={commonStyles.rulesModalItemBody}>
-                <Text style={commonStyles.rulesModalItemTitle}>完成任务打卡</Text>
-                <Text style={commonStyles.rulesModalItemDesc}>
+            <View style={styles.rulesModalItem}>
+              <Text style={styles.rulesModalItemEmoji}>📌</Text>
+              <View style={styles.rulesModalItemBody}>
+                <Text style={styles.rulesModalItemTitle}>完成任务打卡</Text>
+                <Text style={styles.rulesModalItemDesc}>
                   每完成一个习惯打卡获得 +10 积分
                 </Text>
               </View>
             </View>
 
-            <View style={commonStyles.rulesModalItem}>
-              <Text style={commonStyles.rulesModalItemEmoji}>🔥</Text>
-              <View style={commonStyles.rulesModalItemBody}>
-                <Text style={commonStyles.rulesModalItemTitle}>连续打卡奖励</Text>
-                <Text style={commonStyles.rulesModalItemDesc}>
+            <View style={styles.rulesModalItem}>
+              <Text style={styles.rulesModalItemEmoji}>🔥</Text>
+              <View style={styles.rulesModalItemBody}>
+                <Text style={styles.rulesModalItemTitle}>连续打卡奖励</Text>
+                <Text style={styles.rulesModalItemDesc}>
                   连续 7 天额外 +20 分，连续 30 天额外 +100 分
                 </Text>
               </View>
             </View>
 
-            <View style={commonStyles.rulesModalItem}>
-              <Text style={commonStyles.rulesModalItemEmoji}>🏅</Text>
-              <View style={commonStyles.rulesModalItemBody}>
-                <Text style={commonStyles.rulesModalItemTitle}>解锁勋章</Text>
-                <Text style={commonStyles.rulesModalItemDesc}>
+            <View style={styles.rulesModalItem}>
+              <Text style={styles.rulesModalItemEmoji}>🏅</Text>
+              <View style={styles.rulesModalItemBody}>
+                <Text style={styles.rulesModalItemTitle}>解锁勋章</Text>
+                <Text style={styles.rulesModalItemDesc}>
                   解锁新勋章每次额外获得 +30 积分
                 </Text>
               </View>
             </View>
 
-            <View style={commonStyles.rulesModalItem}>
-              <Text style={commonStyles.rulesModalItemEmoji}>🎁</Text>
-              <View style={commonStyles.rulesModalItemBody}>
-                <Text style={commonStyles.rulesModalItemTitle}>兑换奖励</Text>
-                <Text style={commonStyles.rulesModalItemDesc}>
+            <View style={styles.rulesModalItem}>
+              <Text style={styles.rulesModalItemEmoji}>🎁</Text>
+              <View style={styles.rulesModalItemBody}>
+                <Text style={styles.rulesModalItemTitle}>兑换奖励</Text>
+                <Text style={styles.rulesModalItemDesc}>
                   在积分商城用积分兑换实物奖励
                 </Text>
               </View>

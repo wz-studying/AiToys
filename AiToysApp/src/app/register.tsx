@@ -15,10 +15,12 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore, alert } from '@/store';
-import { MSG, BTN, PAGE_TITLE, REGISTER_PAGE } from '@/constants/messages';
-import { Button, Card, PageHeader } from '@/components/ui';
+import { BTN, PAGE_TITLE, REGISTER_PAGE } from '@/constants/messages';
+import { Button, PageHeader } from '@/components/common';
 import { boxShadowOf } from '@/styles/shadow';
 
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 type FieldKey = 'username' | 'email' | 'password' | 'confirmPassword' | 'nickname' | 'phone';
 
 // ---------- 校验规则 ----------
@@ -73,7 +75,6 @@ const passwordStrength = (pwd: string): 0 | 1 | 2 | 3 => {
 };
 
 const STRENGTH_LABEL = ['', '弱', '中', '强'];
-const STRENGTH_COLOR = ['#E5E7EB', '#FF3B30', '#FF9500', '#34C759'];
 
 const EMPTY_ERRORS: Record<FieldKey, string> = {
   username: '',
@@ -93,6 +94,9 @@ const EMPTY_TOUCHED: Record<FieldKey, boolean> = {
 };
 
 export default function RegisterPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const { register, isLoading } = useAuthStore();
 
@@ -123,6 +127,11 @@ export default function RegisterPage() {
   const strength = useMemo(
     () => passwordStrength(form.password),
     [form.password]
+  );
+
+  const strengthColors = useMemo(
+    () => [c.border, c.danger, c.warning, c.success],
+    [c]
   );
 
   const setField = useCallback(
@@ -316,7 +325,7 @@ export default function RegisterPage() {
                       style={[
                         styles.strengthBar,
                         strength >= i && {
-                          backgroundColor: STRENGTH_COLOR[strength],
+                          backgroundColor: strengthColors[strength],
                         },
                       ]}
                     />
@@ -325,7 +334,7 @@ export default function RegisterPage() {
                 <Text
                   style={[
                     styles.strengthLabel,
-                    { color: STRENGTH_COLOR[strength] },
+                    { color: strengthColors[strength] },
                   ]}
                 >
                   {STRENGTH_LABEL[strength]}
@@ -488,6 +497,9 @@ type FieldProps = {
 };
 
 function Field(props: FieldProps) {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const {
     icon,
     placeholder,
@@ -522,7 +534,7 @@ function Field(props: FieldProps) {
           ref={inputRef}
           style={styles.input}
           placeholder={placeholder}
-          placeholderTextColor="#9AA3B2"
+          placeholderTextColor={c.textTertiary}
           value={value}
           onChangeText={onChangeText}
           onFocus={onFocus}
@@ -547,10 +559,10 @@ function Field(props: FieldProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F4F7',
+    backgroundColor: c.cardAlt,
   },
   kav: { flex: 1 },
 
@@ -566,14 +578,14 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#FFF1E8',
+    backgroundColor: c.tints.peach,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
     ...Platform.select({
-      web: { boxShadow: '0 6px 16px rgba(255, 149, 0, 0.2)' },
+      web: { boxShadow: boxShadowOf({ y: 3, blur: 8, color: c.warning, opacity: 0.2 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 4, blur: 10, color: '#FF9500', opacity: 0.2 }),
+        boxShadow: boxShadowOf({ y: 4, blur: 10, color: c.warning, opacity: 0.2 }),
         elevation: 4,
       },
     }),
@@ -582,22 +594,22 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#0F172A',
+    color: c.textPrimary,
     marginBottom: 4,
   },
   brandSubtitle: {
     fontSize: 13,
-    color: '#6B7280',
+    color: c.textSecondary,
   },
 
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 20,
     ...Platform.select({
-      web: { boxShadow: '0 10px 30px rgba(15, 23, 42, 0.06)' },
+      web: { boxShadow: boxShadowOf({ y: 5, blur: 15, color: c.textPrimary, opacity: 0.06 }) },
       default: {
-        boxShadow: boxShadowOf({ y: 8, blur: 20, color: '#0F172A', opacity: 0.06 }),
+        boxShadow: boxShadowOf({ y: 8, blur: 20, color: c.textPrimary, opacity: 0.06 }),
         elevation: 3,
       },
     }),
@@ -606,38 +618,38 @@ const styles = StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: c.cardAlt,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: c.border,
     paddingHorizontal: 14,
     height: 52,
     marginBottom: 4,
   },
   fieldFocused: {
-    backgroundColor: '#fff',
-    borderColor: '#007AFF',
+    backgroundColor: c.card,
+    borderColor: c.info,
     ...Platform.select({
-      web: { boxShadow: '0 0 0 3px rgba(0,122,255,0.12)' },
+      web: { boxShadow: boxShadowOf({ blur: 0, color: c.info, opacity: 0.12 }) },
       default: {},
     }),
   },
   fieldError: {
-    borderColor: '#FF3B30',
-    backgroundColor: '#FFF5F5',
+    borderColor: c.danger,
+    backgroundColor: c.tints.rose,
   },
   fieldIcon: { fontSize: 18, marginRight: 10 },
   input: {
     flex: 1,
     fontSize: 16,
-    color: '#0F172A',
+    color: c.textPrimary,
     paddingVertical: 0,
   },
   rightSlot: { padding: 6, marginLeft: 4 },
   eyeIcon: { fontSize: 18 },
 
   fieldErrorText: {
-    color: '#FF3B30',
+    color: c.danger,
     fontSize: 12,
     marginTop: 4,
     marginBottom: 8,
@@ -660,7 +672,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: c.segmentBg,
     maxWidth: 60,
   },
   strengthLabel: {
@@ -672,7 +684,7 @@ const styles = StyleSheet.create({
   },
 
   submitError: {
-    color: '#FF3B30',
+    color: c.danger,
     fontSize: 13,
     marginTop: 8,
     marginBottom: 4,
@@ -686,10 +698,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 18,
   },
-  footerText: { fontSize: 14, color: '#6B7280' },
+  footerText: { fontSize: 14, color: c.textSecondary },
   footerLink: {
     fontSize: 14,
-    color: '#FF9500',
+    color: c.warning,
     fontWeight: '600',
     marginLeft: 6,
   },
@@ -697,7 +709,7 @@ const styles = StyleSheet.create({
   legal: {
     marginTop: 20,
     fontSize: 12,
-    color: '#9AA3B2',
+    color: c.textTertiary,
     textAlign: 'center',
   },
 
@@ -714,18 +726,18 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 4,
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#fff',
+    borderColor: c.borderStrong,
+    backgroundColor: c.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
   },
   checkboxOn: {
-    backgroundColor: '#007AFF',
-    borderColor: '#007AFF',
+    backgroundColor: c.info,
+    borderColor: c.info,
   },
   checkmark: {
-    color: '#fff',
+    color: c.textInverse,
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 14,
@@ -733,11 +745,13 @@ const styles = StyleSheet.create({
   agreeText: {
     flex: 1,
     fontSize: 13,
-    color: '#475569',
+    color: c.textPrimary,
     lineHeight: 20,
   },
   agreeLink: {
-    color: '#FF9500',
+    color: c.warning,
     fontWeight: '600',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

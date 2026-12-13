@@ -8,7 +8,9 @@ import {
   StyleProp,
   Platform,
 } from 'react-native';
-import { palette, radius } from '@/styles/designTokens';
+import { radius } from '@/styles/designTokens';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 interface SkeletonProps {
   width?: number;
@@ -23,6 +25,7 @@ export function Skeleton({
   borderRadius = 4,
   style,
 }: SkeletonProps) {
+  const styles = useStyles();
   const opacity = useRef(new Animated.Value(0.4)).current;
 
   useEffect(() => {
@@ -67,14 +70,7 @@ export function SkeletonCircle({
   size?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  return (
-    <Skeleton
-      width={size}
-      height={size}
-      borderRadius={size / 2}
-      style={style}
-    />
-  );
+  return <Skeleton width={size} height={size} borderRadius={size / 2} style={style} />;
 }
 
 /**
@@ -101,6 +97,7 @@ export function SkeletonList({
 }
 
 export function SkeletonCard({ rows = 3, count = 1 }: { rows?: number; count?: number }) {
+  const styles = useStyles();
   const cards = Array.from({ length: count });
   return (
     <View>
@@ -115,12 +112,7 @@ export function SkeletonCard({ rows = 3, count = 1 }: { rows?: number; count?: n
             </View>
           </View>
           {Array.from({ length: rows }).map((_, i) => (
-            <Skeleton
-              key={i}
-              height={12}
-              width={i === rows - 1 ? 120 : 180}
-              style={{ marginTop: 12 }}
-            />
+            <Skeleton key={i} height={12} width={i === rows - 1 ? 120 : 180} style={{ marginTop: 12 }} />
           ))}
         </View>
       ))}
@@ -143,7 +135,13 @@ export function SkeletonText({
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton
           key={i}
-          width={i === lines - 1 ? (typeof lastLineWidth === 'number' ? lastLineWidth : (lastLineWidth as unknown as number)) : '100%' as unknown as number}
+          width={
+            i === lines - 1
+              ? typeof lastLineWidth === 'number'
+                ? lastLineWidth
+                : (lastLineWidth as unknown as number)
+              : ('100%' as unknown as number)
+          }
           height={12}
           style={{ marginBottom: 8 }}
         />
@@ -152,18 +150,21 @@ export function SkeletonText({
   );
 }
 
-const styles = StyleSheet.create({
-  box: {
-    backgroundColor: palette.gray[200],
-  },
-  card: {
-    backgroundColor: palette.bg.card,
-    borderRadius: radius.card,
-    padding: 16,
-  },
-  cardHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-});
+const makeStyles = (c: SemanticColors) =>
+  StyleSheet.create({
+    box: {
+      backgroundColor: c.cardAlt,
+    },
+    card: {
+      backgroundColor: c.card,
+      borderRadius: radius.card,
+      padding: 16,
+    },
+    cardHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+  });
+
+const useStyles = createThemedStyles(makeStyles);

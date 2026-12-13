@@ -16,13 +16,13 @@ import {
   Clipboard,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { palette, radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
-import { PageHeader } from '@/components/ui';
+import { radius, spacing, fontSize, fontWeight } from '@/styles/designTokens';
+import { PageHeader } from '@/components/common';
 import { toast } from '@/store/useToastStore';
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles, useSemanticColors } from '@/styles/useThemedStyles';
 
-const BG_COLOR = '#F5F7FA';
-const CARD_COLOR = '#FFFFFF';
 const SUPPORT_PHONE = '400-888-1234';
 const SUPPORT_PHONE_DIAL = SUPPORT_PHONE.replace(/[^\d+]/g, '');
 const SUPPORT_EMAIL = 'support@aitoys.example.com';
@@ -33,6 +33,8 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 function HighlightedText({ text, keyword }: { text: string; keyword: string }) {
+  const styles = useStyles();
+
   if (!keyword) return <>{text}</>;
 
   const kw = keyword.toLowerCase();
@@ -141,6 +143,9 @@ const FAQS: FAQ[] = [
 ];
 
 export default function HelpPage() {
+  const styles = useStyles();
+  const c = useSemanticColors();
+
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
@@ -194,7 +199,7 @@ export default function HelpPage() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG_COLOR} />
+      <StatusBar barStyle="dark-content" backgroundColor={c.cardAlt} />
 
       {/* 顶部导航 */}
       <PageHeader title="帮助中心" onBack={handleBack} />
@@ -219,7 +224,7 @@ export default function HelpPage() {
               value={keyword}
               onChangeText={setKeyword}
               placeholder="搜索常见问题"
-              placeholderTextColor={palette.text.tertiary}
+              placeholderTextColor={c.textTertiary}
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"
@@ -323,8 +328,8 @@ export default function HelpPage() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG_COLOR },
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.cardAlt },
   scrollContent: {
     paddingBottom: spacing.xl,
   },
@@ -342,12 +347,12 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 4,
   },
   heroDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
   },
 
   // ===== 搜索 =====
@@ -358,12 +363,12 @@ const styles = StyleSheet.create({
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     paddingHorizontal: spacing.md,
     height: 44,
     borderWidth: 1,
-    borderColor: palette.border.light,
+    borderColor: c.divider,
   },
   searchIcon: {
     fontSize: 16,
@@ -372,19 +377,19 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
     paddingVertical: 0,
   },
   searchClear: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: palette.text.tertiary,
+    backgroundColor: c.textTertiary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchClearText: {
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontSize: 12,
     fontWeight: '600',
     lineHeight: 14,
@@ -392,7 +397,7 @@ const styles = StyleSheet.create({
 
   // ===== 空态 =====
   emptyWrap: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
     borderRadius: radius.largeCard,
@@ -407,30 +412,30 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
-    color: palette.text.primary,
+    color: c.textPrimary,
     marginBottom: 4,
   },
   emptyDesc: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     textAlign: 'center',
   },
 
   // ===== 关键词高亮 =====
   highlightHit: {
-    backgroundColor: 'rgba(255, 149, 0, 0.22)',
-    color: palette.primary,
+    backgroundColor: c.warningTint,
+    color: c.brand,
     fontWeight: fontWeight.semibold,
   },
 
   // ===== FAQ 卡片 =====
   card: {
-    backgroundColor: CARD_COLOR,
+    backgroundColor: c.card,
     borderRadius: radius.largeCard,
     marginHorizontal: spacing.md,
     marginBottom: spacing.md,
     overflow: 'hidden',
-    boxShadow: boxShadowOf({ y: 1, blur: 4, color: '#000', opacity: 0.04 }),
+    boxShadow: boxShadowOf({ y: 1, blur: 4, color: c.textPrimary, opacity: 0.04 }),
     elevation: 1,
   },
   faqItem: {
@@ -443,44 +448,44 @@ const styles = StyleSheet.create({
     width: 32,
     fontSize: 13,
     fontWeight: fontWeight.bold,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginRight: spacing.sm,
   },
   faqIndexOpen: {
-    color: palette.primary,
+    color: c.brand,
   },
   faqQuestion: {
     flex: 1,
     fontSize: fontSize.md,
-    color: palette.text.primary,
+    color: c.textPrimary,
     fontWeight: '500',
   },
   faqArrow: {
     fontSize: 18,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     marginLeft: spacing.xs,
     fontWeight: '600',
   },
   faqArrowOpen: {
-    color: palette.primary,
+    color: c.brand,
     transform: [{ rotate: '180deg' }],
   },
   faqAnswerWrap: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
     paddingTop: 2,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: c.cardAlt,
   },
   faqAnswer: {
     fontSize: fontSize.sm,
-    color: palette.text.secondary,
+    color: c.textSecondary,
     lineHeight: 22,
     paddingLeft: 32 + spacing.sm,
   },
 
   divider: {
     height: 1,
-    backgroundColor: palette.border.light,
+    backgroundColor: c.divider,
     marginLeft: spacing.md,
   },
 
@@ -497,14 +502,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.largeCard,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    boxShadow: boxShadowOf({ y: 2, blur: 6, color: '#000', opacity: 0.08 }),
+    boxShadow: boxShadowOf({ y: 2, blur: 6, color: c.textPrimary, opacity: 0.08 }),
     elevation: 2,
   },
   contactPhoneBtn: {
-    backgroundColor: palette.primary,
+    backgroundColor: c.brand,
   },
   contactEmailBtn: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: c.info,
   },
   contactIcon: {
     fontSize: 28,
@@ -517,24 +522,26 @@ const styles = StyleSheet.create({
   contactTitle: {
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
-    color: '#FFFFFF',
+    color: c.textInverse,
     marginBottom: 2,
   },
   contactSub: {
     fontSize: 13,
-    color: '#FFFFFF',
+    color: c.textInverse,
     opacity: 0.92,
   },
   contactArrow: {
     fontSize: 22,
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontWeight: '300',
   },
 
   footnote: {
     fontSize: 12,
-    color: palette.text.tertiary,
+    color: c.textTertiary,
     textAlign: 'center',
     marginTop: spacing.md,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -1,7 +1,7 @@
 ﻿
 import React from 'react';
 import { View, Text } from 'react-native';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
 import { EMOTION_META, type EmotionType } from './emotionMeta';
 import type { EmotionRecord } from '@/api/habitApi';
 
@@ -21,6 +21,7 @@ function formatRecordTime(iso: string): string {
 }
 
 export const EmotionCard = React.memo(function EmotionCard({ record }: Props) {
+  const habitStyles = useHabitStyles();
   if (!record) return null;
   const meta = EMOTION_META[record.emotionType as EmotionType];
   if (!meta) return null;
@@ -51,6 +52,7 @@ export const EmotionCard = React.memo(function EmotionCard({ record }: Props) {
 });
 
 export const EmotionEmpty = React.memo(function EmotionEmpty() {
+  const habitStyles = useHabitStyles();
   return (
     <View style={habitStyles.emotionNoToday}>
       <Text style={habitStyles.emotionNoTodayEmoji}>💭</Text>

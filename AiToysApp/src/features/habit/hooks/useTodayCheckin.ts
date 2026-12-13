@@ -55,13 +55,16 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
   const submitCheckin = useCallback(
     async (taskId: number): Promise<CheckinResult> => {
       // 乐观更新
-      let wasCompleted = false;
-      let taskSnapshot: TodayTask | null = null;
+      // 用对象承载回调里的快照，避免 TS 把闭包内赋值当成未发生
+      const pending: { wasCompleted: boolean; taskSnapshot: TodayTask | null } = {
+        wasCompleted: false,
+        taskSnapshot: null,
+      };
       setData((prev) => {
         if (!prev) return prev;
         const original = prev.tasks.find((t) => t.id === taskId);
-        taskSnapshot = original ?? null;
-        wasCompleted = original?.checkInStatus === 'completed';
+        pending.taskSnapshot = original ?? null;
+        pending.wasCompleted = original?.checkInStatus === 'completed';
         const tasks = prev.tasks.map((t) =>
           t.id === taskId
             ? { ...t, checkInStatus: 'completed' as const, completedAt: new Date().toISOString() }
@@ -90,7 +93,8 @@ export function useTodayCheckin(childId?: number | null): UseTodayCheckinResult 
 
       // 触发庆祝弹窗（仅当状态由 未完成 → 已完成）
       // 避免对已完成项重复点击时再次弹窗
-      if (!wasCompleted && taskSnapshot) {
+      if (!pending.wasCompleted && pending.taskSnapshot) {
+        const taskSnapshot = pending.taskSnapshot;
         const childName = currentChild?.name ?? taskSnapshot.taskName ?? '小明';
         eventBus.emit(HabitEvents.COMPLETED, {
           taskId,

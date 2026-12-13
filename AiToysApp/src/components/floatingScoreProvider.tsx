@@ -7,12 +7,7 @@ import React, {
   useState,
 } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  Dimensions,
-  TouchableWithoutFeedback,
-} from 'react-native';
+ View, Text, StyleSheet, Dimensions, TouchableWithoutFeedback } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -21,8 +16,9 @@ import Animated, {
   runOnJS,
   Easing,
 } from 'react-native-reanimated';
-import { palette, fontSize, fontWeight } from '@/styles/designTokens';
+import { fontSize, fontWeight } from '@/styles/designTokens';
 import { boxShadowOf } from '@/styles/shadow';
+import { gold } from '@/styles/decorTokens';
 
 interface FloatingItem {
   id: number;
@@ -165,17 +161,17 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 215, 0, 0.95)',
+    backgroundColor: gold.bright + 'F2',
     borderRadius: 26,
     paddingVertical: 10,
     paddingHorizontal: 24,
-    boxShadow: boxShadowOf({ y: 4, blur: 8, color: '#B8860B', opacity: 0.4 }),
+    boxShadow: boxShadowOf({ y: 4, blur: 8, color: gold.deep, opacity: 0.4 }),
     elevation: 8,
   },
   floatText: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    color: '#7B3F00',
+    color: gold.text,
     letterSpacing: 1,
   },
 });

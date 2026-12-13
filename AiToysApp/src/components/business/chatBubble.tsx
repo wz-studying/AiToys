@@ -7,6 +7,9 @@ import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 import type { ChatMessage } from '@/types';
 import { formatRelativeTime } from '@/utils';
 
+
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 interface ChatBubbleProps {
   message: ChatMessage;
   showTime?: boolean;
@@ -18,6 +21,8 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
   showTime = true,
   style,
 }) => {
+  const styles = useStyles();
+
   const isUser = message.sender === 'user';
   const isSystem = message.sender === 'system';
 
@@ -65,7 +70,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     marginVertical: 6,
     paddingHorizontal: 16,
@@ -83,11 +88,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   userBubble: {
-    backgroundColor: '#007AFF',
+    backgroundColor: c.info,
     borderBottomRightRadius: 4,
   },
   aiBubble: {
-    backgroundColor: '#F2F2F7',
+    backgroundColor: c.cardAlt,
     borderBottomLeftRadius: 4,
   },
   content: {
@@ -95,10 +100,10 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   userContent: {
-    color: '#FFFFFF',
+    color: c.textInverse,
   },
   aiContent: {
-    color: '#333333',
+    color: c.textPrimary,
   },
   metadata: {
     flexDirection: 'row',
@@ -107,29 +112,29 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   pointsBadge: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: c.tints.amber,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
   },
   pointsText: {
     fontSize: 12,
-    color: '#FF9800',
+    color: c.warning,
     fontWeight: '500',
   },
   taskBadge: {
-    backgroundColor: '#E8F5E9',
+    backgroundColor: c.tints.green,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
   },
   taskText: {
     fontSize: 12,
-    color: '#4CAF50',
+    color: c.success,
   },
   timeText: {
     fontSize: 11,
-    color: '#999',
+    color: c.textTertiary,
     marginTop: 4,
   },
   userTimeText: {
@@ -142,7 +147,9 @@ const styles = StyleSheet.create({
   },
   systemText: {
     fontSize: 13,
-    color: '#999',
+    color: c.textTertiary,
     textAlign: 'center',
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

@@ -4,9 +4,11 @@ import { Tabs } from 'expo-router';
 import { Text, View, Animated, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const TAB_ACTIVE = '#7DD3FC';
-const TAB_INACTIVE = '#64748B';
-const TAB_BG = '#0F172A';
+import { useSemanticColors } from '@/styles/useThemedStyles';
+import { space } from '@/styles/decorTokens';
+
+const TAB_ACTIVE = space.highlight;
+const TAB_INACTIVE = space.textTertiary;
 
 function TabIcon({
   emoji,
@@ -93,6 +95,7 @@ function TabIcon({
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const c = useSemanticColors();
 
   return (
     <Tabs
@@ -102,8 +105,8 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: TAB_INACTIVE,
         tabBarShowLabel: false,
         tabBarStyle: {
-          backgroundColor: TAB_BG,
-          borderTopColor: '#1E293B',
+          backgroundColor: c.textPrimary,
+          borderTopColor: c.page,
           borderTopWidth: 1,
           height: 60 + insets.bottom,
           paddingBottom: insets.bottom,

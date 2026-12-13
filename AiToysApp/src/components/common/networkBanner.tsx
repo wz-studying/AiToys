@@ -2,10 +2,14 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing, Platform, StatusBar } from 'react-native';
 import { useNetworkStatus, dismissOfflineBanner } from '@/hooks/useNetworkStatus';
-import { palette, spacing, fontSize, fontWeight, radius } from '@/styles/designTokens';
+import { spacing, fontSize, fontWeight, radius } from '@/styles/designTokens';
 import { boxShadowOf } from '@/styles/shadow';
+import { type SemanticColors } from '@/styles/semanticTokens';
+import { createThemedStyles } from '@/styles/useThemedStyles';
 
 export function NetworkBanner() {
+  const styles = useStyles();
+
   const { isOnline, dismissOffline } = useNetworkStatus();
   const slideAnim = useRef(new Animated.Value(-80)).current;
 
@@ -59,7 +63,7 @@ export function NetworkBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: SemanticColors) => StyleSheet.create({
   container: {
     position: 'absolute',
     top: 0,
@@ -72,15 +76,15 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.warning,
+    backgroundColor: c.warning,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.card,
     // web 端用 boxShadow（react-native-web 0.20+ 已弃用 shadow*）
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 2px 4px rgba(0,0,0,0.15)' }
+      ? { boxShadow: boxShadowOf({ y: 2, blur: 4, color: c.textPrimary, opacity: 0.15 }) }
       : {
-          boxShadow: boxShadowOf({ y: 2, blur: 4, color: '#000', opacity: 0.15 }),
+          boxShadow: boxShadowOf({ y: 2, blur: 4, color: c.textPrimary, opacity: 0.15 }),
           elevation: 4,
         }),
   },
@@ -94,11 +98,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    color: '#FFFFFF',
+    color: c.textInverse,
   },
   desc: {
     fontSize: fontSize.xs,
-    color: '#FFFFFF',
+    color: c.textInverse,
     opacity: 0.9,
     marginTop: 1,
   },
@@ -110,8 +114,10 @@ const styles = StyleSheet.create({
   },
   closeText: {
     fontSize: 22,
-    color: '#FFFFFF',
+    color: c.textInverse,
     fontWeight: fontWeight.medium,
     lineHeight: 24,
   },
 });
+
+const useStyles = createThemedStyles(makeStyles);

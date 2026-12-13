@@ -1,7 +1,7 @@
 ﻿
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { habitStyles } from '../styles';
+import { useHabitStyles } from '../styles';
 import type { MonthCalendar, HabitCalendarDay } from '@/api/habitApi';
 import { HABIT } from '@/constants/messages';
 
@@ -16,6 +16,7 @@ export const MonthCalendarView = React.memo(function MonthCalendarView({
   data,
   onPressDate,
 }: Props) {
+  const habitStyles = useHabitStyles();
   const { year, month, days } = data;
 
   // 6 行 × 7 列 = 42
@@ -72,6 +73,7 @@ export const MonthCalendarView = React.memo(function MonthCalendarView({
 });
 
 function LegendItem({ label, emoji }: { label: string; emoji: string }) {
+  const habitStyles = useHabitStyles();
   return (
     <View style={habitStyles.legendItem}>
       <Text style={habitStyles.legendDot}>{emoji}</Text>
@@ -114,6 +116,7 @@ export const CalendarHeader = React.memo(function CalendarHeader({
   onNext,
   disableNext,
 }: CalendarHeaderProps) {
+  const habitStyles = useHabitStyles();
   return (
     <View style={habitStyles.calendarHeader}>
       <TouchableOpacity style={habitStyles.calendarNavBtn} onPress={onPrev} activeOpacity={0.7}>
