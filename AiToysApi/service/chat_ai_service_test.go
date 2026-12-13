@@ -22,8 +22,8 @@ func TestAgeInYears(t *testing.T) {
 func TestCleanChatInput(t *testing.T) {
 	cases := map[string]string{
 		"  你好   呀 \n": "你好 呀",
-		"\t\n  ":       "",
-		"abc":          "abc",
+		"\t\n  ":      "",
+		"abc":         "abc",
 	}
 	for input, want := range cases {
 		if got := cleanChatInput(input); got != want {
